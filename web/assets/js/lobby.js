@@ -11,48 +11,93 @@ let viewerUid = '';
 let session = 0;
 const amount = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 
-function selectClub(id) {
-  const club = memberships.find(row => row.clubId === id);
-  selectedClub = club?.clubId || '';
-  el('clubs').value = selectedClub;
-  const balance = club?.balance;
-  const hasBalance = typeof balance === 'number' && Number.isFinite(balance);
-  el('wallet').hidden = !hasBalance;
-  el('chip-count').textContent = hasBalance ? amount.format(balance) : '';
-  el('wallet').setAttribute('aria-label', hasBalance ? 'Club balance: ' + amount.format(balance) : 'Club balance');
-  document.querySelector('a[aria-label="Club reports"]').href = selectedClub
-    ? './club/?club=' + encodeURIComponent(selectedClub) : './club/';
+const pendingRows = new Map();
+let activeClub = new URL(location.href).searchParams.get('club') || '';
+let searchVersion = 0;
+function clubCode(id) {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return String(100000 + hash % 900000);
 }
-
-function showClubs(rows) {
-  memberships = rows;
-  el('clubs').replaceChildren(...rows.map(club => new Option(club.clubName, club.clubId)));
-  el('clubs').hidden = !rows.length;
-  el('club-message').textContent = rows.length ? '' : 'No approved clubs yet.';
-  const saved = localStorage.getItem('pocketseven.club.' + viewerUid);
-  const id = [selectedClub, saved, rows[0]?.clubId].find(key => rows.some(club => club.clubId === key));
-  selectClub(id);
+function clubButton(title, detail, click) {
+  const button = document.createElement('button');
+  button.className = 'club-row';
+  const name = document.createElement('strong'), description = document.createElement('small');
+  name.textContent=title; description.textContent=detail; button.append(name, description);
+  button.onclick=click;return button;
 }
-
+function openClub(id, push=true) {
+  activeClub=id;
+  if(push){const url=new URL(location.href);if(id)url.searchParams.set('club',id);else url.searchParams.delete('club');history.pushState(null,'',url);}
+  renderClubs();
+  if(push)window.scrollTo(0,0);
+}
+function renderClubs() {
+  const club=memberships.find(c=>c.clubId===activeClub);
+  el('lobby').hidden=!viewerUid||!!club;el('live-tables').hidden=!viewerUid||!club;
+  el('clubs').replaceChildren(...memberships.map(c=>clubButton(c.clubName, 'Club '+clubCode(c.clubId)+'  ›',()=>openClub(c.clubId))));
+  el('club-message').textContent=memberships.length?'':'Find a club below to request membership.';
+  el('pending-section').hidden=!pendingRows.size;
+  el('pending-clubs').replaceChildren(...Array.from(pendingRows.values(),m=>{const p=document.createElement('p');p.textContent=m.clubName||'Club '+clubCode(m.clubId);return p;}));
+  el('wallet').hidden=!club||!Number.isFinite(club.balance);
+  el('chip-count').textContent=club&&Number.isFinite(club.balance)?amount.format(club.balance):'';
+  el('wallet').setAttribute('aria-label','Club balance '+el('chip-count').textContent);
+  const reports=document.querySelector('a[aria-label="Club reports"]');
+  reports.href=club?'./club/?club='+encodeURIComponent(club.clubId):'./club/';
+  if(!club)return;
+  el('reports-link').href=reports.href;el('active-club-name').textContent=club.clubName;
+  el('club-code').textContent='Club '+clubCode(club.clubId);
+  el('play-links').replaceChildren(...Object.entries({NLH:'No-Limit Hold’em',PLO:'4-card Omaha',PLO5:'5-card Omaha',PLO6:'6-card Omaha',PINE:'Pineapple'}).map(([game,name])=>{
+    const a=document.createElement('a');a.className='club-row';a.href='./play/?club='+encodeURIComponent(club.clubId)+'&game='+game;
+    const n=document.createElement('strong'),v=document.createElement('small');n.textContent=name;v.textContent='5 / 10 · Take a seat  ›';a.append(n,v);return a;
+  }));
+}
+el('choose-again').onclick=()=>openClub('');
+window.addEventListener('popstate',()=>{activeClub=new URL(location.href).searchParams.get('club')||'';renderClubs();});
+el('search-form').onsubmit=async e=>{
+  e.preventDefault();const ticket=++searchVersion, version=session;
+  const target=el('search-result'),code=el('search-code').value.trim();target.textContent='Searching…';
+  try{
+    const result=await window.fb.fx('psFindClub',{code});
+    if(ticket!==searchVersion||version!==session)return;
+    target.replaceChildren();
+    if(!result.clubs.length){target.textContent='No club found with that code.';return;}
+    for(const c of result.clubs){
+      const approved=memberships.some(m=>m.clubId===c.id),pending=pendingRows.has(c.id)||c.status==='pending';
+      const row=clubButton(c.name,approved?'Enter club  ›':pending?'Request pending':c.status==='none'?'Request to join  +':'Membership unavailable',async()=>{
+        if(approved){openClub(c.id);return;}
+        row.disabled=true;
+        try{
+          await window.fb.fx('psClubPlay',{clubId:c.id,op:'request'});
+          if(ticket===searchVersion&&version===session)row.lastElementChild.textContent='Request pending';
+        }catch(error){if(ticket===searchVersion&&version===session){target.textContent=error.message||'Request failed.';}}
+      });
+      row.disabled=!approved&&(pending||c.status!=='none');target.append(row);
+    }
+  }catch(error){if(ticket===searchVersion&&version===session)target.textContent=error.message||'Search failed. Please try again.';}
+};
 function showPlayer(user) {
   const current = ++session;
   endSubscriptions();
   memberships = [];
   viewerUid = user?.uid || '';
-  selectClub('');
+  pendingRows.clear();
+  ++searchVersion;el('search-result').replaceChildren();
+  el('search-form').reset();
+  renderClubs();
   status('');
   document.body.classList.toggle('signed-in', Boolean(user));
   el('guest-form').hidden = true;
   el('entry-feature').hidden = Boolean(user);
   el('lobby').hidden = !user;
-  el('live-tables').hidden = !user;
+  el('live-tables').hidden = true;
   el('identity').hidden = !user;
   el('player-id').hidden = true;
   playerId = '';
   if (!user) return;
   const f = window.fb;
   el('player-name').textContent = user.displayName || 'Player';
-  el('clubs').hidden = true;
+  el('clubs').replaceChildren();
   el('club-message').textContent = 'Loading clubs…';
   const stopProfile = f.onSnapshot(f.doc(f.db,'users',user.uid), snap => {
     if (session !== current) return;
@@ -66,21 +111,20 @@ function showPlayer(user) {
   const query = f.query(f.collection(f.db,'memberships'), f.where('uid','==',user.uid));
   const stopClubs = f.onSnapshot(query, async snap => {
     const pending = ++revision;
-    const rows = await window.PocketSevenClubs.resolve(f, snap.docs.map(d => d.data()));
-    if (session === current && pending === revision) showClubs(rows);
+    const all=snap.docs.map(d=>d.data());
+    const rows=await window.PocketSevenClubs.resolve(f,all);
+    if(session!==current||pending!==revision)return;
+    memberships=rows;pendingRows.clear();for(const m of all)if(m.status==='pending'&&!m.removedFromClub)pendingRows.set(m.clubId,m);
+    renderClubs();
   }, () => {
     if (session !== current) return;
     ++revision;
-    showClubs([]);
+    memberships=[];pendingRows.clear();renderClubs();
     el('club-message').textContent = 'Club memberships could not be loaded.';
   });
   endSubscriptions = () => { stopProfile(); stopClubs(); };
 }
 
-el('clubs').onchange = () => {
-  selectClub(el('clubs').value);
-  if (selectedClub) localStorage.setItem('pocketseven.club.' + viewerUid, selectedClub);
-};
 async function signIn(action) {
   if (busy) return;
   busy = true;

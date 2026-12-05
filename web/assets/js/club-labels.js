@@ -10,6 +10,7 @@ window.PocketSevenClubs = {
     return Promise.all(rows.map(async (member, index) => {
       let club;
       try {
+        if (member.clubName?.trim() && member.clubName !== member.clubId) return member;
         const snapshot = await f.getDoc(f.doc(f.db, 'clubs', member.clubId));
         club = snapshot.data();
       } catch { /* Memberships can outlast directory access. */ }
