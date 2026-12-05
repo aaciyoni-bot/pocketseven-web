@@ -22,7 +22,42 @@ document.querySelectorAll('[data-size]').forEach(b=>{b.onclick=()=>{
  const target=b.dataset.size==='min'?lo:state.high+(state.pot+Math.max(0,state.high-me.bet))*fraction;
  setRaise(Math.min(hi,Math.max(lo,Math.round(target*100)/100)));
 };});
-$('open-chat').onclick=()=>{$('chat-panel').showModal();$('chat-log').scrollTop=$('chat-log').scrollHeight;};
+let chatOpening=0,bubbleTimer;
+$('open-chat').onclick=async()=>{
+ const opening=++chatOpening,viewer=user,select=$('chat-voice');
+ select.replaceChildren(new Option('Myself',''));$('voice-label').hidden=true;$('chat-error').textContent='';
+ $('chat-panel').showModal();$('chat-log').scrollTop=$('chat-log').scrollHeight;
+ try{
+  const result=await window.fb.fx('psClubPlay',{op:'chatVoices',clubId,game,tableId});
+  if(opening!==chatOpening||viewer!==user||!$('chat-panel').open)return;
+  for(const v of result.voices||[])select.add(new Option(v.name+' · Seat '+(v.seat+1),v.id));
+  $('voice-label').hidden=select.length<2;
+ }catch{}
+};
+function paintChatBubbles(s){
+ clearTimeout(bubbleTimer);
+ const rail=$('rail-chat');rail.hidden=true;rail.textContent='';
+ const now=s.chatTime??Date.now(),expiries=[];
+ const recent=new Map();
+ for(const m of s.chat||[]){
+  const left=5000-(now-m.at);
+  if(m.text&&left>0&&left<=5000)recent.set(m.seat??'rail',{m,left});
+ }
+ for(const [seat,{m,left}] of recent){
+  const host=Number.isInteger(seat)?$('seats').querySelector('[data-seat="'+seat+'"]'):null;
+  let bubble;
+  if(host){
+   bubble=document.createElement('span');bubble.className='seat-bubble';bubble.dir='auto';bubble.textContent=m.text;host.append(bubble);
+  }else{bubble=rail;rail.textContent=m.name+' · '+m.text;rail.hidden=false;}
+  expiries.push({bubble,until:performance.now()+left});
+ }
+ function expire(){
+  const now=performance.now();let next=Infinity;
+  for(const {bubble,until} of expiries){if(until<=now)bubble.hidden=true;else next=Math.min(next,until-now);}
+  if(Number.isFinite(next))bubbleTimer=setTimeout(expire,Math.ceil(next));
+ }
+ expire();
+}
 $('close-chat').onclick=()=>$('chat-panel').close();
 $('private-link').href='../?'+new URLSearchParams({club:clubId,panel:'private'});
 $('manage-link').href='../?'+new URLSearchParams({club:clubId,panel:'manage'});
@@ -136,6 +171,7 @@ function paint(s){
    return face;
   }));
   if(!p.cards.length && p.cardCount && p.status==='active'){hand.setAttribute('aria-label',p.cardCount+' face-down cards');for(let i=0;i<p.cardCount;i++){const back=document.createElement('i');back.className='card-back';hand.append(back);}}
+  el.dataset.seat=p.seat;el.classList.toggle('high-seat',pos[1]<30);el.classList.toggle('near-left',pos[0]<25);el.classList.toggle('near-right',pos[0]>75);
   el.append(img,name,chips,hand);return el;
  }));
  const approved=s.membership==='approved',turn=me && s.turn===s.own;
@@ -167,6 +203,7 @@ function paint(s){
  if(s.phase==='discard'&&me?.cards.length===3)me.cards.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Discard '+c.val+c.suit;b.onclick=()=>send('discard',{index:i,stamp:s.stamp});$('discard').append(b)});
  $('open-chat').hidden=!approved;$('social').hidden=!approved;$('topup').hidden=!s.topup;
  const lines=(node,rows)=>node.replaceChildren(...rows.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
+ paintChatBubbles(s);
  const chatLog=$('chat-log'),stick=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<12;lines(chatLog,(s.chat||[]).map(x=>x.name+' · '+x.text));if(stick)chatLog.scrollTop=chatLog.scrollHeight;$('hand-log').replaceChildren(...(s.history||[]).slice().reverse().map(h=>{
   const row=document.createElement('article'),title=document.createElement('strong'),cards=document.createElement('div');title.textContent=h.game+' · '+h.winners+' · '+h.amount;
   cards.className='history-board';cards.append(...(h.board||[]).map(card));row.append(title,cards);return row;
@@ -179,13 +216,21 @@ function paint(s){
 }
 async function extraAction(op,params){
  if(pendingView)await pendingView;
+ if(pendingView)await pendingView;
  if(busy||!user)return;busy=true;
- try{await window.fb.fx('psClubPlay',{clubId,tableId,op,requestId:crypto.randomUUID(),...params});}
+ try{await window.fb.fx('psClubPlay',{clubId,game,tableId,op,requestId:crypto.randomUUID(),...params});}
  catch(e){$('error').textContent=e.message;return false;}
  finally{busy=false;}
  await send();return true;
 }
-$('send-chat').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;if(await extraAction('chat',{text:f.elements.text.value}))f.reset();};
+$('send-chat').onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,button=f.querySelector('button'),voice=$('chat-voice').value;
+ if(button.disabled)return;button.disabled=true;$('chat-error').textContent='';
+ try{
+  if(await extraAction('chat',{text:f.elements.text.value,...(voice?{voice}:{})})){f.reset();$('chat-panel').close();}
+  else $('chat-error').textContent=$('error').textContent||'Please try again.';
+ }finally{button.disabled=false;}
+};
 $('topup').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;if(await extraAction('topup',{amount:+f.elements.amount.value}))f.reset();};
 async function send(op='view',extra={}){
  if(op!=='view'&&pendingView)await pendingView;
@@ -217,5 +262,5 @@ async function requests(){
  if(!requests.length)$('requests').textContent='No pending requests.';}catch(e){$('error').textContent=e.message}
 }
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
-function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
+function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});
