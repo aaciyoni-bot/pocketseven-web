@@ -60,6 +60,7 @@ function openClub(id, push=true) {
 function renderClubs() {
   const club=memberships.find(c=>c.clubId===activeClub);
   document.body.classList.toggle('club-open',!!viewerUid&&!!club);
+  el('header-club').textContent=club?.clubName||'';el('header-club').hidden=!club;el('club-wallet').hidden=!club;
   el('lobby').hidden=!viewerUid||!!club;el('live-tables').hidden=!viewerUid||!club;
   el('clubs').replaceChildren(...memberships.map(c=>clubButton(c.clubName, 'Club '+clubCode(c.clubId)+'  ›',()=>openClub(c.clubId))));
   el('club-message').textContent=memberships.length?'':'Find a club below to request membership.';
@@ -87,7 +88,7 @@ let roomRows=[],eventRows=[],owner=false,canCreate=false,gameFilter='All';
 const chipPrice=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function icon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
- svg.setAttribute('aria-hidden','true');svg.setAttribute('class','icon');use.setAttribute('href','./assets/icons/club.svg?v=lobby12#'+name);svg.append(use);return svg;
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('class','icon');use.setAttribute('href','./assets/icons/club.svg?v=lobby14#'+name);svg.append(use);return svg;
 }
 function emptyLobby(iconName,title){
  const box=textNode('div','');box.className='lobby-empty';box.append(icon(iconName),textNode('strong',title));return box;
@@ -121,7 +122,7 @@ function tableCard(t){
 }
 function paintRooms(){
  const filtered=roomRows.filter(t=>gameFilter==='All'||t.game===gameFilter);
- el('play-links').replaceChildren(...(filtered.length?filtered.map(tableCard):[emptyLobby('people',gameFilter==='All'?'No open poker tables.':'No open '+gameFilter+' tables.')]));
+ el('play-links').replaceChildren(...(filtered.length?filtered.map(tableCard):[emptyLobby('poker-table',gameFilter==='All'?'No open poker tables.':'No open '+gameFilter+' tables.')]));
  paintEvents();
 }
 function updateEventClocks(){
@@ -187,7 +188,15 @@ el('member-read').onsubmit=async e=>{
  catch(err){el('room-status').textContent=err.message;}finally{button.disabled=false;}
 };
 if(hebrewClubRules){el('member-read-label').textContent='קראתי ואישרתי את תקנון המועדון שנשלח אליי';el('member-read-save').textContent='אישור';}
-el('choose-again').onclick=()=>openClub('');
+el('header-club').onclick=el('choose-again').onclick=()=>openClub('');
+el('club-wallet').onclick=()=>{
+ const club=memberships.find(m=>m.clubId===activeClub);if(!club)return;
+ const box=boardDialog('Club wallet');
+ box.append(textNode('h3',club.clubName),textNode('p','Club '+clubCode(club.clubId)),textNode('p','Club balance · '+amount.format(club.balance)));
+ if(playerId)box.append(action('Copy player ID · '+playerId,()=>el('player-id').click()));
+ const profile=textNode('a','My profile');profile.className='action';profile.href='./avatars/?club='+encodeURIComponent(club.clubId);box.append(profile);
+ const reports=textNode('a','Club reports');reports.className='action';reports.href='./club/?club='+encodeURIComponent(club.clubId);box.append(reports);
+};
 window.addEventListener('popstate',()=>{activeClub=new URL(location.href).searchParams.get('club')||'';renderClubs();});
 el('search-form').onsubmit=async e=>{
   e.preventDefault();const ticket=++searchVersion, version=session;
