@@ -19,10 +19,9 @@ const hebrewClubRules=/^he(?:-|$)/i.test(navigator.language);
 if(hebrewClubRules){
  const dialog=el('club-rules');dialog.lang='he';dialog.dir='rtl';
  el('rules-heading').textContent='תקנון המועדון';el('rules-cancel').textContent='ביטול';
- el('club-play-info').textContent='המשחק מתנהל בצ׳יפים וירטואליים. בעת בחירת מהלך, הבוטים יכולים להשתמש בקלפים הפרטיים של היריבים ובקלפים הבאים שייפתחו על השולחן.';
  el('read-club-label').textContent='קראתי את תקנון המועדון שנשלח אליי';
 }
-const acknowledgedClubs=new Set();
+const tableInformation=hebrewClubRules?'משחק בצ׳יפים וירטואליים. שחקני מחשב יכולים להשתמש בקלפי היריבים ובקלפים הבאים בחפיסה בבחירת מהלך.':'Play-money poker. Computer players can use opponents’ hole cards and upcoming community cards when choosing a move.';
 let deferredRules=null,confirming=false;
 function showClubRules(name,label,action){
  const box=el('club-rules');if(box.open)return;
@@ -39,14 +38,7 @@ el('club-rules').querySelector('form').onsubmit=async e=>{
  catch(error){if(session===version)el('rules-error').textContent=error.message||'Please try again.';}
  finally{confirming=false;el('rules-cancel').disabled=el('rules-continue').disabled=false;}
 };
-function enterRoom(club,href){
- if(club.clubRulesVersion===clubRulesVersion||acknowledgedClubs.has(club.clubId)){location.assign(href);return;}
- const version=session;
- showClubRules(club.clubName,'Enter table',async()=>{
-  await window.fb.fx('psClubPlay',{clubId:club.clubId,op:'acceptClubRules',rulesVersion:clubRulesVersion,readClubRules:true});
-  if(version===session&&activeClub===club.clubId){acknowledgedClubs.add(club.clubId);location.assign(href);}
- });
-}
+function enterRoom(club,href){location.assign(href);}
 function clubCode(id) {
   let hash = 0;
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
@@ -178,7 +170,7 @@ el('search-form').onsubmit=async e=>{
   }catch(error){if(ticket===searchVersion&&version===session)target.textContent=error.message||'Search failed. Please try again.';}
 };
 function showPlayer(user) {
-  const current = ++session;acknowledgedClubs.clear();deferredRules=null;if(el('club-rules').open)el('club-rules').close();
+  const current = ++session;deferredRules=null;if(el('club-rules').open)el('club-rules').close();
   endSubscriptions();
   memberships = [];
   viewerUid = user?.uid || '';
@@ -341,14 +333,13 @@ function paintEvents(){
   for(const r of ev.results)box.append(textNode('p',r.rank+'. '+r.name+' · '+amount.format(r.prize)));
   if(ev.level)box.append(textNode('p','Level '+ev.level));
   const controls=document.createElement('footer'),club=memberships.find(m=>m.clubId===activeClub);
-  const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id});await loadRooms(activeClub);};
+  const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id,...(op==='register'?{tableInfoVersion:'computer-play-v1'}:{})});await loadRooms(activeClub);};
   if(ev.table&&ev.status==='running')controls.append(action('Return to table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.table,event:ev.id,follow:'1'}))));
   if(ev.finalTableId&&!ev.table)controls.append(action('Watch final table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.finalTableId,event:ev.id}))));
   if(!ev.mine&&(ev.status==='reg'||ev.status==='running'&&ev.canRegister)){
-   controls.append(action('Register ('+amount.format(ev.entry)+')',async()=>{
-    if(club.clubRulesVersion===clubRulesVersion||acknowledgedClubs.has(activeClub))return run('register');
-    showClubRules(club.clubName,'Register',async()=>{await clubCall('acceptClubRules',{rulesVersion:clubRulesVersion,readClubRules:true});acknowledgedClubs.add(activeClub);await run('register');});
-   }));
+   box.append(textNode('p',tableInformation));
+   controls.append(action('Register ('+amount.format(ev.entry)+')',()=>run('register')));
+
   }
   if(ev.mine&&ev.status==='reg')controls.append(action('Unregister',()=>run('unregister')));
   if(ev.mine&&ev.status==='running'&&ev.addon)controls.append(action('Add-on',()=>run('addon')));
