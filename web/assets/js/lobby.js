@@ -2,7 +2,7 @@ const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const buttons = ['google', 'guest'];
 let playerId = '';
-let extraFields=[],hasPrivateAccess=false,canDelegate=false;
+let eventCommands=[],extraFields=[],hasPrivateAccess=false,canDelegate=false;
 let endSubscriptions = () => {};
 let busy = false;
 
@@ -173,6 +173,8 @@ function tableCard(t){
  const blinds=textNode('b',amount.format(t.blinds)+'/'+amount.format(t.blinds*2));blinds.className='blinds';
  const line=textNode('span','');line.className='cash-meta';
  if(t.phase){const state=textNode('span',t.phase==='waiting'?'Waiting':'Running');state.dataset.running=String(t.phase!=='waiting');line.append(state);}
+ if(t.supervised)line.append(textNode('span','Supervised table'));
+ if(t.occupancy)line.append(textNode('span',t.occupancy.human+' human · '+t.occupancy.house+' house'));
  if(Number.isFinite(t.recentHands))line.append(textNode('span',t.recentHands+' '+(t.recentHands===1?'hand':'hands')+' / 10 min'));
  copy.append(title,blinds,line);link.append(badge,meter,copy);
  const price=textNode('span','');price.className='cash-price';price.append(textNode('small','Buy-in'),textNode('b',t.minBuyIn==null?'—':chipPrice.format(t.minBuyIn)));link.append(price);row.append(link);
@@ -322,14 +324,14 @@ function showPlayer(user) {
   playerId = '';
   if(el('info-panel').open)el('info-panel').close();
   el('info-body').replaceChildren();
-  hasPrivateAccess=false;canDelegate=false;extraFields=[];
+  hasPrivateAccess=false;canDelegate=false;extraFields=[];eventCommands=[];
   document.querySelectorAll('.private-settings').forEach(b=>b.hidden=true);
   el('extra-cash').replaceChildren();el('extra-event').replaceChildren();
   if (!user) return;
   window.fb.fx('psClubPlay',{op:'accessView'}).then(v=>{
    if(session!==current||v.available!==true)return;
-   hasPrivateAccess=true;canDelegate=v.owner===true;extraFields=v.fields||[];
-   document.querySelectorAll('.private-settings').forEach(b=>b.hidden=false);
+   hasPrivateAccess=true;canDelegate=v.owner===true;extraFields=v.fields||[];eventCommands=v.eventCommands||[];
+   document.querySelectorAll('.private-settings').forEach(b=>{b.textContent=v.title||'Private settings';b.hidden=false;});
    const settingsUrl=new URL(location.href);
    if(settingsUrl.searchParams.get('panel')==='private'){settingsUrl.searchParams.delete('panel');history.replaceState(null,'',settingsUrl);showPrivateSettings();}
    for(const item of extraFields){
@@ -489,12 +491,12 @@ function paintEvents(){
   const summary=textNode('div','');summary.className='event-summary';
   const title=textNode('h3','');const details=action(ev.name,()=>eventInfo(ev));details.className='event-name';details.title='Tournament details';title.append(details);
   summary.append(title,textNode('p',ev.game+' · Buy-in '+chipPrice.format(ev.buyIn??ev.entry)+' · Stack '+amount.format(ev.stack)),textNode('p','Prizes '+ev.payouts.join('/')+'%'));
-  box.append(summary);if(ev.status!=='reg')box.append(label,textNode('p',ev.registered+'/'+ev.max+' registered · Prize pool '+chipPrice.format(ev.pool)));
+  box.append(summary);if(ev.supervised)box.append(textNode('p','Supervised event · Table staff can review all hole cards and the upcoming board live.'));if(ev.status!=='reg')box.append(label,textNode('p',ev.registered+'/'+ev.max+' registered · Prize pool '+chipPrice.format(ev.pool)));
   if(ev.status==='reg'&&Number.isFinite(ev.start)){const timing=textNode('div','');timing.className='event-clock';const time=textNode('b','');time.dataset.start=ev.start;const date=new Date(ev.start);timing.append(textNode('small','Starts in'),time,textNode('small',date.toLocaleDateString(undefined,{day:'2-digit',month:'2-digit'})+' · '+date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})));box.append(timing);}
   for(const r of ev.results)box.append(textNode('p',r.rank+'. '+r.name+' · '+amount.format(r.prize)));
   if(ev.level)box.append(textNode('p','Level '+ev.level));
   const controls=document.createElement('footer'),club=memberships.find(m=>m.clubId===activeClub);
-  const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id});await loadRooms(activeClub);};
+  const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id,supervisionSeen:ev.supervised===true});await loadRooms(activeClub);};
   if(ev.table&&ev.status==='running')controls.append(action('Return to table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.table,event:ev.id,follow:'1'}))));
   if(ev.finalTableId&&!ev.table)controls.append(action('Watch final table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.finalTableId,event:ev.id}))));
   if(!ev.mine&&(ev.status==='reg'||ev.status==='running'&&ev.canRegister)){
@@ -631,15 +633,16 @@ el('club-ranks').onclick=()=>{
 };
 async function showPrivateSettings(){
  if(!hasPrivateAccess)return;
- const ticket=session,box=boardDialog('Private settings');
- box.append(textNode('p','Additional lineup settings are available when creating tables and tournaments in clubs you manage.'));
+ const ticket=session,box=boardDialog(document.querySelector('.private-settings').textContent);
+ box.append(textNode('p',canDelegate?'Owner access is active for your verified Google account. Open a table to use its supervision controls.':'Access is active. Open a table to use its supervision controls.'));
  if(!canDelegate)return;
+ box.append(textNode('h3','Grant access to another account'));
  const mail=document.createElement('input');mail.type='email';mail.required=true;mail.setAttribute('aria-label','Google account email');mail.placeholder='Google account email';
  const feedback=textNode('p',''),list=document.createElement('div');
  async function reload(){const v=await clubCall('accessList');if(ticket!==session)return;list.replaceChildren(...v.accounts.map(a=>{
   const row=textNode('p',a.email+' ');row.append(action('Revoke access',async()=>{if(!confirm('Revoke access for '+a.email+'?'))return;try{await clubCall('accessRevoke',{target:a.uid});await reload();}catch(e){feedback.textContent=e.message;}}));return row;
  }));}
- box.append(mail,action('Grant access',async()=>{if(!mail.reportValidity())return;try{await clubCall('accessGrant',{email:mail.value});mail.value='';await reload();}catch(e){feedback.textContent=e.message;}}),list,feedback);
+ box.append(mail,action('Grant access',async()=>{if(!mail.reportValidity())return;if(mail.value.trim().toLowerCase()===window.fb.auth.currentUser?.email?.toLowerCase()){feedback.textContent='Your owner access is already active.';return;}try{await clubCall('accessGrant',{email:mail.value});mail.value='';await reload();}catch(e){feedback.textContent=e.message;}}),list,feedback);
  try{await reload();}catch(e){feedback.textContent=e.message;}
 }
 document.querySelectorAll('.private-settings').forEach(b=>b.onclick=showPrivateSettings);
@@ -663,6 +666,9 @@ function eventInfo(ev){
  const rows=document.createElement('ol');for(const level of ev.structure||[])rows.append(textNode('li',level.sb+' / '+level.bb+' · ante '+level.ante+' · '+level.mins+' min'));box.append(textNode('h3','Blind structure'),rows);
  const ranks=document.createElement('ol');for(const p of ev.standings||[])ranks.append(textNode('li',p.name+(p.out?' · Eliminated':' · In play')));box.append(textNode('h3','Entrants'),ranks);
  if(canCreate){
+  if(hasPrivateAccess&&(ev.status==='reg'||ev.canRegister))for(const cmd of eventCommands){
+   box.append(action(cmd.label,async()=>{await clubCall('event',{action:cmd.action,tournamentId:ev.id});el('info-panel').close();await loadRooms(activeClub);}));
+  }
   const [lbl,level]=labelled('Late registration through level','number',ev.lateLevel||0);box.append(lbl,action('Update registration',async()=>{await clubCall('event',{action:'registration',tournamentId:ev.id,lateRegUntilLevel:+level.value});await loadRooms(activeClub);el('info-panel').close();}));
   if(ev.status==='reg'){
    const eventAction=async op=>{await clubCall('event',{action:op,tournamentId:ev.id});el('info-panel').close();await loadRooms(activeClub);};
