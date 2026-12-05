@@ -314,7 +314,7 @@ function Portal() {
     alt: "Pocket Seven"
   })), React.createElement("span", null, viewer ? profile?.username || viewer.displayName || 'Player' : 'Pocket Seven Club'), React.createElement("a", {
     href: "https://pocketseven.com/"
-  }, "Lobby ↗")), React.createElement("nav", null, React.createElement("button", {
+  }, "Back to lobby")), React.createElement("nav", null, React.createElement("button", {
     "aria-pressed": !reports,
     onClick: () => switchView(false)
   }, "Avatars"), React.createElement("button", {
@@ -324,9 +324,9 @@ function Portal() {
     className: "panel"
   }, React.createElement("div", {
     className: "title"
-  }, React.createElement("div", null, React.createElement("h1", null, "Choose your avatar"), profile?.playerId && React.createElement("small", null, "Player ID · ", profile.playerId)), current > 0 && React.createElement("img", {
+  }, React.createElement("div", null, React.createElement("h1", null, "Player profile"), profile?.playerId && React.createElement("small", null, "Player ID · ", profile.playerId)), React.createElement("img", {
     className: "preview",
-    src: urlFor(current),
+    src: current > 0 ? urlFor(current) : "/assets/icons/profile.svg",
     alt: "Selected avatar"
   })), React.createElement("div", {
     className: "tabs"

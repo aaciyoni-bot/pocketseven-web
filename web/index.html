@@ -1,29 +1,14 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07151c"><title>Pocket Seven | The Poker Club</title>
-  <link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="./assets/css/entry.css">
-  <script defer src="./update-shell.js"></script>
-  <script type="module" src="./assets/js/player-auth.js"></script>
-  <script type="module" src="./assets/js/lobby.js"></script>
-</head>
-<body>
-  <main>
-    <header><img src="./logo-wordmark.png" alt="Pocket Seven"><div id="identity" hidden><strong id="player-name"></strong><button type="button" id="player-id" title="Copy player ID" hidden></button></div></header>
-    <section class="card entry" id="login" aria-labelledby="welcome">
-      <h1 id="welcome">Enter the club</h1>
-      <button class="primary" id="google" disabled>Continue with Google</button>
-      <button id="guest" disabled>Play as a guest</button>
-      <form id="guest-form" hidden><label for="nickname">Your nickname</label><input id="nickname" required minlength="2" maxlength="20" autocomplete="nickname"><button class="primary">Enter lobby</button></form>
-    </section>
-    <section id="lobby" hidden>
-      <div class="heading"><h1>Game lobby</h1><a href="./avatars/">My profile</a></div>
-      <section class="card"><h2>My clubs</h2><div id="clubs" aria-live="polite">Loading memberships…</div></section>
-    </section>
-    <section class="card maintenance" aria-labelledby="games"><h2 id="games">Games are under maintenance</h2><p>Cash tables and tournaments are paused.</p></section>
-    <nav aria-label="Player and club"><a href="./avatars/">Choose your avatar <span aria-hidden="true">›</span></a><a href="./club/">Club reports <span aria-hidden="true">›</span></a></nav>
-    <p id="status" role="status" aria-live="polite"></p>
-    <noscript>Enable JavaScript to sign in.</noscript>
-  </main>
-</body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07151c"><title>Pocket Seven | The Poker Club</title><link rel="icon" href="./icon-192.png"><link rel="preload" as="image" href="./assets/club-room.webp"><link rel="stylesheet" href="./assets/css/entry.css?v=2"><script defer src="./update-shell.js"></script><script type="module" src="./assets/js/player-auth.js"></script><script type="module" src="./assets/js/lobby.js?v=2"></script></head>
+<body><main class="shell"><header class="mast"><a class="brand" href="./" aria-label="Pocket Seven lobby"><span>POCKET</span><strong>SE<b>7</b>EN</strong></a><span class="divider"></span><span class="clubword">THE POKER CLUB</span><nav aria-label="Club navigation"><a title="Club reports" aria-label="Club reports" href="./club/"><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#pie-chart"></use></svg></a><a title="My profile" aria-label="My profile" href="./avatars/"><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#person-circle"></use></svg></a></nav></header>
+<section class="feature" id="entry-feature"><div class="room-image" role="img" aria-label="A teal felt poker table in the Pocket Seven club room"></div>
+<div class="feature-content">
+<div id="login"><h1>Enter the club</h1><div class="login-actions"><button class="action primary" id="google" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#google"></use></svg>Continue with Google</button><button class="action" id="guest" disabled><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#person"></use></svg>Play as a guest</button></div>
+<form id="guest-form" hidden><label for="nickname">Your nickname</label><div class="inputline"><input id="nickname" required minlength="2" maxlength="20" autocomplete="nickname"><button class="primary" type="submit">Enter lobby</button></div></form></div>
+<div id="identity" hidden><span class="overline">PLAYER LOBBY</span><h1 id="player-name">Player</h1><button id="player-id" type="button" hidden></button></div>
+<p id="status" role="status"></p></div></section>
+<section id="lobby" hidden><h2><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#bank"></use></svg>My clubs</h2><div class="panel" id="clubs" aria-live="polite">Loading memberships…</div></section>
+<section class="poker-section"><div class="section-head"><h2><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#suit-spade"></use></svg>Poker</h2><span class="state">Games paused</span></div>
+<div class="game-pills" aria-label="Table previews by game"><a href="./table/?game=NLH">NLH</a><a href="./table/?game=PLO">PLO</a><a href="./table/?game=PLO5">PLO5</a><a href="./table/?game=PLO6">PLO6</a><a href="./table/?game=PINE">PINE</a></div>
+<a class="table-link" href="./table/"><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#layers"></use></svg><span><strong>Table preview</strong><small>Explore a sample hand</small></span><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#arrow-up-right"></use></svg></a></section>
+<section class="shortcuts" aria-label="Player and club"><a class="linkcard" href="./avatars/"><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#person-circle"></use></svg><span><strong>My profile</strong><small>Choose your avatar</small></span><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#chevron-right"></use></svg></a><a class="linkcard" href="./club/"><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#pie-chart"></use></svg><span><strong>Club reports</strong><small>Players and settlement</small></span><svg class="icon" aria-hidden="true"><use href="./assets/icons/club.svg#chevron-right"></use></svg></a></section>
+<noscript>Enable JavaScript to sign in.</noscript></main></body></html>
