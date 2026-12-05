@@ -1,0 +1,1892 @@
+/* Excel export of an already authorized settlement response. No data requests or writes. */
+(function (global) {
+'use strict';
+const MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const day=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(n);
+const stamp=n=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'}).format(n);
+const amount=n=>n==null?null:Number.isSafeInteger(n)?n/100:(()=>{throw Error('The report contains an invalid amount. Refresh and try again.');})();
+const xml=value=>String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').slice(0,32767).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const col=n=>{let name='';for(n++;n;n=Math.floor((n-1)/26))name=String.fromCharCode(65+(n-1)%26)+name;return name;};
+
+const sum=(rows,key)=>rows.reduce((n,p)=>n+(p[key]??0),0);
+const handCount=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+const counted=rows=>rows.some(p=>p.hands!=null)?sum(rows,'hands'):null;
+const coverage=rows=>rows.every(p=>p.hands!=null)&&rows.every(p=>p.handStatus==='Recorded cash hands')?'Recorded cash hands':rows.some(p=>p.hands!=null)?'Partial history; recorded cash hands only':'Not recorded';
+const money=(key,label,width=23)=>({key,label,width,money:true});
+const countStatus={key:'handStatus',label:'Hand count coverage',width:39};
+const handsColumn={key:'hands',label:'Recorded cash hands',width:22};
+const playerColumn={key:'name',label:'Player',width:28};
+const agentColumn={key:'agent',label:'Agent',width:28};
+const resultColumn=money('result','Profit / loss (chips)');
+const rakeColumn=money('rake','Rake (included in result)',25);
+const idColumn={key:'id',label:'Player ID',width:30};
+// Excel names are limited to 31 UTF-16 units and unique ignoring case. Keep
+// complete agent names in the sheet title when a tab name needs shortening.
+function tabName(label,used){
+ const clean=String(label||'Agent').replace(/[\\/?*\[\]:\u0000-\u001f\ufffe\uffff]/g,' ').replace(/\s+/g,' ').trim().replace(/^'+|'+$/g,'').trim()||'Agent';
+ const cut=(text,length)=>{let out='';for(const ch of text){if(out.length+ch.length>length)break;out+=ch;}return out.replace(/'+$/g,'')||'Agent';};
+ let suffix='',name=cut(clean,31),n=2;
+ while(used.has(name.toLowerCase())){suffix=` (${n++})`;name=cut(clean,31-suffix.length)+suffix;}
+ used.add(name.toLowerCase());return name;
+}
+
+function reportModel(data,userId){
+ const staff=data.role!=='player',agents=data.legacy?data.legacyReport.agents||[]:data.agents||[data.agent].filter(Boolean);
+ const names=new Map(agents.map(a=>[a.uid||a.agentId,a.name||a.agentName]));
+ for(const f of data.funds||[])if(!names.has(f.uid))names.set(f.uid,f.name||f.uid);
+ const agentName=id=>id==='club'?'Direct / no agent':names.get(id)||id;
+ let segments=[];
+ if(data.legacy){
+  segments=data.legacyReport.players.filter(p=>staff||p.uid===userId).map(p=>({id:p.uid,name:p.name,agentId:p.agentUid&&p.agentUid!==p.uid?p.agentUid:'club',result:p.result,rake:p.rake,chips:p.chips,hands:handCount(p.recordedHands),handStatus:p.handCountStatus||'Not recorded'}));
+ }else if(!staff){
+  const p=data.player;if(!p||p.playerId!==userId)throw Error('Your player report is unavailable.');
+  segments=[{id:p.playerId,name:p.playerName,...p.totals,hands:handCount(p.totals.hands),handStatus:(p.rows||[]).some(r=>r.kind==='tournament')?'Cash only; tournament counts not recorded':'Recorded cash hands',chips:data.chips??data.balance,agentId:'club'}];
+ }else{
+  segments=(data.details||[]).map(p=>({id:p.playerId,name:p.playerName,agentId:p.agentId||'club',...p.totals,hands:handCount(p.totals.hands),handStatus:(p.rows||[]).some(r=>r.kind==='tournament')?'Cash only; tournament counts not recorded':'Recorded cash hands'}));
+  for(const p of data.funds||[]){
+   // Wallets are displayed once per player, never repeated in group subtotals.
+   const own=segments.filter(s=>s.id===p.uid);
+   if(own.length)for(const row of own)row.chips=p.chips??p.balance;
+   else if(!(data.role==='agent'&&p.uid===userId))segments.push({id:p.uid,name:p.name||p.uid,agentId:p.agentId|| (data.role==='agent'?userId:'club'),result:0,rake:0,hands:0,games:0,handStatus:'Recorded cash hands',chips:p.chips??p.balance});
+  }
+ }
+ const byId=new Map(),groups=new Map();
+ for(const s of segments){
+  s.agent=agentName(s.agentId);
+  if(!byId.has(s.id))byId.set(s.id,[]);byId.get(s.id).push(s);
+  if(!groups.has(s.agentId))groups.set(s.agentId,[]);groups.get(s.agentId).push(s);
+ }
+ const combine=rows=>({id:rows[0].id,name:rows[0].name,agent:[...new Set(rows.map(s=>s.agent))].join(', '),result:sum(rows,'result'),rake:sum(rows,'rake'),hands:counted(rows),handStatus:coverage(rows),games:sum(rows,'games'),chips:rows.find(s=>s.chips!=null)?.chips});
+ const players=[...byId.values()].map(combine).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ if(staff)for(const a of agents){const id=a.uid||a.agentId;if(!groups.has(id))groups.set(id,[]);}
+ const grouped=[...groups].map(([id,segments])=>{
+  const byPlayer=new Map();for(const s of segments){if(!byPlayer.has(s.id))byPlayer.set(s.id,[]);byPlayer.get(s.id).push(s);}
+  const rows=[...byPlayer.values()].map(combine).sort((a,b)=>String(a.name).localeCompare(String(b.name))),a=agents.find(a=>(a.uid||a.agentId)===id);
+  return{id,agent:agentName(id),rows,players:rows.length,result:sum(rows,'result'),rake:sum(rows,'rake'),hands:counted(rows),handStatus:coverage(rows),commission:id==='club'?0:a?.commission??null};
+ }).sort((a,b)=>a.agent.localeCompare(b.agent));
+ return{players,groups:grouped,staff};
+}
+
+function buildReport(data,{clubId,userId,now=Date.now(),omitZeroResults=false}){
+ if(!data||data.needsPeriodStart||!data.cycle||!['owner','agent','player'].includes(data.role)||!data.legacy&&!data.active)throw Error('Load a complete report with confirmed dates before downloading.');
+ const range=data.dateRange,closed=data.legacy&&!range&&data.cycle.status!=='open';
+ const from=range?.fromAt??data.cycle.startAt,to=range?.toAt??(data.cycle.status==='open'?null:data.cycle.endAt);
+ const period=range?`${day(from)} to ${day(to-1)} (inclusive)`:`${data.cycle.id}: ${stamp(from)} to ${to==null?'open':stamp(to)}`;
+ const basis=(range?'Profit/loss uses cash-outs and completed tournaments recorded in these dates. Hands use cash journal segments recorded in these dates; older history may be missing.':closed?'Saved cycle results. Historical hand counts may not have been recorded.':'Selected cycle results include settled open-table activity. Hand counts cover recorded cash hands; tournament hand counts are unavailable.')+' Positive result = won; negative result = lost. Bot results are excluded.';
+ const {players,groups,staff}=reportModel(data,userId),asOf=data.legacyReport?.asOf??now;
+ const resultRows=rows=>omitZeroResults?rows.filter(p=>p.result!==0):rows;
+ const listedPlayers=resultRows(players);
+ const exportNote=omitZeroResults?' Player rows with zero profit/loss are omitted. Financial and hand totals cover the full report period.':'';
+ const context=[period,`Club: ${clubId}   |   As of: ${stamp(asOf)} (Asia/Jerusalem)`];
+ const totalRow=rows=>({name:'Total',agent:'Total',result:sum(rows,'result'),rake:sum(rows,'rake'),hands:counted(rows),handStatus:coverage(rows),games:sum(rows,'games'),chips:rows.every(p=>p.chips!=null)?sum(rows,'chips'):null,commission:rows.every(p=>p.commission!=null)?sum(rows,'commission'):null});
+ const sheet=(name,title,columns,rows,totals,note)=>({name,columns,notes:[title,...context,note+exportNote],rows:rows.map(p=>columns.map(c=>c.money?amount(p[c.key]):p[c.key]??null)),rowKinds:rows.map(p=>p.kind||''),totals:columns.map(c=>c.money?amount(totals[c.key]):totals[c.key]??null)});
+ const sheets=[],tabs=new Map();
+ if(staff){
+  const used=new Set(['agents','players','by agent','history']);
+  const agents=groups.map(g=>{
+   const players=resultRows(g.rows).length;
+   const name=tabName(g.agent,used);
+   const tab=players||!omitZeroResults?name:null;
+   if(tab)tabs.set(g.id,tab);
+   return {...g,players,tab};
+  });
+  const totals={...totalRow(players),players:listedPlayers.length,commission:groups.every(g=>g.commission!=null)?sum(groups,'commission'):null};
+  sheets.push(sheet('Agents','PocketSeven — Agent summary',[agentColumn,{key:'players',label:'Players',width:14},resultColumn,rakeColumn,handsColumn,countStatus,money('commission','Recorded commission'),{key:'tab',label:'Player details tab',width:28},{key:'id',label:'Agent ID',width:30}],agents,totals,basis+' Agent results are net totals of their players. Hand totals count player participations. A player may appear under several agents; the total counts unique players.'));
+ }
+ sheets.push(sheet('Players','PocketSeven — Player totals',[playerColumn,...(staff?[agentColumn]:[]),resultColumn,...(staff?[rakeColumn]:[]),handsColumn,countStatus,...(!data.legacy?[{key:'games',label:'Recorded segments',width:22}]:[]),money('chips',closed?'Chips at closing':'Current chips (wallet + tables)',29),idColumn],listedPlayers,totalRow(players),basis+(closed?'':' Current chips are a current balance, not period profit.')));
+ if(staff){
+  const detail=[];
+  for(const g of groups){
+   const rows=resultRows(g.rows);
+   if(omitZeroResults&&!rows.length)continue;
+   detail.push({kind:'group',agent:g.agent,name:`${rows.length} player${rows.length===1?'':'s'}`,id:g.id});
+   detail.push(...rows.map(p=>({...p,agent:g.agent})));
+   detail.push({...totalRow(g.rows),kind:'subtotal',agent:g.agent,name:'Agent subtotal'});
+  }
+  sheets.push(sheet('By agent','PocketSeven — Players by agent',[agentColumn,playerColumn,resultColumn,rakeColumn,handsColumn,countStatus,idColumn],detail,totalRow(players),basis+(data.legacy?' Agent grouping uses the membership assignment in this report.':' Each segment keeps its recorded agent. The Players sheet combines each player once.')));
+  for(const g of groups)if(tabs.has(g.id))sheets.push(sheet(tabs.get(g.id),`PocketSeven — ${g.agent} — Player details`,[playerColumn,resultColumn,rakeColumn,handsColumn,countStatus,...(!data.legacy?[{key:'games',label:'Recorded segments',width:22}]:[]),idColumn],resultRows(g.rows),totalRow(g.rows),basis+(data.legacy?' Agent grouping uses the membership assignment in this report.':' Only activity recorded under this agent is included. The Players sheet combines each player across agents.')));
+ }
+ return {sheets,filename:`pocketseven-agents-${String(clubId).replace(/[^a-zA-Z0-9_-]/g,'_')}-${day(from)}-${day(to==null?asOf:range?to-1:to)}.xlsx`};
+}
+
+// Minimal Open XML workbook: typed numbers and inline text, including names
+// beginning with '='. No formulas or external links are accepted from report data.
+function workbookXml(report){
+ const last=col(report.columns.length-1),end=6+report.rows.length;
+ const numeric=value=>{if(!Number.isFinite(value))throw Error('The report contains an invalid number. Refresh and try again.');return value;};
+ const cell=(value,r,c,style)=>value==null?`<c r="${col(c)}${r}" s="${style}"/>`:typeof value==='number'?
+  `<c r="${col(c)}${r}" s="${style}" t="n"><v>${numeric(value)}</v></c>`:
+  `<c r="${col(c)}${r}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
+ const notes=report.notes.map((n,i)=>`<row r="${i+1}" ht="${i===3?80:28}" customHeight="1">${cell(n,i+1,0,i===0?1:2)}</row>`).join('');
+ const headers=`<row r="6" ht="38" customHeight="1">${report.columns.map((c,i)=>cell(c.label,6,i,3)).join('')}</row>`;
+ const body=report.rows.map((row,i)=>`<row r="${i+7}" ht="${Math.max(23,...row.map((v,j)=>typeof v==='string'?Math.ceil(v.length/(report.columns[j].width-2))*16+7:23))}" customHeight="1">${row.map((v,j)=>cell(v,i+7,j,report.rowKinds?.[i]==='group'||report.rowKinds?.[i]==='subtotal'?(report.columns[j].money?5:6):(report.columns[j].money?4:0))).join('')}</row>`).join('');
+ const total=`<row r="${end+1}" ht="27" customHeight="1">${report.totals.map((v,j)=>cell(v,end+1,j,report.columns[j].money?5:6)).join('')}</row>`;
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}${end+1}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="23"/><cols>${report.columns.map((c,i)=>`<col min="${i+1}" max="${i+1}" width="${c.width}" customWidth="1"/>`).join('')}</cols><sheetData>${notes}${headers}${body}${total}</sheetData>${report.rows.length&&report.name!=='By agent'?`<autoFilter ref="A6:${last}${end}"/>`:''}<mergeCells count="4">${report.notes.map((_,i)=>`<mergeCell ref="A${i+1}:${last}${i+1}"/>`).join('')}</mergeCells><pageMargins left="0.25" right="0.25" top="0.3" bottom="0.3" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+const styles=`<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="${NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]-#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FF123C46"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD5EFE9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="left" indent="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyAlignment="1" applyFill="1" applyFont="1"><alignment wrapText="1" vertical="center" horizontal="left" indent="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="center" horizontal="right" indent="1"/></xf><xf numFmtId="164" fontId="2" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFill="1" applyFont="1" applyAlignment="1"><alignment vertical="center" horizontal="right" indent="1"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="left" indent="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+
+// ZIP STORE avoids a network dependency and works offline in mobile browsers.
+// Standard local headers, CRC-32 and central directory, with UTF-8 filenames.
+function zip(files){
+ const encoder=new global.TextEncoder(),parts=[],directory=[];let offset=0;
+ const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+ const header=n=>{const bytes=new Uint8Array(n);return {bytes,view:new DataView(bytes.buffer)};};
+ for(const [path,content] of Object.entries(files)){
+  const name=encoder.encode(path),data=encoder.encode(content);let crc=0xffffffff;
+  for(const byte of data)crc=crcTable[(crc^byte)&255]^(crc>>>8);crc=(crc^0xffffffff)>>>0;
+  const local=header(30),central=header(46),l=local.view,c=central.view;
+  l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,name.length,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,33,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,offset,true);
+  parts.push(local.bytes,name,data);directory.push(central.bytes,name);offset+=30+name.length+data.length;
+ }
+ const size=directory.reduce((n,p)=>n+p.length,0),end=header(22),e=end.view;
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,directory.length/2,true);e.setUint16(10,directory.length/2,true);e.setUint32(12,size,true);e.setUint32(16,offset,true);
+ return new global.Blob([...parts,...directory,end.bytes],{type:MIME});
+}
+function createFile(data,options){
+ const report=buildReport(data,{...options,omitZeroResults:true});
+ const files={
+  '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${report.sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+  '_rels/.rels':`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+  'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${report.sheets.map((s,i)=>`<sheet name="${xml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`,
+  'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${report.sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="styles" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
+  'xl/styles.xml':styles
+ };
+ report.sheets.forEach((sheet,i)=>{files[`xl/worksheets/sheet${i+1}.xml`]=workbookXml(sheet);});
+ return {blob:zip(files),filename:report.filename};
+}
+function download(data,options){
+ const {blob,filename}=createFile(data,options),url=global.URL.createObjectURL(blob),a=global.document.createElement('a');
+ a.href=url;a.download=filename;global.document.body.appendChild(a);
+ try{a.click();}finally{a.remove();global.setTimeout(()=>global.URL.revokeObjectURL(url),30000);}
+}
+global.PokerSettlementExcel={createFile,download};
+})(window);
+
+(function (global) {
+  'use strict';
+
+  const React = global.React;
+  const {
+    useState,
+    useEffect,
+    useRef
+  } = React;
+  const money = n => new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format((Number(n) || 0) / 100);
+  const CLUB_TIME_ZONE = 'Asia/Jerusalem';
+  const date = n => n ? new Date(n).toLocaleString('en-US', {
+    timeZone: CLUB_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }) : '—';
+  const status = {
+    open: "Open",
+    closed: "Closed",
+    locked: "Locked",
+    all: "All cycles",
+    range: "Date range · Read only"
+  };
+  const clubClock = new Intl.DateTimeFormat('en-GB', {
+    timeZone: CLUB_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23'
+  });
+  const clubParts = epoch => Object.fromEntries(clubClock.formatToParts(new Date(epoch)).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+  const clubWall = epoch => {
+    const p = clubParts(epoch);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  };
+  function clubEpoch(target) {
+    const offsets = new Set([-36, 0, 36].map(hours => {
+      const epoch = target + hours * 3600000;
+      return clubWall(epoch) - epoch;
+    }));
+    const matches = [...offsets].map(offset => target - offset).filter(epoch => clubWall(epoch) === target);
+    return matches.length === 1 ? matches[0] : null;
+  }
+  function clubDayStart(value, nextDay = false) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+    const [year, month, day] = value.split('-').map(Number),
+      check = new Date(Date.UTC(year, month - 1, day));
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+    return clubEpoch(Date.UTC(year, month - 1, day + (nextDay ? 1 : 0)));
+  }
+  function clubDateTime(value) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value || '')) return null;
+    const [day, time] = value.split('T'),
+      [year, month, date] = day.split('-').map(Number),
+      [hour, minute] = time.split(':').map(Number),
+      target = Date.UTC(year, month - 1, date, hour, minute),
+      check = new Date(target);
+    if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== date || hour > 23 || minute > 59) return null;
+    return clubEpoch(target);
+  }
+  const clubDay = n => {
+    if (!Number.isFinite(n)) return '';
+    const p = clubParts(n);
+    return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+  };
+  const rangeDates = r => `${new Date(r.fromAt).toLocaleDateString('en-US', {
+    timeZone: CLUB_TIME_ZONE
+  })} – ${new Date(r.toAt - 1).toLocaleDateString('en-US', {
+    timeZone: CLUB_TIME_ZONE
+  })}`;
+  function settlementError(error, fallback = 'Could not load settlement') {
+    const message = typeof error?.message === 'string' ? error.message.trim() : '';
+    if (message && !/[\u0590-\u05ff]/.test(message)) return message;
+    const code = String(error?.code || '').split('/').pop();
+    return {
+      'permission-denied': 'You do not have permission to view or change this settlement.',
+      'unauthenticated': 'Please sign in again to continue.',
+      'unavailable': 'The service is temporarily unavailable. Please try again.',
+      'deadline-exceeded': 'The request timed out. Please try again.'
+    }[code] || fallback;
+  }
+  function Amount({
+    value = 0,
+    signed = false
+  }) {
+    return React.createElement("bdi", {
+      className: 'st-money ' + (signed ? value < 0 ? 'st-loss' : value > 0 ? 'st-gain' : '' : '')
+    }, signed && value > 0 ? '+' : '', money(value));
+  }
+  function AccountChevron() {
+    return React.createElement("svg", {
+      className: "st-chevron",
+      width: "18",
+      height: "18",
+      viewBox: "0 0 24 24",
+      "aria-hidden": "true",
+      focusable: "false"
+    }, React.createElement("path", {
+      d: "m9 5 7 7-7 7",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }));
+  }
+  function Metric({
+    label,
+    value,
+    note,
+    plain = false,
+    signed = false
+  }) {
+    return React.createElement("div", {
+      className: "st-metric"
+    }, React.createElement("span", null, label), React.createElement("strong", null, plain ? value : React.createElement(Amount, {
+      value: value,
+      signed: signed
+    })), note && React.createElement("small", null, note));
+  }
+  function previousCycle(data) {
+    const current = (data.cycles || []).find(c => c.id === data.currentCycleId);
+    return (data.cycles || []).filter(c => c.id !== data.currentCycleId && ['closed', 'locked'].includes(c.status) && (!current || c.number < current.number)).sort((a, b) => b.number - a.number)[0] || null;
+  }
+  function PreviousCycleResult({
+    data,
+    call,
+    clubId,
+    userId,
+    playerId,
+    agentId
+  }) {
+    const cycle = previousCycle(data),
+      id = cycle?.id,
+      role = data.role;
+    const scope = JSON.stringify([clubId, userId, role, id, playerId, agentId]);
+    const [state, setState] = useState(null),
+      [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+      let live = true;
+      if (!id) return () => {
+        live = false;
+      };
+      setState(null);
+      Promise.resolve().then(() => call('pkSettlementReport', {
+        clubId,
+        cycleId: id
+      })).then(report => {
+        if (report.cycle?.id !== id || !['closed', 'locked'].includes(report.cycle.status) || report.role !== role || report.needsPeriodStart) throw Error('The previous cycle could not be verified.');
+        let value;
+        if (report.legacy) {
+          const row = (report.legacyReport?.players || []).find(p => p.uid === playerId && (agentId === undefined || (p.agentUid && p.agentUid !== p.uid ? p.agentUid : 'club') === agentId));
+          value = row ? row.result : 0;
+        } else if (role === 'player') value = report.player?.totals?.result;else value = (report.details || []).filter(p => p.playerId === playerId && (agentId === undefined || p.agentId === agentId)).reduce((sum, p) => sum + p.totals.result, 0);
+        if (!report.legacy && role !== 'player' && !Array.isArray(report.details)) throw Error('The previous cycle is unavailable.');
+        if (report.legacy && !Array.isArray(report.legacyReport?.players)) throw Error('The previous cycle is unavailable.');
+        if (!Number.isFinite(value)) throw Error('The previous cycle result is unavailable.');
+        if (live) setState({
+          scope,
+          value
+        });
+      }).catch(() => {
+        if (live) setState({
+          scope,
+          error: true
+        });
+      });
+      return () => {
+        live = false;
+      };
+    }, [scope, attempt]);
+    const result = state?.scope === scope ? state : null;
+    return React.createElement("div", {
+      className: "st-previous-cycle"
+    }, React.createElement("span", null, "Previous cycle", React.createElement("small", null, cycle ? date(cycle.startAt) + ' – ' + date(cycle.endAt) : 'No previous saved cycle')), React.createElement("strong", null, !id ? '—' : !result ? 'Loading…' : result.error ? React.createElement(React.Fragment, null, React.createElement("span", null, "Unavailable"), React.createElement("button", {
+      type: "button",
+      onClick: () => setAttempt(n => n + 1)
+    }, "Retry previous cycle")) : React.createElement(Amount, {
+      value: result.value,
+      signed: true
+    })));
+  }
+  function FundsResult({
+    chips,
+    result,
+    periodLabel = 'in current cycle',
+    balanceLabel = 'Current balance'
+  }) {
+    const resultLabel = periodLabel === 'in selected dates' ? 'Recorded profit/loss' : periodLabel === 'in selected cycle' ? 'Selected cycle profit/loss' : periodLabel === 'across selected cycles' ? 'Selected cycles profit/loss' : 'Current cycle profit/loss';
+    return React.createElement("div", {
+      className: "st-funds-result"
+    }, React.createElement("div", {
+      className: "st-balance-line"
+    }, React.createElement("span", null, balanceLabel), React.createElement("strong", null, chips == null ? 'Unavailable' : React.createElement(Amount, {
+      value: chips
+    }))), React.createElement("div", {
+      className: "st-cycle-line"
+    }, React.createElement("span", null, resultLabel), React.createElement("strong", null, result == null ? 'Awaiting cycle start' : React.createElement(Amount, {
+      value: result,
+      signed: true
+    }))));
+  }
+  function AccountDetails({
+    entry,
+    children
+  }) {
+    return React.createElement("details", {
+      className: "st-ledger-details"
+    }, React.createElement("summary", null, "Balance and payment details"), React.createElement("p", {
+      className: "st-muted"
+    }, "The cycle result above shows game profit/loss only. The outstanding balance below also includes earlier balances, applicable credits and confirmed payments."), React.createElement("div", {
+      className: "st-detail-facts"
+    }, React.createElement("span", null, "Outstanding balance ", React.createElement(Amount, {
+      value: entry.closing,
+      signed: true
+    }))), React.createElement(Breakdown, {
+      opening: entry.opening,
+      activity: entry.activity ?? entry.totals.result + (entry.rakebackTotal || 0),
+      paid: entry.paid
+    }), children);
+  }
+  function ReportDates({
+    data,
+    range,
+    onRange,
+    onCurrent,
+    busy
+  }) {
+    const [from, setFrom] = useState(''),
+      [to, setTo] = useState(''),
+      [error, setError] = useState('');
+    useEffect(() => {
+      if (range) {
+        setFrom(clubDay(range.fromAt));
+        setTo(clubDay(range.toAt - 1));
+      }
+    }, [range?.fromAt, range?.toAt]);
+    if (!data.supportsDateRange) return null;
+    return React.createElement("details", {
+      className: "st-panel",
+      open: !!range
+    }, React.createElement("summary", {
+      style: {
+        minHeight: 44,
+        cursor: 'pointer',
+        fontWeight: 750
+      }
+    }, "Report dates · View history"), React.createElement("p", {
+      className: "st-muted"
+    }, "The current cycle stays open until a manager closes it manually. Viewing history does not reset the cycle or change balances."), React.createElement("form", {
+      className: "st-filters",
+      "aria-label": "Report date range",
+      onSubmit: e => {
+        e.preventDefault();
+        const fromAt = clubDayStart(from),
+          toAt = clubDayStart(to, true);
+        if (!Number.isFinite(fromAt) || !Number.isFinite(toAt) || fromAt >= toAt) {
+          setError('Choose a valid start and end date. The end date must be on or after the start date.');
+          return;
+        }
+        setError('');
+        onRange({
+          fromAt,
+          toAt
+        });
+      }
+    }, React.createElement("label", null, "From date", React.createElement("input", {
+      type: "date",
+      required: true,
+      value: from,
+      onChange: e => setFrom(e.target.value)
+    })), React.createElement("label", null, "To date (inclusive)", React.createElement("input", {
+      type: "date",
+      required: true,
+      value: to,
+      onChange: e => setTo(e.target.value)
+    })), React.createElement("button", {
+      disabled: busy,
+      className: "st-primary"
+    }, "View date range")), error && React.createElement("p", {
+      role: "alert",
+      className: "st-error"
+    }, error), React.createElement("p", {
+      className: "st-muted"
+    }, "All dates use club time (Asia/Jerusalem). Both selected dates are included. Historical reports use cash-outs and completed tournaments recorded within the selected dates. Chips shown are the current balance."), range && React.createElement("div", {
+      className: "st-actions"
+    }, React.createElement("strong", null, "Date range · Read only · ", rangeDates(range)), React.createElement("button", {
+      disabled: busy,
+      onClick: onCurrent
+    }, "Back to current cycle")));
+  }
+  function PeriodStartRequired({
+    data,
+    act,
+    busy
+  }) {
+    const [start, setStart] = useState(''),
+      [error, setError] = useState('');
+    const t = data.legacyReport?.totals;
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h2", null, "Current cycle start is required"), React.createElement("p", {
+      role: "status"
+    }, "The current cycle has no confirmed start date. Its result is unavailable until a manager selects the correct date."), React.createElement("p", {
+      className: "st-muted"
+    }, "Balances and game history are preserved. Setting the start date does not close a cycle or change anyone’s chips. The confirmed start stays fixed until the cycle is closed manually."), React.createElement(FundsResult, {
+      chips: t?.chips,
+      result: null
+    }), React.createElement("p", {
+      className: "st-muted"
+    }, "Chip balances are funds held, not profit or loss."), data.canSetPeriodStart ? React.createElement("form", {
+      className: "st-filters",
+      "aria-label": "Set current cycle start",
+      onSubmit: async e => {
+        e.preventDefault();
+        const startAt = clubDateTime(start);
+        if (!Number.isFinite(startAt)) {
+          setError('Choose a valid, unambiguous club time. Times skipped or repeated by daylight saving cannot be used.');
+          return;
+        }
+        if (startAt > Date.now()) {
+          setError('Choose the confirmed cycle start date and time. It cannot be in the future.');
+          return;
+        }
+        setError('');
+        await act('setLegacyPeriodStart', {
+          startAt
+        });
+      }
+    }, React.createElement("label", null, "Current cycle start · Club time (Asia/Jerusalem)", React.createElement("input", {
+      type: "datetime-local",
+      required: true,
+      value: start,
+      onChange: e => setStart(e.target.value)
+    })), React.createElement("button", {
+      disabled: busy || !start,
+      className: "st-primary"
+    }, "Save cycle start"), error && React.createElement("p", {
+      role: "alert",
+      className: "st-error"
+    }, error)) : React.createElement("p", null, "Please ask your club manager to confirm the cycle start date."));
+  }
+  function Net({
+    value = 0,
+    kind = 'agent'
+  }) {
+    const label = kind === 'player' ? value < 0 ? "You pay your agent / club" : value > 0 ? "Your agent / club pays you" : "Settlement is balanced" : kind === 'club' ? value > 0 ? "Net amount the club receives" : value < 0 ? "Net amount the club pays" : "Settlement is balanced" : value > 0 ? "Agent pays the club" : value < 0 ? "Club pays the agent" : "Settlement is balanced";
+    return React.createElement("div", {
+      className: "st-net"
+    }, React.createElement("span", null, label), React.createElement("strong", null, React.createElement(Amount, {
+      value: Math.abs(value)
+    })), React.createElement("small", null, "Includes opening balance and confirmed payments"));
+  }
+  function Breakdown({
+    opening,
+    activity,
+    paid,
+    kind
+  }) {
+    return React.createElement("div", {
+      className: "st-breakdown"
+    }, React.createElement("span", null, "Opening balance ", React.createElement(Amount, {
+      value: opening,
+      signed: true
+    })), React.createElement("span", null, kind === 'agent' ? "Club settlement this cycle" : "Cycle activity", " ", React.createElement(Amount, {
+      value: activity,
+      signed: true
+    })), React.createElement("span", null, "Net confirmed payments ", React.createElement(Amount, {
+      value: paid,
+      signed: true
+    })));
+  }
+  function TableRows({
+    rows = [],
+    financial = false
+  }) {
+    return React.createElement("div", {
+      className: "st-scroll",
+      tabIndex: "0",
+      "aria-label": "Table breakdown"
+    }, React.createElement("table", null, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "Table / Tournament"), React.createElement("th", null, "Result"), financial && React.createElement("th", null, "Rake"), React.createElement("th", null, "Hands"), React.createElement("th", null, "Sessions"))), React.createElement("tbody", null, rows.map((r, i) => React.createElement("tr", {
+      key: r.tableId + '_' + i
+    }, React.createElement("td", null, r.tableName, React.createElement("small", null, r.kind === 'tournament' ? "Tournament" : r.gameType)), React.createElement("td", null, React.createElement(Amount, {
+      value: r.result,
+      signed: true
+    })), financial && React.createElement("td", null, React.createElement(Amount, {
+      value: r.rake
+    })), React.createElement("td", null, r.hands), React.createElement("td", null, r.games))))), !rows.length && React.createElement("p", {
+      className: "st-empty"
+    }, "No activity has been recorded in this cycle."));
+  }
+  function PaymentForm({
+    spec,
+    userId,
+    clubPartyId,
+    act,
+    onClose,
+    busy,
+    error,
+    blocked = false
+  }) {
+    const parties = spec.type === 'agent' ? [spec.agentId, clubPartyId] : [spec.playerId, spec.agentId === 'club' ? clubPartyId : spec.agentId];
+    const other = parties.find(p => p !== userId),
+      [direction, setDirection] = useState('out'),
+      [amount, setAmount] = useState(''),
+      [note, setNote] = useState('');
+    return React.createElement("div", {
+      className: "st-dialog-backdrop"
+    }, React.createElement("form", {
+      className: "st-dialog",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": "Record payment",
+      onSubmit: async e => {
+        e.preventDefault();
+        if (await act('payment', {
+          ...spec,
+          amount: Number(amount),
+          fromId: direction === 'out' ? userId : other,
+          toId: direction === 'out' ? other : userId,
+          note
+        })) onClose();
+      }
+    }, React.createElement("h3", null, "Record payment · ", spec.name), error && React.createElement("p", {
+      role: "alert",
+      className: "st-error"
+    }, error), React.createElement("p", null, "The payment is included in settlement after the other party confirms it. Your chip balance stays the same."), React.createElement("label", null, "Direction", React.createElement("select", {
+      value: direction,
+      onChange: e => setDirection(e.target.value)
+    }, React.createElement("option", {
+      value: "out"
+    }, "I sent a payment"), React.createElement("option", {
+      value: "in"
+    }, "I received a payment"))), React.createElement("label", null, "Amount", React.createElement("input", {
+      type: "number",
+      inputMode: "decimal",
+      min: "0.01",
+      step: "0.01",
+      required: true,
+      autoFocus: true,
+      value: amount,
+      onChange: e => setAmount(e.target.value)
+    })), React.createElement("label", null, "Note", React.createElement("input", {
+      maxLength: "300",
+      value: note,
+      onChange: e => setNote(e.target.value)
+    })), React.createElement("div", {
+      className: "st-actions"
+    }, React.createElement("button", {
+      disabled: busy || blocked || !other || Number(amount) <= 0,
+      type: "submit",
+      className: "st-primary"
+    }, "Send for confirmation"), React.createElement("button", {
+      type: "button",
+      onClick: onClose,
+      disabled: busy
+    }, "Cancel"))));
+  }
+  function Payments({
+    items,
+    act,
+    busy,
+    userId,
+    readOnly = false
+  }) {
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Payments and confirmations"), !items.length ? React.createElement("p", {
+      className: "st-muted"
+    }, "No payments in the selected cycle.") : React.createElement("div", {
+      className: "st-payment-list"
+    }, items.map(p => React.createElement("div", {
+      key: p.id,
+      className: "st-payment"
+    }, React.createElement("div", null, React.createElement("strong", null, React.createElement(Amount, {
+      value: p.amount
+    })), React.createElement("span", null, p.status === 'pending' ? "Awaiting confirmation" : p.status === 'confirmed' ? "Confirmed" : "Cancelled", " · ", date(p.at)), p.note && React.createElement("small", null, p.note)), !readOnly && p.canConfirm && React.createElement("button", {
+      className: "st-primary",
+      disabled: busy,
+      onClick: () => act('confirmPayment', {
+        paymentId: p.id
+      })
+    }, "Confirm payment"), !readOnly && p.status === 'pending' && p.createdBy === userId && React.createElement("button", {
+      disabled: busy,
+      onClick: () => act('cancelPayment', {
+        paymentId: p.id
+      })
+    }, "Cancel record")))));
+  }
+  function Pager({
+    page,
+    pages,
+    total,
+    onPage
+  }) {
+    return React.createElement("div", {
+      className: "st-pager"
+    }, React.createElement("span", null, total, " entries · Page ", page + 1, " of ", pages), React.createElement("div", null, React.createElement("button", {
+      disabled: page === 0,
+      onClick: () => onPage(page - 1)
+    }, "Previous"), React.createElement("button", {
+      disabled: page + 1 >= pages,
+      onClick: () => onPage(page + 1)
+    }, "Next")));
+  }
+  function People({
+    details = [],
+    funds = [],
+    onPay,
+    canPay,
+    periodLabel,
+    canFilterAgents = false,
+    agents = [],
+    comparison
+  }) {
+    const [query, setQuery] = useState(''),
+      [sort, setSort] = useState('result'),
+      [expanded, setExpanded] = useState(''),
+      [agentFilter, setAgentFilter] = useState('all'),
+      [page, setPage] = useState(0);
+    const byId = new Map(funds.map(f => [f.uid, f]));
+    const list = details.filter(p => (p.playerName || '').toLowerCase().includes(query.toLowerCase()) && (agentFilter === 'all' || p.agentId === agentFilter)).map(p => {
+      const f = byId.get(p.playerId);
+      return {
+        ...p,
+        balance: f?.chips ?? f?.balance,
+        totalResult: f?.totalResult
+      };
+    }).sort((a, b) => sort === 'name' ? a.playerName.localeCompare(b.playerName) : sort === 'rake' ? b.totals.rake - a.totals.rake : sort === 'chips' ? (b.balance || 0) - (a.balance || 0) : Math.abs(b.totals.result) - Math.abs(a.totals.result));
+    const pages = Math.max(1, Math.ceil(list.length / 12)),
+      current = Math.min(page, pages - 1),
+      shown = list.slice(current * 12, current * 12 + 12);
+    useEffect(() => setPage(0), [query, sort, agentFilter]);
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("div", {
+      className: "st-section-head"
+    }, React.createElement("div", null, React.createElement("h3", null, "Player breakdown"), React.createElement("p", {
+      className: "st-muted"
+    }, "Choose a player to open their account and games.")), React.createElement("span", null, details.length, " settlement entries")), React.createElement("div", {
+      className: "st-filters"
+    }, React.createElement("label", {
+      className: "st-search"
+    }, "Search players", React.createElement("input", {
+      type: "search",
+      value: query,
+      onChange: e => setQuery(e.target.value),
+      placeholder: "Player name"
+    })), canFilterAgents && React.createElement("label", null, "Agent", React.createElement("select", {
+      value: agentFilter,
+      onChange: e => setAgentFilter(e.target.value)
+    }, React.createElement("option", {
+      value: "all"
+    }, "All agents"), React.createElement("option", {
+      value: "club"
+    }, "Directly with club"), agents.map(a => React.createElement("option", {
+      key: a.agentId,
+      value: a.agentId
+    }, a.agentName)))), React.createElement("label", null, "Sort by", React.createElement("select", {
+      value: sort,
+      onChange: e => setSort(e.target.value)
+    }, React.createElement("option", {
+      value: "result"
+    }, "Cycle result"), React.createElement("option", {
+      value: "rake"
+    }, "Rake — highest first"), React.createElement("option", {
+      value: "chips"
+    }, "Chip balance — highest first"), React.createElement("option", {
+      value: "name"
+    }, "Name")))), React.createElement("div", {
+      className: "st-account-list"
+    }, shown.map(p => {
+      const key = JSON.stringify([p.agentId, p.playerId]);
+      return React.createElement("article", {
+        className: "st-account",
+        key: key
+      }, React.createElement("button", {
+        className: "st-account-head",
+        "aria-expanded": expanded === key,
+        onClick: () => setExpanded(expanded === key ? '' : key)
+      }, React.createElement("span", {
+        className: "st-person-mark"
+      }, p.playerName?.slice(0, 1) || 'P'), React.createElement("span", {
+        className: "st-account-name"
+      }, React.createElement("strong", null, p.playerName), React.createElement("small", null, agents.find(a => a.agentId === p.agentId)?.agentName || (p.agentId === 'club' ? 'Directly with club' : 'Player account'))), React.createElement("span", {
+        className: "st-account-due"
+      }, React.createElement("small", null, p.totals.result < 0 ? 'Player pays' : p.totals.result > 0 ? 'Player receives' : 'Balanced'), React.createElement(Amount, {
+        value: p.totals.result,
+        signed: true
+      }), React.createElement("small", null, periodLabel === 'in current cycle' ? 'Current cycle only' : 'Selected period only')), React.createElement(AccountChevron, null)), expanded === key && React.createElement("div", {
+        className: "st-account-detail"
+      }, React.createElement(FundsResult, {
+        chips: p.balance,
+        result: p.totals.result,
+        periodLabel: periodLabel
+      }), comparison && React.createElement(PreviousCycleResult, {
+        ...comparison,
+        playerId: p.playerId,
+        agentId: p.agentId
+      }), React.createElement("p", {
+        className: "st-muted"
+      }, "Current balance is chips held, not profit/loss."), React.createElement("div", {
+        className: "st-detail-facts"
+      }, React.createElement("span", null, "Rake ", React.createElement(Amount, {
+        value: p.totals.rake
+      })), React.createElement("span", null, "Rakeback ", React.createElement(Amount, {
+        value: p.totals.rakeback
+      }))), React.createElement(TableRows, {
+        rows: p.rows,
+        financial: true
+      }), React.createElement(AccountDetails, {
+        entry: p
+      }, canPay(p) && React.createElement("div", {
+        className: "st-actions"
+      }, React.createElement("button", {
+        className: "st-primary",
+        onClick: () => onPay({
+          type: 'player',
+          agentId: p.agentId,
+          playerId: p.playerId,
+          name: p.playerName
+        })
+      }, "Record payment")))));
+    })), !list.length ? React.createElement("p", {
+      className: "st-empty"
+    }, "No players match your filters.") : React.createElement(Pager, {
+      page: current,
+      pages: pages,
+      total: list.length,
+      onPage: setPage
+    }));
+  }
+  function AgentAccounts({
+    data,
+    user,
+    canEdit,
+    onPay
+  }) {
+    const [query, setQuery] = useState(''),
+      [page, setPage] = useState(0),
+      [expanded, setExpanded] = useState('');
+    const rows = data.agents.filter(a => a.agentName.toLowerCase().includes(query.toLowerCase())),
+      pages = Math.max(1, Math.ceil(rows.length / 12)),
+      current = Math.min(page, pages - 1);
+    useEffect(() => setPage(0), [query]);
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Agent settlement"), React.createElement("label", null, "Search agents", React.createElement("input", {
+      type: "search",
+      value: query,
+      onChange: e => setQuery(e.target.value),
+      placeholder: "Agent name"
+    })), React.createElement("div", {
+      className: "st-agent-cards"
+    }, rows.slice(current * 12, current * 12 + 12).map(a => React.createElement("article", {
+      key: a.agentId,
+      className: "st-agent-card"
+    }, React.createElement("div", {
+      className: "st-section-head"
+    }, React.createElement("h3", null, a.agentName), React.createElement("span", {
+      className: "st-person-mark"
+    }, a.agentName.slice(0, 1))), React.createElement("small", null, a.closing > 0 ? 'Agent pays the club' : a.closing < 0 ? 'Club pays the agent' : 'Balanced'), React.createElement("strong", {
+      className: "st-agent-balance"
+    }, React.createElement(Amount, {
+      value: Math.abs(a.closing)
+    })), React.createElement("div", {
+      className: "st-detail-facts"
+    }, React.createElement("span", null, "Player results ", React.createElement(Amount, {
+      value: a.playersResult,
+      signed: true
+    })), React.createElement("span", null, "Commission ", React.createElement(Amount, {
+      value: a.commission + a.leadsIncome
+    }))), React.createElement("button", {
+      className: "st-link",
+      "aria-expanded": expanded === a.agentId,
+      onClick: () => setExpanded(expanded === a.agentId ? '' : a.agentId)
+    }, "Account details"), expanded === a.agentId && React.createElement(React.Fragment, null, React.createElement(Breakdown, {
+      opening: a.opening,
+      activity: a.toClub,
+      paid: a.paid,
+      kind: "agent"
+    }), React.createElement("p", null, "Rake ", React.createElement(Amount, {
+      value: a.rake
+    }))), canEdit && user.uid === data.clubPartyId && React.createElement("button", {
+      onClick: () => onPay({
+        type: 'agent',
+        agentId: a.agentId,
+        name: a.agentName
+      })
+    }, "Record payment")))), rows.length ? React.createElement(Pager, {
+      page: current,
+      pages: pages,
+      total: rows.length,
+      onPage: setPage
+    }) : React.createElement("p", {
+      className: "st-empty"
+    }, "No agent activity in this cycle."));
+  }
+  function LiveStatus({
+    updated,
+    loading,
+    error,
+    history,
+    onRefresh
+  }) {
+    return React.createElement("div", {
+      className: "st-sync"
+    }, React.createElement("span", {
+      className: 'st-sync-dot ' + (error ? 'is-stale' : '')
+    }), React.createElement("span", null, error ? 'Could not refresh' : loading ? 'Updating report…' : history ? 'Historical report' : 'Live club data', React.createElement("small", null, updated ? 'Last checked ' + new Date(updated).toLocaleTimeString('en-GB', {
+      timeZone: CLUB_TIME_ZONE,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    }) : 'Waiting for the server', !history ? ' · Refreshes every 30 seconds' : '')), React.createElement("button", {
+      onClick: onRefresh,
+      disabled: loading
+    }, "Refresh"));
+  }
+  function SessionGuide() {
+    return React.createElement("details", {
+      className: "st-guide"
+    }, React.createElement("summary", null, "Leaving and returning to a table"), React.createElement("p", null, "Each sitting contributes only its own result. Leaving with +300 and returning later with −100 adds up to +200 in the same cycle. Closing a table does not count either sitting again."), React.createElement("p", null, "Completed hands count while a sitting is open. A hand still in progress counts after it finishes. Each saved cycle keeps its own activity; the next cycle follows the closing method chosen by the manager."), React.createElement("p", null, "Table details group the recorded segments for that table. A cycle boundary can split one sitting into two segments."));
+  }
+  function OverviewActions({
+    data,
+    onTab
+  }) {
+    const pending = (data.payments || []).filter(p => p.status === 'pending'),
+      mine = pending.filter(p => p.canConfirm),
+      staff = data.role !== 'player';
+    return React.createElement("section", {
+      className: "st-overview-actions"
+    }, React.createElement("button", {
+      onClick: () => onTab('payments')
+    }, React.createElement("span", {
+      className: "st-kicker"
+    }, "REQUIRES ATTENTION"), React.createElement("strong", null, mine.length), React.createElement("span", null, "Payments for your confirmation"), React.createElement("small", null, pending.length, " pending in this report →")), staff ? React.createElement("button", {
+      onClick: () => onTab('players')
+    }, React.createElement("span", {
+      className: "st-kicker"
+    }, "PLAYER ACCOUNTS"), React.createElement("strong", null, new Set((data.details || data.legacyReport?.players || []).map(p => p.playerId || p.uid)).size), React.createElement("span", null, "Players in this report"), React.createElement("small", null, "Search and open an account →")) : React.createElement("button", {
+      onClick: () => onTab('games')
+    }, React.createElement("span", {
+      className: "st-kicker"
+    }, "YOUR ACTIVITY"), React.createElement("strong", null, data.player?.totals?.hands ?? '—'), React.createElement("span", null, "Recorded hands"), React.createElement("small", null, "Open your game details →")));
+  }
+  function CycleControls({
+    data,
+    act,
+    busy
+  }) {
+    const open = data.cycles.find(c => c.id === data.currentCycleId);
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Cycle management"), React.createElement("p", {
+      className: "st-muted"
+    }, "Use Close tables & start new cycle above to save the current report and start again. Chip balances and history are preserved."), open && React.createElement("p", null, "Current cycle started: ", React.createElement("strong", null, date(open.startAt)), " · Open until manually closed"), React.createElement("div", {
+      className: "st-actions"
+    }, React.createElement("button", {
+      disabled: busy || data.cycleClose?.status === 'closing' || !open || open.number <= 1,
+      onClick: () => {
+        if (global.confirm("Reopen the previous cycle? This is only possible while the new cycle is empty.")) act('reopen');
+      }
+    }, "Reopen previous cycle"), data.cycle.status === 'closed' && React.createElement("button", {
+      disabled: busy || data.cycleClose?.status === 'closing',
+      onClick: () => {
+        if (global.confirm("Lock this cycle? It cannot be reopened after locking.")) act('lock', {
+          cycleId: data.cycle.id
+        });
+      }
+    }, "Lock selected cycle")));
+  }
+  function CloseCyclePanel({
+    data,
+    act,
+    busy,
+    onCurrent
+  }) {
+    if (data.role !== 'owner') return null;
+    const job = data.cycleClose,
+      current = !data.dateRange && !data.readOnly && data.cycle?.id === data.currentCycleId,
+      legacy = data.currentCycleId === 'legacy_current';
+    return React.createElement("section", {
+      className: "st-panel st-close-cycle",
+      "aria-label": "Start a new cycle"
+    }, React.createElement("h2", null, "Start a new cycle"), job?.status === 'closing' ? React.createElement(React.Fragment, null, React.createElement("p", {
+      role: "status"
+    }, "Closing tables · ", job.remaining, " remaining. Waiting for current hands or Spins to finish. The next cycle opens after all results are saved."), React.createElement("p", null, "Closing continues if you leave this screen."), job.error && React.createElement("p", {
+      role: "alert",
+      className: "st-error"
+    }, job.error), React.createElement("button", {
+      disabled: busy,
+      onClick: () => current ? act('continueCloseAll', {
+        closureId: job.id
+      }) : onCurrent()
+    }, current ? 'Check closing progress' : 'Go to current cycle to track closing')) : React.createElement(React.Fragment, null, React.createElement("p", null, "Close all open tables, return table chips to their wallets and save the final report. Game results in the new cycle start at zero."), React.createElement("p", {
+      className: "st-muted"
+    }, legacy ? 'The previous settlement stays in its saved report; its debts and credits do not carry forward.' : 'Unpaid settlement balances carry forward; chips and history are preserved.', " Active tournaments must finish or be cancelled before closing."), !current ? React.createElement("button", {
+      disabled: busy,
+      onClick: onCurrent
+    }, "Go to current cycle to close") : React.createElement("button", {
+      className: "st-primary",
+      disabled: busy || data.needsPeriodStart,
+      onClick: () => {
+        if (global.confirm('Close all tables and start a new cycle? Current hands and Spins will finish first. Table chips return to wallets and final results are saved. ' + (legacy ? 'Previous debts and credits stay in the saved report and do not carry forward.' : 'Unpaid settlement balances carry forward.'))) act('beginCloseAll', {
+          expectedCycleId: data.currentCycleId
+        });
+      }
+    }, "Close tables & start new cycle"), data.needsPeriodStart && React.createElement("p", null, "Confirm the current cycle start date below to enable closing.")));
+  }
+  function Archive({
+    call,
+    clubId
+  }) {
+    const [data, setData] = useState(null),
+      [error, setError] = useState('');
+    useEffect(() => {
+      let live = true;
+      call('pkSettlementArchive', {
+        clubId
+      }).then(r => live && setData(r)).catch(e => live && setError(settlementError(e)));
+      return () => {
+        live = false;
+      };
+    }, [clubId]);
+    return React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Balances saved before the new cycle"), React.createElement("p", {
+      className: "st-muted"
+    }, "A snapshot of balances at the transition. Original data and game history are preserved. These amounts are not the opening balance of the new cycle."), error && React.createElement("p", {
+      role: "alert"
+    }, error), data ? React.createElement(React.Fragment, null, React.createElement("p", null, date(data.at)), React.createElement("div", {
+      className: "st-scroll"
+    }, React.createElement("table", null, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "Name"), React.createElement("th", null, "Saved balance"), React.createElement("th", null, "Previous cycle result"), React.createElement("th", null, "Chips including tables"))), React.createElement("tbody", null, data.rows.map(r => React.createElement("tr", {
+      key: r.uid
+    }, React.createElement("td", null, r.name), React.createElement("td", null, React.createElement(Amount, {
+      value: Math.round(r.balance * 100)
+    })), React.createElement("td", null, React.createElement(Amount, {
+      value: Math.round(r.result * 100),
+      signed: true
+    })), React.createElement("td", null, React.createElement(Amount, {
+      value: Math.round(r.chips * 100)
+    })))))))) : React.createElement("p", {
+      role: "status"
+    }, "Loading saved balances…"));
+  }
+  function CyclePicker({
+    data,
+    cycleId,
+    setCycleId
+  }) {
+    const previous = previousCycle(data),
+      selected = cycleId || data.currentCycleId;
+    return React.createElement("div", {
+      className: "st-cycle-picker"
+    }, React.createElement("div", {
+      className: "st-tabs",
+      "aria-label": "Cycle period"
+    }, React.createElement("button", {
+      type: "button",
+      "aria-pressed": selected === data.currentCycleId,
+      onClick: () => setCycleId('')
+    }, "Current cycle"), React.createElement("button", {
+      type: "button",
+      disabled: !previous,
+      "aria-pressed": !!previous && selected === previous.id,
+      onClick: () => setCycleId(previous.id)
+    }, "Previous cycle")), React.createElement("details", null, React.createElement("summary", null, "Older cycles"), React.createElement("label", null, "Cycle", React.createElement("select", {
+      "aria-label": "Select cycle",
+      value: selected,
+      onChange: e => setCycleId(e.target.value)
+    }, data.cycles.map(c => React.createElement("option", {
+      key: c.id,
+      value: c.id
+    }, c.id === data.currentCycleId ? 'Current cycle' : c.id === previous?.id ? 'Previous cycle' : 'Cycle ' + c.number, " · ", date(c.startAt), " · ", status[c.status]))))));
+  }
+  function LegacyCurrent({
+    data,
+    cycleId,
+    setCycleId,
+    act,
+    busy,
+    retry,
+    section = 'report',
+    comparison
+  }) {
+    const [query, setQuery] = useState(''),
+      [sort, setSort] = useState('chips'),
+      [page, setPage] = useState(0),
+      [expanded, setExpanded] = useState('');
+    useEffect(() => setPage(0), [query, sort]);
+    useEffect(() => {
+      setPage(0);
+      setQuery('');
+      setExpanded('');
+    }, [section]);
+    const r = data.legacyReport,
+      t = r.totals,
+      staff = data.role !== 'player',
+      owner = data.role === 'owner',
+      range = data.dateRange,
+      closed = !range && data.cycle.status !== 'open',
+      periodLabel = range ? "in selected dates" : closed ? "in selected cycle" : "in current cycle";
+    const rows = r.players.filter(p => p.name.toLowerCase().includes(query.toLowerCase())).sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : sort === 'result' ? b.result - a.result : sort === 'rake' ? b.rake - a.rake : b.chips - a.chips);
+    const pages = Math.max(1, Math.ceil(rows.length / 12)),
+      current = Math.min(page, pages - 1),
+      agentRows = (r.agents || []).filter(a => a.name.toLowerCase().includes(query.toLowerCase())),
+      agentPages = Math.max(1, Math.ceil(agentRows.length / 12)),
+      agentPage = Math.min(page, agentPages - 1);
+    return React.createElement(React.Fragment, null, React.createElement("header", {
+      className: "st-toolbar"
+    }, !range && data.cycles.length > 0 && React.createElement(CyclePicker, {
+      data: data,
+      cycleId: cycleId,
+      setCycleId: setCycleId
+    }), React.createElement("div", {
+      className: "st-period"
+    }, React.createElement("strong", null, range ? "Date range · Read only" : closed ? "Previous cycle · Closed" : "Current cycle · Open"), React.createElement("span", null, range ? rangeDates(range) : React.createElement(React.Fragment, null, date(data.cycle.startAt), " – ", closed ? date(data.cycle.endAt) : "Open until manually closed"))), React.createElement("button", {
+      disabled: busy,
+      onClick: retry
+    }, "Refresh")), section === 'report' && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h2", null, range ? "Recorded results in selected dates" : closed ? "Cycle report saved at closing" : "Your current settlement"), React.createElement("p", {
+      className: "st-muted"
+    }, range ? "Read-only report of cash-outs and completed tournaments recorded within the selected dates. Games still in progress are excluded. Amounts follow the recording date. Use a saved cycle report to review its final settlement. The current cycle and all balances stay unchanged." : closed ? "This report was saved when the cycle closed. Original balances and history have been preserved." : "This cycle stays open until a manager closes it manually. Completed hands count even while a session is still open. An unfinished hand counts after it finishes."), React.createElement("div", {
+      className: "st-net"
+    }, React.createElement("span", null, owner ? "All club players" : staff ? "My players" : "My chips, including tables"), React.createElement(FundsResult, {
+      chips: t.chips,
+      result: t.result,
+      periodLabel: periodLabel,
+      balanceLabel: closed ? 'Chips at closing' : 'Current balance'
+    }), !staff && comparison && React.createElement(PreviousCycleResult, {
+      ...comparison,
+      playerId: comparison.userId
+    }), React.createElement("small", null, "Profit/loss ", periodLabel, ". Chip top-ups are not profit.")), React.createElement("div", {
+      className: "st-metrics"
+    }, React.createElement(Metric, {
+      label: "Wallet chips",
+      value: t.balance
+    }), React.createElement(Metric, {
+      label: "Chips at tables",
+      value: t.onTables
+    }), staff && React.createElement(React.Fragment, null, React.createElement(Metric, {
+      label: range ? "Rake generated in selected dates" : "Rake generated this cycle",
+      value: t.rake
+    }), React.createElement(Metric, {
+      label: owner ? "Recorded agent commissions" : "My recorded commission",
+      value: t.commission
+    }))), staff && React.createElement("p", {
+      className: "st-muted"
+    }, "Commissions reflect amounts recorded in the displayed period. Rake is already included in game results.")), section === 'agents' && owner && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Agents ", periodLabel), React.createElement("label", null, "Search agents", React.createElement("input", {
+      type: "search",
+      value: query,
+      onChange: e => setQuery(e.target.value),
+      placeholder: "Agent name"
+    })), React.createElement("div", {
+      className: "st-agent-cards"
+    }, agentRows.slice(agentPage * 12, agentPage * 12 + 12).map(a => React.createElement("article", {
+      className: "st-agent-card",
+      key: a.uid
+    }, React.createElement("h3", null, a.name), React.createElement("small", null, a.toClub > 0 ? 'Agent pays the club' : a.toClub < 0 ? 'Club pays the agent' : 'Balanced', " · Cycle activity after commission"), React.createElement("strong", {
+      className: "st-agent-balance"
+    }, React.createElement(Amount, {
+      value: Math.abs(a.toClub)
+    })), React.createElement("div", {
+      className: "st-detail-facts"
+    }, React.createElement("span", null, "Game result ", React.createElement(Amount, {
+      value: a.result,
+      signed: true
+    })), React.createElement("span", null, "Commission ", React.createElement(Amount, {
+      value: a.commission
+    }))), React.createElement("details", null, React.createElement("summary", null, "Account details"), React.createElement(FundsResult, {
+      chips: a.chips,
+      result: a.result,
+      periodLabel: periodLabel,
+      balanceLabel: closed ? 'Chips at closing' : 'Current balance'
+    }), React.createElement("p", null, "Rake ", React.createElement(Amount, {
+      value: a.rake
+    })))))), React.createElement(Pager, {
+      page: agentPage,
+      pages: agentPages,
+      total: agentRows.length,
+      onPage: setPage
+    })), section === 'report' && data.role === 'agent' && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, range ? 'Club settlement from selected dates' : 'Club settlement from cycle activity'), React.createElement("strong", null, React.createElement(Amount, {
+      value: Math.abs(t.toClub)
+    })), React.createElement("p", null, t.toClub > 0 ? "Agent pays the club" : t.toClub < 0 ? "Club pays the agent" : "Balanced", " · After recorded commission")), section === 'players' && staff && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Player breakdown"), React.createElement("div", {
+      className: "st-filters"
+    }, React.createElement("label", {
+      className: "st-search"
+    }, "Search players", React.createElement("input", {
+      type: "search",
+      value: query,
+      onChange: e => setQuery(e.target.value),
+      placeholder: "Player name"
+    })), React.createElement("label", null, "Sort by", React.createElement("select", {
+      value: sort,
+      onChange: e => setSort(e.target.value)
+    }, React.createElement("option", {
+      value: "chips"
+    }, "Chip amount"), React.createElement("option", {
+      value: "rake"
+    }, "Rake amount"), React.createElement("option", {
+      value: "result"
+    }, range ? "Result in selected dates" : "Cycle result"), React.createElement("option", {
+      value: "name"
+    }, "Name")))), React.createElement("div", {
+      className: "st-account-list"
+    }, rows.slice(current * 12, current * 12 + 12).map(p => React.createElement("article", {
+      className: "st-account",
+      key: p.uid
+    }, React.createElement("button", {
+      className: "st-account-head",
+      "aria-expanded": expanded === p.uid,
+      onClick: () => setExpanded(expanded === p.uid ? '' : p.uid)
+    }, React.createElement("span", {
+      className: "st-person-mark"
+    }, p.name.slice(0, 1)), React.createElement("span", {
+      className: "st-account-name"
+    }, React.createElement("strong", null, p.name), React.createElement("small", null, "Player account")), React.createElement("span", {
+      className: "st-account-due"
+    }, React.createElement("small", null, "Cycle result"), React.createElement(Amount, {
+      value: p.result,
+      signed: true
+    })), React.createElement(AccountChevron, null)), expanded === p.uid && React.createElement("div", {
+      className: "st-account-detail"
+    }, React.createElement(FundsResult, {
+      chips: p.chips,
+      result: p.result,
+      periodLabel: periodLabel,
+      balanceLabel: closed ? 'Chips at closing' : 'Current balance'
+    }), comparison && React.createElement(PreviousCycleResult, {
+      ...comparison,
+      playerId: p.uid
+    }), React.createElement("p", null, "Cycle rake ", React.createElement(Amount, {
+      value: p.rake
+    })))))), rows.length ? React.createElement(Pager, {
+      page: current,
+      pages: pages,
+      total: rows.length,
+      onPage: setPage
+    }) : React.createElement("p", {
+      className: "st-empty"
+    }, "No players found.")));
+  }
+  function Settlement({
+    user,
+    clubId,
+    call,
+    showToast = () => {}
+  }) {
+    const [data, setData] = useState(null),
+      [error, setError] = useState(''),
+      [cycleId, setCycleId] = useState(''),
+      [attempt, setAttempt] = useState(0),
+      [busy, setBusy] = useState(false),
+      [payment, setPayment] = useState(null),
+      [tab, setTab] = useState('report'),
+      [remark, setRemark] = useState(''),
+      [range, setRange] = useState(null),
+      [updated, setUpdated] = useState(0),
+      [refreshing, setRefreshing] = useState(false);
+    const actionRef = useRef(false),
+      refreshRef = useRef(() => {});
+    useEffect(() => {
+      let live = true,
+        inFlight = false,
+        queued = false;
+      setData(null);
+      setError('');
+      setUpdated(0);
+      setPayment(null);
+      const load = (queue = false) => {
+        if (!live) return;
+        if (inFlight) {
+          if (queue) queued = true;
+          return;
+        }
+        inFlight = true;
+        setRefreshing(true);
+        const request = Promise.resolve().then(() => call('pkSettlementReport', {
+          clubId,
+          ...(range ? range : cycleId ? {
+            cycleId
+          } : {})
+        }));
+        const bounded = global.PokerAuthUI?.withTimeout ? global.PokerAuthUI.withTimeout(request, 30000) : request;
+        return bounded.then(r => {
+          if (range && (!r.readOnly || r.dateRange?.fromAt !== range.fromAt || r.dateRange?.toAt !== range.toAt)) throw Error('The requested date range could not be verified. Please try again.');
+          if (live) {
+            setData(r);
+            setError('');
+            setUpdated(Date.now());
+          }
+        }).catch(e => {
+          if (live) setError(settlementError(e));
+        }).finally(() => {
+          inFlight = false;
+          if (live) {
+            setRefreshing(false);
+            if (queued) {
+              queued = false;
+              load();
+            }
+          }
+        });
+      };
+      refreshRef.current = () => load(true);
+      load();
+      const wake = () => {
+        if (global.document.visibilityState !== 'hidden') load(true);
+      };
+      const timer = range ? null : setInterval(() => {
+        if (global.document.visibilityState !== 'hidden') load();
+      }, 30000);
+      global.addEventListener('pk-club-changed', wake);
+      global.addEventListener('online', wake);
+      global.document.addEventListener('visibilitychange', wake);
+      return () => {
+        live = false;
+        if (timer) clearInterval(timer);
+        global.removeEventListener('pk-club-changed', wake);
+        global.removeEventListener('online', wake);
+        global.document.removeEventListener('visibilitychange', wake);
+        refreshRef.current = () => {};
+      };
+    }, [user.uid, user.role, clubId, cycleId, range, attempt]);
+    useEffect(() => {
+      setTab('report');
+      setRemark('');
+    }, [user.uid, user.role, clubId]);
+    const applyRange = value => {
+      setRange(value);
+      setCycleId('');
+      setPayment(null);
+      setTab('report');
+      setRemark('');
+    };
+    const currentCycle = () => {
+      setRange(null);
+      setCycleId('');
+      setPayment(null);
+      setTab('report');
+      setRemark('');
+    };
+    const act = async (action, fields = {}) => {
+      if (actionRef.current || range || data?.readOnly || error) return false;
+      actionRef.current = true;
+      setBusy(true);
+      setError('');
+      try {
+        const result = await call('pkSettlement', {
+          clubId,
+          action,
+          ...fields
+        });
+        if (result.cycleId) setCycleId(result.cycleId);else refreshRef.current();
+        if (typeof global.dispatchEvent === 'function' && typeof global.Event === 'function') global.dispatchEvent(new global.Event('pk-club-changed'));
+        showToast(result.closing ? 'Closing tables; waiting for games to finish' : result.cycleId ? 'New cycle opened' : 'Changes saved', 'success');
+        return true;
+      } catch (e) {
+        setError(settlementError(e, 'Could not save changes'));
+        return false;
+      } finally {
+        actionRef.current = false;
+        setBusy(false);
+      }
+    };
+    useEffect(() => {
+      if (data?.role !== 'owner' || data?.cycleClose?.status !== 'closing' || range) return;
+      let live = true,
+        inFlight = false;
+      const id = data.cycleClose.id;
+      const timer = setInterval(async () => {
+        if (inFlight || actionRef.current) return;
+        inFlight = true;
+        try {
+          const result = await call('pkSettlement', {
+            clubId,
+            action: 'continueCloseAll',
+            closureId: id
+          });
+          if (live) {
+            if (result.cycleId) {
+              setCycleId(result.cycleId);
+              global.dispatchEvent(new global.Event('pk-club-changed'));
+            } else refreshRef.current();
+          }
+        } catch (e) {
+          if (live) setError(settlementError(e, 'Could not check closing progress'));
+        } finally {
+          inFlight = false;
+        }
+      }, 3000);
+      return () => {
+        live = false;
+        clearInterval(timer);
+      };
+    }, [data?.role, data?.cycleClose?.id, data?.cycleClose?.status, clubId, range]);
+    const errorBox = error && React.createElement("div", {
+      role: "alert",
+      className: "st-error"
+    }, error, updated > 0 && React.createElement("p", null, "Showing the last successful report. Changes are paused until the report refreshes."), React.createElement("button", {
+      onClick: () => refreshRef.current()
+    }, "Try again"));
+    const sync = React.createElement(LiveStatus, {
+      updated: updated,
+      loading: refreshing,
+      error: error,
+      history: !!range || data?.cycle?.status !== 'open',
+      onRefresh: () => refreshRef.current()
+    });
+    if (!data) return React.createElement("div", {
+      className: "settlement-app",
+      dir: "ltr"
+    }, errorBox || React.createElement("p", {
+      role: "status"
+    }, "Loading your settlement…"), range && React.createElement("button", {
+      onClick: currentCycle
+    }, "Back to current cycle"));
+    const owner = data.role === 'owner',
+      agent = data.role === 'agent',
+      staff = owner || agent,
+      p = data.player,
+      a = data.agent,
+      c = data.club?.totals,
+      selectedCurrent = !range && !data.readOnly && data.cycle.id === data.currentCycleId,
+      periodLabel = data.cycle.id === 'all' ? 'across selected cycles' : selectedCurrent ? 'in current cycle' : 'in selected cycle';
+    const comparison = selectedCurrent ? {
+      data,
+      call,
+      clubId,
+      userId: user.uid
+    } : null;
+    const canEdit = selectedCurrent && !error && data.cycleClose?.status !== 'closing';
+    const canPay = pair => canEdit && (pair.agentId === user.uid || pair.playerId === user.uid || pair.agentId === 'club' && data.clubPartyId === user.uid);
+    const closeCycle = React.createElement(CloseCyclePanel, {
+      data: data,
+      act: act,
+      busy: busy || !!error,
+      onCurrent: currentCycle
+    });
+    const reportDates = React.createElement(ReportDates, {
+      data: data,
+      range: range,
+      onRange: applyRange,
+      onCurrent: currentCycle,
+      busy: busy
+    });
+    const exportButton = React.createElement("button", {
+      type: "button",
+      disabled: busy || !!error || data.needsPeriodStart,
+      onClick: () => {
+        try {
+          global.PokerSettlementExcel.download(data, {
+            clubId,
+            userId: user.uid
+          });
+        } catch (e) {
+          showToast(settlementError(e, 'Could not download the Excel report. Please try again.'), 'error');
+        }
+      }
+    }, "Download Excel");
+    const tabs = [['report', 'Overview'], ...(staff ? [['players', 'Players']] : !data.legacy ? [['games', 'My games']] : []), ...(owner ? [['agents', 'Agents']] : []), ...(!data.legacy ? [['payments', 'Payments'], ['approval', 'Report approval']] : []), ['history', 'History & export'], ...(owner ? [['cycles', 'Cycle management']] : [])];
+    return React.createElement("div", {
+      className: "settlement-app st-workspace",
+      dir: "ltr"
+    }, React.createElement("header", {
+      className: "st-heading"
+    }, React.createElement("div", null, React.createElement("span", {
+      className: "st-kicker"
+    }, "PocketSeven / ", owner ? 'CLUB ACCOUNTS' : agent ? 'AGENT ACCOUNTS' : 'MY ACCOUNT'), React.createElement("h2", null, owner ? 'Your club. One clear picture.' : agent ? 'Your players. Your account.' : 'Your results, clearly.'), React.createElement("p", null, staff ? 'Results, balances and payments. Open only what you need.' : 'Your game results and payments, all in one place.')), React.createElement("span", {
+      className: "st-role"
+    }, owner ? 'Club manager' : agent ? 'Agent' : 'Player')), sync, errorBox, data.cycleClose?.status === 'closing' && tab !== 'cycles' && closeCycle, React.createElement("nav", {
+      className: "st-tabs st-main-tabs",
+      "aria-label": "Settlement information"
+    }, tabs.map(([id, label]) => React.createElement("button", {
+      key: id,
+      "aria-pressed": tab === id,
+      onClick: () => {
+        setTab(id);
+        setPayment(null);
+      }
+    }, label, id === 'payments' && (data.payments || []).some(p => p.canConfirm) && React.createElement("span", {
+      className: "st-count"
+    }, data.payments.filter(p => p.canConfirm).length)))), data.needsPeriodStart ? React.createElement(React.Fragment, null, reportDates, React.createElement(PeriodStartRequired, {
+      data: data,
+      act: act,
+      busy: busy || !!error
+    })) : React.createElement(React.Fragment, null, !data.legacy && React.createElement("header", {
+      className: "st-toolbar"
+    }, React.createElement(CyclePicker, {
+      data: data,
+      cycleId: cycleId,
+      setCycleId: id => {
+        setCycleId(id);
+        setPayment(null);
+      }
+    }), React.createElement("div", {
+      className: "st-period"
+    }, React.createElement("strong", null, status[data.cycle.status]), React.createElement("span", null, date(data.cycle.startAt), " – ", data.cycle.status === 'open' ? 'Open until manually closed' : date(data.cycle.endAt)))), tab === 'history' ? React.createElement(React.Fragment, null, reportDates, React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Export this report"), React.createElement("p", {
+      className: "st-muted"
+    }, "Download the selected period with the same access permissions as this screen."), exportButton), !data.legacy && React.createElement("details", {
+      className: "st-panel"
+    }, React.createElement("summary", null, "Pre-transition balances"), React.createElement(Archive, {
+      call: call,
+      clubId: clubId
+    }))) : tab === 'cycles' && owner ? React.createElement(React.Fragment, null, closeCycle, data.active && React.createElement(CycleControls, {
+      data: data,
+      act: act,
+      busy: busy || !!error
+    })) : data.legacy ? React.createElement(React.Fragment, null, range && reportDates, React.createElement(LegacyCurrent, {
+      key: data.cycle.id,
+      data: data,
+      cycleId: cycleId,
+      setCycleId: setCycleId,
+      act: act,
+      busy: busy,
+      retry: () => refreshRef.current(),
+      section: tab,
+      comparison: comparison
+    }), tab === 'report' && React.createElement(React.Fragment, null, React.createElement("div", {
+      className: "st-overview-actions"
+    }, React.createElement("button", {
+      onClick: () => setTab(staff ? 'players' : 'history')
+    }, React.createElement("span", {
+      className: "st-kicker"
+    }, staff ? 'PLAYER ACCOUNTS' : 'YOUR HISTORY'), React.createElement("strong", null, data.legacyReport.players.length), React.createElement("span", null, staff ? 'Players in this report' : 'Personal account'), React.createElement("small", null, staff ? 'Search and open an account →' : 'Select a period or export your results →')), owner && React.createElement("button", {
+      onClick: () => setTab('agents')
+    }, React.createElement("span", {
+      className: "st-kicker"
+    }, "AGENT ACCOUNTS"), React.createElement("strong", null, data.legacyReport.agents.length), React.createElement("span", null, "Agents in this report"), React.createElement("small", null, "Review balances and commissions →"))), React.createElement(SessionGuide, null))) : !data.active ? React.createElement("p", {
+      role: "alert"
+    }, "The current cycle report is unavailable. Refresh to try again.") : React.createElement(React.Fragment, null, tab === 'report' && React.createElement(React.Fragment, null, range && reportDates, React.createElement("p", {
+      className: "st-muted st-method"
+    }, !selectedCurrent && React.createElement("strong", null, "Historical report · Read only. "), "Completed hands count while a sitting is open. Pending payments do not change the amount due."), owner ? React.createElement(React.Fragment, null, React.createElement(Net, {
+      value: c.closing,
+      kind: "club"
+    }), React.createElement("div", {
+      className: "st-metrics"
+    }, React.createElement(Metric, {
+      label: 'Player results ' + periodLabel,
+      value: c.playersResult,
+      signed: true
+    }), React.createElement(Metric, {
+      label: "Rake generated",
+      value: c.rake
+    }), React.createElement(Metric, {
+      label: "Agent commissions",
+      value: c.commission + c.leadsIncome
+    }), React.createElement(Metric, {
+      label: "Hands",
+      value: c.hands,
+      plain: true
+    }))) : agent ? React.createElement(React.Fragment, null, React.createElement(Net, {
+      value: a.closing
+    }), React.createElement(Breakdown, {
+      opening: a.opening,
+      activity: a.toClub,
+      paid: a.paid,
+      kind: "agent"
+    }), React.createElement("div", {
+      className: "st-metrics"
+    }, React.createElement(Metric, {
+      label: 'My players’ results ' + periodLabel,
+      value: a.playersResult,
+      signed: true
+    }), React.createElement(Metric, {
+      label: "Rake generated",
+      value: a.rake
+    }), React.createElement(Metric, {
+      label: "My commission",
+      value: a.commission
+    }), React.createElement(Metric, {
+      label: "My earnings after rakeback",
+      value: a.earnings
+    })), canEdit && React.createElement("button", {
+      className: "st-primary",
+      onClick: () => setPayment({
+        type: 'agent',
+        agentId: user.uid,
+        name: 'Club'
+      })
+    }, "Record payment with club")) : React.createElement(React.Fragment, null, React.createElement("div", {
+      className: "st-net"
+    }, React.createElement("span", null, p.totals.result < 0 ? "You pay" : p.totals.result > 0 ? "You receive" : "Balanced"), React.createElement("strong", null, React.createElement(Amount, {
+      value: p.totals.result,
+      signed: true
+    })), React.createElement("small", null, "Game result ", periodLabel, " only")), React.createElement("section", {
+      className: "st-panel st-funds-panel"
+    }, React.createElement("h3", null, "My balance and profit/loss"), React.createElement(FundsResult, {
+      chips: data.chips ?? data.balance,
+      result: p.totals.result,
+      periodLabel: periodLabel
+    }), comparison && React.createElement(PreviousCycleResult, {
+      ...comparison,
+      playerId: user.uid
+    }), React.createElement(AccountDetails, {
+      entry: p
+    })), React.createElement("div", {
+      className: "st-metrics"
+    }, React.createElement(Metric, {
+      label: "Hands played",
+      value: p.totals.hands,
+      plain: true
+    }), p.hasRakeback && React.createElement(Metric, {
+      label: "My rakeback",
+      value: p.rakebackTotal
+    }))), React.createElement(OverviewActions, {
+      data: data,
+      onTab: setTab
+    }), agent && a.leads?.length > 0 && React.createElement("details", {
+      className: "st-panel"
+    }, React.createElement("summary", null, "Referral commissions"), a.leads.map(l => React.createElement("div", {
+      className: "st-payment",
+      key: l.playerId
+    }, React.createElement("span", null, l.playerName), React.createElement(Amount, {
+      value: l.commission
+    })))), staff && data.currentTotals && React.createElement("section", {
+      className: "st-panel st-funds-panel"
+    }, React.createElement("h3", null, owner ? 'All club players' : 'My players'), React.createElement(FundsResult, {
+      chips: data.currentTotals.chips,
+      result: owner ? c.playersResult : a.playersResult,
+      periodLabel: periodLabel
+    })), staff && React.createElement("p", {
+      className: "st-muted"
+    }, "Rake is already included in game results. Do not deduct it again."), React.createElement(SessionGuide, null)), tab === 'players' && staff && React.createElement(People, {
+      details: data.details,
+      funds: data.funds,
+      agents: data.agents || [],
+      onPay: setPayment,
+      canPay: canPay,
+      periodLabel: periodLabel,
+      canFilterAgents: owner,
+      comparison: comparison
+    }), tab === 'agents' && owner && React.createElement(AgentAccounts, {
+      data: data,
+      user: user,
+      canEdit: canEdit,
+      onPay: setPayment
+    }), tab === 'games' && !staff && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "My games"), React.createElement(TableRows, {
+      rows: p.rows
+    }), React.createElement(SessionGuide, null)), tab === 'payments' && React.createElement(React.Fragment, null, !staff && p.counterparties.map(x => React.createElement("div", {
+      className: "st-payment",
+      key: x.id
+    }, React.createElement("span", null, x.name === 'club' ? 'Club' : x.name, " · ", x.closing < 0 ? 'You pay' : 'You receive', " ", React.createElement(Amount, {
+      value: Math.abs(x.closing)
+    })), canEdit && React.createElement("button", {
+      onClick: () => setPayment({
+        type: 'player',
+        agentId: x.id,
+        playerId: user.uid,
+        name: x.name === 'club' ? 'Club' : x.name
+      })
+    }, "Record payment"))), agent && canEdit && React.createElement("button", {
+      className: "st-primary",
+      onClick: () => setPayment({
+        type: 'agent',
+        agentId: user.uid,
+        name: 'Club'
+      })
+    }, "Record payment with club"), owner && React.createElement("p", {
+      className: "st-muted"
+    }, "To record a payment, open a player or agent account."), React.createElement(Payments, {
+      items: data.payments,
+      act: act,
+      busy: busy || !!error,
+      userId: user.uid,
+      readOnly: !canEdit
+    })), tab === 'approval' && React.createElement("section", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Approve report or add a note"), canEdit && data.cycle.status !== 'locked' ? React.createElement(React.Fragment, null, React.createElement("label", null, "Report note", React.createElement("textarea", {
+      maxLength: "1000",
+      value: remark,
+      onChange: e => setRemark(e.target.value),
+      placeholder: "Leave a note for the club manager"
+    })), React.createElement("div", {
+      className: "st-actions"
+    }, React.createElement("button", {
+      className: "st-primary",
+      disabled: busy,
+      onClick: () => act('approve', {
+        cycleId: data.cycle.id,
+        approved: true,
+        remark
+      })
+    }, "Approve report"), React.createElement("button", {
+      disabled: busy || !remark.trim(),
+      onClick: () => act('approve', {
+        cycleId: data.cycle.id,
+        approved: false,
+        remark
+      })
+    }, "Send note"))) : React.createElement("p", {
+      className: "st-muted"
+    }, "This report is read only."), (data.approvals || []).map(x => React.createElement("p", {
+      key: x.uid,
+      className: "st-muted"
+    }, x.uid === user.uid ? 'My approval' : x.uid, ": ", x.approved ? 'Confirmed' : 'Note', " · ", x.remark, " · ", date(x.at)))))), payment && React.createElement(PaymentForm, {
+      spec: payment,
+      userId: user.uid,
+      clubPartyId: data.clubPartyId,
+      act: act,
+      onClose: () => setPayment(null),
+      busy: busy,
+      blocked: !!error,
+      error: error
+    }));
+  }
+  function TermsEditor({
+    member,
+    agents,
+    manager,
+    save,
+    busy,
+    onClose
+  }) {
+    const [draft, setDraft] = useState({
+      primaryAgentId: member.primaryAgentId || '',
+      secondaryAgentId: member.secondaryAgentId || '',
+      secondaryPct: member.secondaryPct || 0,
+      rakebackPct: member.rakebackPct || 0,
+      agentType: member.agentType || 'rake',
+      agentPct: member.agentPct ?? member.defaultAgentPct ?? 50
+    });
+    const field = (key, value) => setDraft(p => ({
+        ...p,
+        [key]: value
+      })),
+      isAgent = ['agent', 'manager', 'club_owner'].includes(member.role);
+    return React.createElement("form", {
+      className: "st-panel st-terms-editor",
+      onSubmit: async e => {
+        e.preventDefault();
+        const patch = manager ? {
+          primaryAgentId: draft.primaryAgentId,
+          secondaryAgentId: draft.secondaryAgentId,
+          secondaryPct: Number(draft.secondaryPct),
+          rakebackPct: Number(draft.rakebackPct),
+          ...(isAgent ? {
+            agentType: draft.agentType,
+            agentPct: Number(draft.agentPct)
+          } : {})
+        } : {
+          rakebackPct: Number(draft.rakebackPct)
+        };
+        if (await save(member.uid, patch)) onClose();
+      }
+    }, React.createElement("h3", null, "Terms · ", member.name), React.createElement("p", {
+      className: "st-muted"
+    }, "New terms apply to sessions recorded after saving. Previous sessions keep their original terms."), React.createElement("div", {
+      className: "st-filters"
+    }, manager && React.createElement(React.Fragment, null, React.createElement("label", null, "Primary agent", React.createElement("select", {
+      value: draft.primaryAgentId,
+      onChange: e => field('primaryAgentId', e.target.value)
+    }, React.createElement("option", {
+      value: ""
+    }, "Directly with club"), agents.filter(a => a.uid !== member.uid).map(a => React.createElement("option", {
+      key: a.uid,
+      value: a.uid
+    }, a.name)))), React.createElement("label", null, "Secondary agent", React.createElement("select", {
+      value: draft.secondaryAgentId,
+      onChange: e => field('secondaryAgentId', e.target.value)
+    }, React.createElement("option", {
+      value: ""
+    }, "None"), agents.filter(a => a.uid !== member.uid && a.uid !== draft.primaryAgentId).map(a => React.createElement("option", {
+      key: a.uid,
+      value: a.uid
+    }, a.name)))), draft.secondaryAgentId && React.createElement("label", null, "Referral commission (%)", React.createElement("input", {
+      type: "number",
+      min: "0",
+      max: "100",
+      step: "0.01",
+      value: draft.secondaryPct,
+      onChange: e => field('secondaryPct', e.target.value)
+    }))), React.createElement("label", null, "Player rakeback (%)", React.createElement("input", {
+      type: "number",
+      min: "0",
+      max: "100",
+      step: "0.01",
+      value: draft.rakebackPct,
+      onChange: e => field('rakebackPct', e.target.value)
+    })), manager && isAgent && React.createElement(React.Fragment, null, React.createElement("label", null, "Agreement type", React.createElement("select", {
+      value: draft.agentType,
+      onChange: e => field('agentType', e.target.value)
+    }, React.createElement("option", {
+      value: "rake"
+    }, "Percentage of rake"), React.createElement("option", {
+      value: "result"
+    }, "Percentage of player results"))), React.createElement("label", null, "Agent share (%)", React.createElement("input", {
+      type: "number",
+      min: "0",
+      max: "100",
+      step: "0.01",
+      value: draft.agentPct,
+      onChange: e => field('agentPct', e.target.value)
+    })))), React.createElement("div", {
+      className: "st-actions"
+    }, React.createElement("button", {
+      className: "st-primary",
+      disabled: busy
+    }, "Save terms"), React.createElement("button", {
+      type: "button",
+      disabled: busy,
+      onClick: onClose
+    }, "Cancel")));
+  }
+  function SettlementMembers({
+    clubId,
+    call
+  }) {
+    const [data, setData] = useState(null),
+      [error, setError] = useState(''),
+      [edit, setEdit] = useState(null),
+      [search, setSearch] = useState(''),
+      [page, setPage] = useState(0),
+      [busy, setBusy] = useState(false),
+      [attempt, setAttempt] = useState(0);
+    const lock = useRef(false);
+    useEffect(() => {
+      let alive = true;
+      call('pkSettlementTerms', {
+        clubId,
+        action: 'list'
+      }).then(r => {
+        if (alive) {
+          setData(r);
+          setError('');
+        }
+      }).catch(e => alive && setError(settlementError(e, 'Could not load member terms')));
+      return () => {
+        alive = false;
+      };
+    }, [clubId, attempt]);
+    const save = async (targetUid, patch) => {
+      if (lock.current) return false;
+      lock.current = true;
+      setBusy(true);
+      try {
+        await call('pkSettlementTerms', {
+          clubId,
+          targetUid,
+          patch
+        });
+        setAttempt(n => n + 1);
+        global.dispatchEvent(new Event('pk-club-changed'));
+        return true;
+      } catch (e) {
+        setError(settlementError(e, 'Could not save member terms'));
+        return false;
+      } finally {
+        lock.current = false;
+        setBusy(false);
+      }
+    };
+    useEffect(() => setPage(0), [search]);
+    const filtered = (data?.members || []).filter(m => m.status === 'approved' && m.name.toLowerCase().includes(search.toLowerCase())),
+      pages = Math.max(1, Math.ceil(filtered.length / 12)),
+      current = Math.min(page, pages - 1);
+    const agents = (data?.members || []).filter(m => ['agent', 'manager', 'club_owner'].includes(m.role) && m.status === 'approved');
+    return React.createElement("section", {
+      className: "settlement-app",
+      dir: "ltr",
+      id: "bo-terms"
+    }, React.createElement("div", {
+      className: "st-panel"
+    }, React.createElement("h3", null, "Agents and rates"), error && React.createElement("div", {
+      role: "alert",
+      className: "st-error"
+    }, error, React.createElement("button", {
+      onClick: () => setAttempt(n => n + 1)
+    }, "Try again")), !data && !error ? React.createElement("p", {
+      role: "status"
+    }, "Loading terms…") : data && React.createElement(React.Fragment, null, React.createElement("label", null, "Search club members", React.createElement("input", {
+      type: "search",
+      value: search,
+      onChange: e => setSearch(e.target.value),
+      placeholder: "Player or agent name"
+    })), React.createElement("div", {
+      className: "st-scroll"
+    }, React.createElement("table", null, React.createElement("thead", null, React.createElement("tr", null, React.createElement("th", null, "Name"), React.createElement("th", null, "Primary agent"), React.createElement("th", null, "Rakeback"), React.createElement("th", null, "Edit"))), React.createElement("tbody", null, filtered.slice(current * 12, current * 12 + 12).map(m => React.createElement("tr", {
+      key: m.uid
+    }, React.createElement("td", null, m.name, React.createElement("small", null, ['agent', 'manager', 'club_owner'].includes(m.role) ? "Agent / Manager" : "Player")), React.createElement("td", null, agents.find(a => a.uid === m.primaryAgentId)?.name || "Club"), React.createElement("td", null, m.rakebackPct || 0, "%"), React.createElement("td", null, React.createElement("button", {
+      onClick: () => setEdit(m)
+    }, "Terms"))))))), React.createElement(Pager, {
+      page: current,
+      pages: pages,
+      total: filtered.length,
+      onPage: setPage
+    }))), edit && React.createElement(TermsEditor, {
+      key: edit.uid,
+      member: edit,
+      agents: agents,
+      manager: data.role === 'owner',
+      save: save,
+      busy: busy,
+      onClose: () => setEdit(null)
+    }));
+  }
+  global.PokerSettlement = {
+    Settlement,
+    SettlementMembers,
+    Amount,
+    money
+  };
+})(window);

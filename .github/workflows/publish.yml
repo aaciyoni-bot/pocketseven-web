@@ -1,0 +1,59 @@
+name: Publish reviewed web files
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/publish.yml']
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: web
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Set public asset paths for this Pages site
+        env:
+          SITE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path('web')
+          assert (root/'avatars/index.html').is_file() and (root/'club/index.html').is_file()
+          assert len(list((root/'assets/avatars/portraits').glob('portrait-*.webp'))) == 45
+          assert not any(p.is_symlink() for p in root.rglob('*'))
+          prefix = os.environ['SITE_PATH'].rstrip('/')
+          if prefix:
+              for route in ['avatars/index.html','club/index.html','index.html','assets/js/player-club.js']:
+                  path = root/route
+                  content = path.read_text()
+                  for mark in ['"', "'"]:
+                      for local in ['/assets/', '/club', '/avatars', '/icon-192.png', '/logo-wordmark.png']:
+                          content = content.replace(mark+local, mark+prefix+local)
+                  path.write_text(content)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

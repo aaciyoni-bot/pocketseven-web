@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061016"><title>Pocket Seven · Player &amp; Club</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/assets/css/settlement.css"><link rel="stylesheet" href="/assets/css/pocketseven.css"><style>*{box-sizing:border-box}body{margin:0;background:#061016;color:#f0f4f5;font:16px/1.4 Inter,system-ui,sans-serif;min-height:100vh}main{max-width:780px;margin:auto;padding:16px}header,nav,.title,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{padding:10px 0 18px;border-bottom:1px solid #384b53}header img{width:90px;vertical-align:middle}header span{flex:1}a{color:#a9e6ed}nav,.tabs{margin:14px 0}button,select,input{border:1px solid #435861;border-radius:12px;background:#101e26;color:#ecf4f5;padding:10px 14px;font:inherit}button{cursor:pointer}button:disabled{opacity:.55}button[aria-pressed=true],button.primary{background:#a9e6ed;color:#07171e}.panel{background:linear-gradient(155deg,#192a31,#0a171c);border:1px solid #344850;padding:clamp(14px,4vw,24px);border-radius:18px;margin:12px 0}h1,h2{margin:0 0 8px}.title{justify-content:space-between}.preview{width:72px;height:72px;border:2px solid #a9e6ed}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));justify-items:center;gap:12px;padding:12px 2px 22px}.ps-portrait-choice{border:0}label{display:grid;gap:4px;margin:10px 0}form{margin:12px 0 0}.panel summary{cursor:pointer}.settlement-app{overflow-x:auto}.tabs button{font-size:14px}small,[role=status]{color:#a9e6ed}</style><script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script><script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script><script src="/assets/js/settlement.js"></script>    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { signInWithCustomToken, getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, getDocs, onSnapshot, query, where, updateDoc, addDoc, deleteDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDbsVIveIov9NNl93xrBptO59ay75ISKhQ",
+            authDomain: "pocketnine-51af8.firebaseapp.com",
+            projectId: "pocketnine-51af8",
+            storageBucket: "pocketnine-51af8.firebasestorage.app",
+            messagingSenderId: "534883823774",
+            appId: "1:534883823774:web:4753282adcbdda3c834b8f",
+            measurementId: "G-2JJFE06XZM"
+        };
+        if(location.hostname !== 'pocketseven.com' && location.hostname !== 'www.pocketseven.com'){
+  window.fb={auth:{}, onAuthStateChanged:(_,cb)=>{cb(null);return ()=>{}}, signIn:()=>location.assign('https://pocketseven.com'+(location.pathname.includes('/club')?'/club/':'/avatars/')),deviceGuest:()=>location.assign('https://pocketseven.com'+(location.pathname.includes('/club')?'/club/':'/avatars/'))};
+  window.dispatchEvent(new Event('firebase-ready'));
+} else {
+        const app = initializeApp(firebaseConfig);
+        const _auth = getAuth(app);
+        window.fb = { auth: _auth, db: getFirestore(app), googleProvider: new GoogleAuthProvider(), signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, collection, doc, setDoc, getDoc, getDocs, onSnapshot, query, where, updateDoc, addDoc, deleteDoc, runTransaction };
+        const _fx = getFunctions(app);
+        window.fb.fx = (name, data) => httpsCallable(_fx, name)(data).then(r => r.data);
+        window.fb.deviceGuest = async (nickname) => {
+            const storageKey = 'pocketseven.guest.device';
+            let deviceKey = localStorage.getItem(storageKey);
+            if (!deviceKey) {
+                const bytes = crypto.getRandomValues(new Uint8Array(32));
+                deviceKey = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+                localStorage.setItem(storageKey, deviceKey);
+            }
+            const {token, playerId} = await window.fb.fx('pkDeviceGuest', {deviceKey, nickname});
+            await signInWithCustomToken(_auth, token);
+            localStorage.setItem('pocketseven.guest.id', playerId);
+        };
+        // Robust Google sign-in: popup FIRST on every device. signInWithRedirect
+        // breaks on modern mobile browsers when authDomain (…firebaseapp.com)
+        // differs from the app origin — Chrome/Safari storage partitioning drops
+        // the returned auth state, so sign-in silently fails. Popup returns via
+        // postMessage and works cross-origin. Redirect is only a last resort.
+        window.fb.signIn = async () => {
+            try {
+                return await signInWithPopup(_auth, window.fb.googleProvider);
+            } catch (e) {
+                const code = (e && e.code) || '';
+                // user dismissed the popup — don't yank them into a redirect
+                if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;
+                try { return await signInWithRedirect(_auth, window.fb.googleProvider); }
+                catch (e2) { alert('Sign-in failed: ' + (e2 && e2.message ? e2.message : e2)); }
+            }
+        };
+        // Complete any pending redirect sign-in on load (onAuthStateChanged then fires).
+        getRedirectResult(_auth).catch(() => {});
+        window.dispatchEvent(new Event('firebase-ready'));
+        }
+    </script>
+</head><body><div id="root"></div><script src="/assets/js/player-club.js"></script></body></html>
