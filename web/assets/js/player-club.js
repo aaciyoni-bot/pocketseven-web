@@ -259,15 +259,19 @@ function Portal() {
     if (!viewer) return;
     const f = window.fb;
     const endProfile = f.onSnapshot(f.doc(f.db, 'users', viewer.uid), s => setProfile(s.exists() ? s.data() : {}), e => setMessage(e.message));
-    const endClub = f.onSnapshot(f.query(f.collection(f.db, 'memberships'), f.where('uid', '==', viewer.uid)), snap => {
-      const records = snap.docs.map(d => ({
+    let version = 0;
+    const endClub = f.onSnapshot(f.query(f.collection(f.db, 'memberships'), f.where('uid', '==', viewer.uid)), async snap => {
+      const ticket = ++version;
+      const records = await window.PocketSevenClubs.resolve(f, snap.docs.map(d => ({
         ...d.data(),
         ref: d.ref
-      })).filter(d => d.status === 'approved' && !d.removedFromClub);
+      })));
+      if (ticket !== version) return;
       setMembers(records);
       setClub(v => records.some(m => m.clubId === v) ? v : records.find(m => m.clubId === new URLSearchParams(location.search).get('club'))?.clubId || records[0]?.clubId || '');
     }, e => setMessage(e.message));
     return () => {
+      ++version;
       endProfile();
       endClub();
     };
@@ -379,7 +383,7 @@ function Portal() {
   }, members.map(m => React.createElement("option", {
     key: m.clubId,
     value: m.clubId
-  }, m.clubName || m.clubId)))), manageUnion && React.createElement("nav", {"aria-label":"Club sections"},
+  }, m.clubName)))), manageUnion && React.createElement("nav", {"aria-label":"Club sections"},
     React.createElement("button", {"aria-pressed":!unionOpen,onClick:()=>setArea("reports")}, "Reports"),
     React.createElement("button", {"aria-pressed":unionOpen,onClick:()=>setArea("union")}, "Union")), !unionOpen && React.createElement(window.PokerSettlement.Settlement, {
     key: club,

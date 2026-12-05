@@ -5,35 +5,45 @@ let playerId = '';
 let endSubscriptions = () => {};
 let busy = false;
 
-function showClubs(records) {
-  const container = el('clubs');
-  container.replaceChildren();
-  if (!records.length) {
-    container.textContent = 'You have no approved club memberships yet.';
-    return;
-  }
-  records.forEach(club => {
-    const link = document.createElement('a');
-    const arrow = document.createElement('span');
-    link.href = './club/?club=' + encodeURIComponent(club.clubId);
-    link.textContent = club.clubName || club.clubId;
-    arrow.textContent = '›';
-    arrow.setAttribute('aria-hidden', 'true');
-    link.append(arrow);
-    container.append(link);
-    if (['club_owner','manager','super_admin'].includes(club.role)) {
-      const union = document.createElement('a');
-      union.href = link.href + '&view=union';
-      union.textContent = 'Union · ' + (club.clubName || club.clubId);
-      container.append(union);
-    }
-  });
+let memberships = [];
+let selectedClub = '';
+let viewerUid = '';
+let session = 0;
+const amount = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
+
+function selectClub(id) {
+  const club = memberships.find(row => row.clubId === id);
+  selectedClub = club?.clubId || '';
+  el('clubs').value = selectedClub;
+  const balance = club?.balance;
+  const hasBalance = typeof balance === 'number' && Number.isFinite(balance);
+  el('wallet').hidden = !hasBalance;
+  el('chip-count').textContent = hasBalance ? amount.format(balance) : '';
+  el('wallet').setAttribute('aria-label', hasBalance ? 'Club balance: ' + amount.format(balance) : 'Club balance');
+  document.querySelector('a[aria-label="Club reports"]').href = selectedClub
+    ? './club/?club=' + encodeURIComponent(selectedClub) : './club/';
+}
+
+function showClubs(rows) {
+  memberships = rows;
+  el('clubs').replaceChildren(...rows.map(club => new Option(club.clubName, club.clubId)));
+  el('clubs').hidden = !rows.length;
+  el('club-message').textContent = rows.length ? '' : 'No approved clubs yet.';
+  const saved = localStorage.getItem('pocketseven.club.' + viewerUid);
+  const id = [selectedClub, saved, rows[0]?.clubId].find(key => rows.some(club => club.clubId === key));
+  selectClub(id);
 }
 
 function showPlayer(user) {
+  const current = ++session;
   endSubscriptions();
+  memberships = [];
+  viewerUid = user?.uid || '';
+  selectClub('');
+  status('');
+  document.body.classList.toggle('signed-in', Boolean(user));
   el('guest-form').hidden = true;
-  el('login').hidden = Boolean(user);
+  el('entry-feature').hidden = Boolean(user);
   el('lobby').hidden = !user;
   el('identity').hidden = !user;
   el('player-id').hidden = true;
@@ -41,18 +51,44 @@ function showPlayer(user) {
   if (!user) return;
   const f = window.fb;
   el('player-name').textContent = user.displayName || 'Player';
-  el('clubs').textContent = 'Loading memberships…';
+  el('clubs').hidden = true;
+  el('club-message').textContent = 'Loading clubs…';
   const stopProfile = f.onSnapshot(f.doc(f.db,'users',user.uid), snap => {
+    if (session !== current) return;
     const profile = snap.data() || {};
     el('player-name').textContent = profile.username || user.displayName || 'Player';
     playerId = String(profile.playerId || '');
     el('player-id').textContent = 'ID · ' + playerId;
     el('player-id').hidden = !playerId;
-  }, () => status('Your profile could not be loaded.'));
+  }, () => { if (session === current) status('Your profile could not be loaded.'); });
+  let revision = 0;
   const query = f.query(f.collection(f.db,'memberships'), f.where('uid','==',user.uid));
-  const stopClubs = f.onSnapshot(query, snap => showClubs(snap.docs.map(d => d.data()).filter(m => m.status === 'approved' && !m.removedFromClub)), () => { el('clubs').textContent = 'Club memberships could not be loaded.'; });
+  const stopClubs = f.onSnapshot(query, async snap => {
+    const pending = ++revision;
+    const rows = await window.PocketSevenClubs.resolve(f, snap.docs.map(d => d.data()));
+    if (session === current && pending === revision) showClubs(rows);
+  }, () => {
+    if (session !== current) return;
+    ++revision;
+    showClubs([]);
+    el('club-message').textContent = 'Club memberships could not be loaded.';
+  });
   endSubscriptions = () => { stopProfile(); stopClubs(); };
 }
+
+el('clubs').onchange = () => {
+  selectClub(el('clubs').value);
+  if (selectedClub) localStorage.setItem('pocketseven.club.' + viewerUid, selectedClub);
+};
+const variantNames = {All:'No-Limit Hold’em', NLH:'No-Limit Hold’em', PLO:'4-card Omaha', PLO5:'5-card Omaha', PLO6:'6-card Omaha', PINE:'Pineapple'};
+el('filters').onclick = event => {
+  const button = event.target.closest('button[data-game]');
+  if (!button) return;
+  const game = button.dataset.game;
+  for (const item of el('filters').children) item.setAttribute('aria-pressed',String(item === button));
+  el('sample-title').textContent = variantNames[game];
+  el('sample-table').href = game === 'All' ? './table/' : './table/?game=' + game;
+};
 
 async function signIn(action) {
   if (busy) return;

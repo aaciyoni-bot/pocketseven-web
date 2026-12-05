@@ -7,3 +7,42 @@ h1,h2,p{margin:0}h1{font-size:clamp(32px,4vw,53px);line-height:1.04;letter-spaci
 @media(max-width:360px){.clubword{display:none}.shell{padding-inline:12px}.table-controls .action{min-height:42px}}
 
 @media(min-width:900px){.table-shell{width:min(100%,1380px)}.table-layout{grid-template-columns:minmax(0,2.25fr) minmax(235px,.8fr);gap:clamp(28px,4vw,50px)}.table-stage{aspect-ratio:1.77}.table-felt{background-image:url('../game-table-wide.webp')}.rival{top:3%}.hero{bottom:3%}.middle{top:47%}.seat img{width:36px}.hand .playing-card{width:27px}.playing-card{width:34px}}
+
+/* Compact club lobby */
+.signed-in .mast {margin-bottom:0; gap:14px}
+.signed-in .clubword {display:none}
+#identity {min-width:0; display:flex; flex-direction:column; line-height:1.2}
+#player-name {font-size:clamp(16px,2vw,22px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#player-id {margin:2px 0 0; align-self:flex-start; padding:3px 0; border:0; border-radius:0; font-size:12px}
+#wallet {margin-left:auto; display:flex; align-items:center; gap:7px; border:1px solid var(--edge); border-radius:22px; padding:7px 12px; font-size:14px; white-space:nowrap}
+#wallet .icon {color:var(--ice)}
+#wallet:not([hidden]) + nav {margin-left:0}
+#lobby {margin:0; border-bottom:1px solid var(--edge)}
+.club-switch {display:flex; gap:9px; align-items:center; min-height:52px; color:var(--muted)}
+.club-switch .icon {color:var(--ice)}
+.club-switch label {margin:0; font-size:13px}
+.club-switch select {max-width:68%; border:0; background-color:transparent; margin-left:auto; padding:8px 6px; color:var(--text); font-weight:650}
+.club-switch option {background:#10232b}
+.club-switch [role=status] {font-size:13px}
+.club-switch [role=status]:empty {display:none}
+.game-pills button {background:transparent; color:var(--text); border:1px solid #596c73; min-height:36px; min-width:42px; padding:4px 13px; border-radius:22px; font-size:13px; font-weight:650}
+.game-pills button[aria-pressed=true] {background:#edf4f4; border-color:#edf4f4; color:#08161b}
+.photo-link {min-height:166px; align-items:flex-end; padding:19px; background:linear-gradient(0deg,#031016 0%,#03101680 35%,transparent 80%),url('../club-room.webp') center 55%/cover}
+.photo-link strong {font-size:23px; line-height:1.2}
+.photo-link small {color:#d5e3e4}
+.photo-link .icon:last-child {width:40px; height:40px; padding:9px; border-radius:100%; background:#d4eeee; color:#10222a}
+.tournament-section {margin-top:24px; padding-top:18px; border-top:1px solid var(--edge)}
+.paused {font-size:14px; color:var(--muted); padding:12px 0}
+@media(max-width:660px){
+  .signed-in .mast {gap:8px; min-height:70px}
+  .signed-in .divider {display:none}
+  .signed-in .brand {margin-right:3px}
+  .signed-in .brand span {font-size:9px}
+  .signed-in .brand strong {font-size:17px}
+  .signed-in .mast nav {gap:4px}
+  .signed-in .mast nav a {width:31px; height:33px}
+  #wallet {padding:5px 7px; font-size:12px; gap:3px}
+  .poker-section {margin-top:17px}
+  .game-pills {gap:5px}
+  .game-pills button {flex:1; min-width:0; padding:3px 6px}
+}
