@@ -21,6 +21,12 @@ function showClubs(records) {
     arrow.setAttribute('aria-hidden', 'true');
     link.append(arrow);
     container.append(link);
+    if (['club_owner','manager','super_admin'].includes(club.role)) {
+      const union = document.createElement('a');
+      union.href = link.href + '&view=union';
+      union.textContent = 'Union · ' + (club.clubName || club.clubId);
+      container.append(union);
+    }
   });
 }
 

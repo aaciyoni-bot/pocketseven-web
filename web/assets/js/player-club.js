@@ -33,6 +33,7 @@ function psCommand(name, data) {
 }
 function UnionPanel({
   clubId,
+  expanded = false,
   showToast
 }) {
   const [view, setView] = useState(null),
@@ -43,7 +44,7 @@ function UnionPanel({
     [rates, setRates] = useState({});
   const [report, setReport] = useState(null),
     [inbox, setInbox] = useState([]),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(expanded);
   const lock = useRef(false);
   useEffect(() => {
     if (!open) return;
@@ -128,6 +129,7 @@ function UnionPanel({
   });
   return React.createElement("details", {
     className: "ps-tools glass-panel",
+    open,
     onToggle: e => setOpen(e.currentTarget.open)
   }, React.createElement("summary", null, "♛ Union"), error && React.createElement("p", {
     role: "alert"
@@ -228,7 +230,8 @@ function Portal() {
     [club, setClub] = useState(''),
     [busy, setBusy] = useState(false),
     [name, setName] = useState('');
-  const [reports, setReports] = useState(location.pathname.startsWith('/club'));
+  const [reports, setReports] = useState(location.pathname.includes('/club'));
+  const [area, setArea] = useState(new URLSearchParams(location.search).get('view') === 'union' ? 'union' : 'reports');
   useEffect(() => {
     let stop = () => {},
       live = true;
@@ -295,6 +298,8 @@ function Portal() {
     setMessage(results.some(r => r.status === 'rejected') ? 'Profile saved. Some club portraits could not be updated.' : 'Avatar saved.');
   });
   const membership = members.find(m => m.clubId === club);
+  const manageUnion = ['club_owner','manager','super_admin'].includes(membership?.role);
+  const unionOpen = manageUnion && area === 'union';
   const saved = Number(profile?.avatarSeed?.split('::')[1]) || 0;
   const current = choice || saved;
   const switchView = value => {
@@ -368,13 +373,15 @@ function Portal() {
     disabled: !ready || busy
   }, "Play as a guest"))), reports && viewer && React.createElement("section", {
     className: "panel"
-  }, React.createElement("h1", null, "Club reports"), members.length > 0 ? React.createElement(React.Fragment, null, React.createElement("label", null, "Club", React.createElement("select", {
+  }, React.createElement("h1", null, unionOpen ? "Club union" : "Club reports"), members.length > 0 ? React.createElement(React.Fragment, null, React.createElement("label", null, "Club", React.createElement("select", {
     value: club,
     onChange: e => setClub(e.target.value)
   }, members.map(m => React.createElement("option", {
     key: m.clubId,
     value: m.clubId
-  }, m.clubName || m.clubId)))), React.createElement(window.PokerSettlement.Settlement, {
+  }, m.clubName || m.clubId)))), manageUnion && React.createElement("nav", {"aria-label":"Club sections"},
+    React.createElement("button", {"aria-pressed":!unionOpen,onClick:()=>setArea("reports")}, "Reports"),
+    React.createElement("button", {"aria-pressed":unionOpen,onClick:()=>setArea("union")}, "Union")), !unionOpen && React.createElement(window.PokerSettlement.Settlement, {
     key: club,
     user: {
       uid: viewer.uid,
@@ -384,10 +391,11 @@ function Portal() {
     clubId: club,
     call: psCommand,
     showToast: setMessage
-  }), ['club_owner', 'manager', 'super_admin'].includes(membership?.role) && React.createElement(React.Fragment, null, React.createElement("details", null, React.createElement("summary", null, "Agents and rates"), React.createElement(window.PokerSettlement.SettlementMembers, {
+  }), manageUnion && React.createElement(React.Fragment, null, !unionOpen && React.createElement("details", null, React.createElement("summary", null, "Agents and rates"), React.createElement(window.PokerSettlement.SettlementMembers, {
     clubId: club,
     call: psCommand
-  })), React.createElement(UnionPanel, {
+  })), unionOpen && React.createElement(UnionPanel, {
+    expanded:true,
     key: 'union-' + club,
     clubId: club,
     showToast: setMessage
