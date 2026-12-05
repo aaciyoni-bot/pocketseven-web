@@ -142,6 +142,67 @@ $('increase').onclick=()=>chooseAmount(Number($('amount').value)+entryLimits.ste
 $('spectate').onclick=()=>{watching=true;$('entry-panel').close();};
 $('entry-panel').addEventListener('cancel',()=>{watching=true;});
 $('show-buyin').onclick=()=>{watching=false;$('entry-panel').showModal();};
+const chipTiers=[
+ [5000,'#3787ba'],[1000,'#c78c23'],[500,'#8b58ba'],[100,'#3b4657'],
+ [25,'#298365'],[5,'#be443f'],[1,'#c3c8cc'],[0.25,'#d38a55'],[0.01,'#56979d']
+];
+function chipPile(amount){
+ const pile=document.createElement('span');pile.className='chip-pile';pile.setAttribute('aria-hidden','true');
+ let cents=Math.round(amount*100);
+ if(!Number.isSafeInteger(cents)||cents<=0)return pile;
+ const maxColumns=amount>=1000?3:amount>=25?2:1,columns=[];
+ for(const [value,color] of chipTiers){
+  if(amount>=100&&value>amount/4)continue;
+  const unit=Math.round(value*100),count=Math.floor(cents/unit);
+  if(!count)continue;
+  cents%=unit;
+  columns.push({color,count});
+ }
+ // Keep the amount readable at phone scale while showing the dominant denominations.
+ const shown=columns.slice(0,maxColumns);
+ const biggest=shown[0];
+ while(shown.length<maxColumns&&biggest.count>1){
+  const portion=Math.floor(biggest.count/2);biggest.count-=portion;shown.push({color:biggest.color,count:portion});
+ }
+ for(const {color,count} of shown){
+  const stack=document.createElement('span');stack.className='chip-column';stack.style.setProperty('--chip-ink',color);
+  const layers=Math.min(count,5);
+  for(let k=0;k<layers;k++){const disc=document.createElement('i');disc.style.setProperty('--layer',k);stack.append(disc);}
+  pile.append(stack);
+ }
+ return pile;
+}
+function paintWagers(s){
+ const holder=$('felt-wagers'),stage=holder.parentElement,stageBox=stage.getBoundingClientRect();
+ holder.replaceChildren();
+ if(!stageBox.width||!stageBox.height)return;
+ const region=el=>{const b=el.getBoundingClientRect();return {x:b.left-stageBox.left,y:b.top-stageBox.top,w:b.width,h:b.height};};
+ const overlaps=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ const obstacles=[...stage.querySelectorAll('.live-seat,.pot,#board .card-face,#extra-boards .card-face')].map(region);
+ const wagers=[];
+ for(const p of s.seats){
+  if(!(p.bet>0))continue;
+  const seat=$('seats').querySelector('[data-seat="'+p.seat+'"]');
+  if(!seat)continue;
+  const badge=document.createElement('span');badge.className='felt-wager';badge.dataset.seat=p.seat;
+  const label=document.createElement('b');label.textContent=p.bet.toLocaleString('en-US');
+  badge.append(chipPile(p.bet),label);holder.append(badge);wagers.push({badge,seat});
+ }
+ const sizes=wagers.map(({badge,seat})=>({w:badge.offsetWidth,h:badge.offsetHeight,seat:region(seat)}));
+ wagers.forEach(({badge},i)=>{
+  const {w,h,seat}=sizes[i],sx=seat.x+seat.w/2,sy=seat.y+seat.h/2;
+  const dx=stageBox.width/2-sx,dy=stageBox.height*.48-sy,dist=Math.hypot(dx,dy)||1;
+  let best,score=Infinity;
+  for(const factor of [.43,.57,.7,.30])for(const offset of [0,16,-16,32,-32]){
+   const x=Math.max(2,Math.min(stageBox.width-w-2,sx+dx*factor-dy/dist*offset-w/2));
+   const y=Math.max(2,Math.min(stageBox.height-h-2,sy+dy*factor+dx/dist*offset-h/2));
+   const box={x:x-2,y:y-2,w:w+4,h:h+4};
+   const cost=obstacles.reduce((sum,item)=>sum+overlaps(box,item),0);
+   if(cost<score){best={x,y,box};score=cost;}
+  }
+  badge.style.left=best.x+'px';badge.style.top=best.y+'px';obstacles.push(best.box);
+ });
+}
 function paint(s){
  state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
@@ -152,6 +213,8 @@ function paint(s){
  $('wallet-detail').textContent=s.balance==null?'':'Club wallet · '+s.balance.toLocaleString('en-US');
  if(s.level)$('details').textContent+=' · Level '+s.level+(s.inBreak?' · Break':'');
  $('board').replaceChildren(...s.board.map(card));$('pot').textContent=s.pot.toLocaleString('en-US');
+ const collected=Math.max(0,s.pot-s.seats.reduce((n,p)=>n+(p.bet||0),0));
+ $('pot-pile').replaceChildren(chipPile(collected));$('pot-pile').hidden=collected<0.005;
  const me=s.seats.find(p=>p.seat===s.own);
  const anchor=s.own??0;
  $('seats').replaceChildren(...s.seats.map(p=>{
@@ -160,7 +223,7 @@ function paint(s){
   el.className='live-seat'+(p.seat===s.turn?' turn':'')+(p.seat===s.own?' me':'')+(p.status==='folded'?' folded':'');el.style.left=pos[0]+'%';el.style.top=pos[1]+'%';
   const img=document.createElement('img');img.alt='';img.src=p.portrait||'../assets/avatars/portraits/portrait-'+String(p.seat+1).padStart(2,'0')+'.webp';
   const name=document.createElement('strong');name.textContent=p.name+(p.sittingOut?' · Sit out':'');
-  const chips=document.createElement('small');chips.textContent=p.stack.toLocaleString('en-US')+(p.bet?' · Bet '+p.bet:'');
+  const chips=document.createElement('small');chips.className='seat-bank';chips.append(chipPile(p.stack),document.createTextNode(p.stack.toLocaleString('en-US')));
   const hand=document.createElement('div');hand.className='live-hand';hand.append(...p.cards.map((value,i)=>{
    const face=card(value);
    if(p.seat===s.own){
@@ -203,6 +266,7 @@ function paint(s){
  if(s.phase==='discard'&&me?.cards.length===3)me.cards.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Discard '+c.val+c.suit;b.onclick=()=>send('discard',{index:i,stamp:s.stamp});$('discard').append(b)});
  $('open-chat').hidden=!approved;$('social').hidden=!approved;$('topup').hidden=!s.topup;
  const lines=(node,rows)=>node.replaceChildren(...rows.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
+ paintWagers(s);
  paintChatBubbles(s);
  const chatLog=$('chat-log'),stick=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<12;lines(chatLog,(s.chat||[]).map(x=>x.name+' · '+x.text));if(stick)chatLog.scrollTop=chatLog.scrollHeight;$('hand-log').replaceChildren(...(s.history||[]).slice().reverse().map(h=>{
   const row=document.createElement('article'),title=document.createElement('strong'),cards=document.createElement('div');title.textContent=h.game+' · '+h.winners+' · '+h.amount;
@@ -264,3 +328,5 @@ async function requests(){
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
 function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});
+
+new ResizeObserver(()=>{if(state)paintWagers(state);}).observe($('felt-wagers').parentElement);

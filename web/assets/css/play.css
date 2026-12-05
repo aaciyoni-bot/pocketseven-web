@@ -81,3 +81,13 @@ dialog::backdrop{background:#03080bb3}.tools-heading{display:flex;align-items:ce
 .high-seat .seat-bubble{top:calc(100% + 2px);bottom:auto}.near-left .seat-bubble{left:24%}.near-right .seat-bubble{left:78%}.near-left .seat-bubble{transform:translateX(-18%)}.near-right .seat-bubble{transform:translateX(-82%)}
 .live-seat:has(.seat-bubble:not([hidden])){z-index:5;opacity:1}#rail-chat{position:absolute;z-index:6;top:1%;left:10%;max-width:80%;max-height:3.2em;overflow:hidden}
 #chat-error:empty{display:none}#chat-panel [hidden],.seat-bubble[hidden]{display:none}#chat-voice{width:100%;padding:6px}
+
+.chip-pile{--disc:clamp(17px,4.6cqw,28px);--lift:clamp(1px,.45cqw,2.4px);display:inline-flex;align-items:flex-end;isolation:isolate;vertical-align:middle;filter:drop-shadow(0 2px 1px #0009)}
+.chip-column{display:block;position:relative;width:var(--disc);height:calc(var(--disc)*.55 + 4*var(--lift))}.chip-column+.chip-column{margin-left:calc(var(--disc)*-.38)}
+.chip-column i{box-sizing:border-box;position:absolute;left:0;bottom:calc(var(--layer)*var(--lift));width:100%;height:calc(var(--disc)*.57);border-radius:50%;border:1px solid #1118;background:radial-gradient(ellipse at center,var(--chip-ink) 0 40%,#eadebb 42% 45%,transparent 48%),repeating-conic-gradient(from 8deg,var(--chip-ink) 0deg 43deg,#f9edcd 43deg 60deg);box-shadow:0 1px var(--chip-ink),0 2px #141819,inset 0 1px 1px #fff5}
+.pot{display:inline-flex;gap:6px;align-items:center;justify-content:center}.pot #pot-pile{line-height:0}
+#felt-wagers{position:absolute;inset:0;pointer-events:none;z-index:2}
+.felt-wager{position:absolute;display:flex;gap:3px;align-items:flex-end;white-space:nowrap}
+.felt-wager b{font:700 clamp(10px,2.5cqw,14px)/1.15 system-ui;color:#fff8df;background:#081716d9;border-radius:6px;padding:1px 4px;text-shadow:0 1px #000}
+.live-seat small.seat-bank{display:flex;gap:3px;width:max-content;align-items:center;justify-content:center}.seat-bank .chip-pile{--disc:clamp(8px,1.9cqw,12px);--lift:1px}
+@media(max-height:480px){.chip-pile{--disc:12px;--lift:1px}.felt-wager b{font-size:9px}}
