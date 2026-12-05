@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const clubId=params.get('club')||'main', game=params.get('game')||'NLH';
 const labels={NLH:'No-Limit Hold’em',PLO:'4-card Omaha',PLO5:'5-card Omaha',PLO6:'6-card Omaha',PINE:'Pineapple'};
+const tableId=params.get('table')||undefined;
+$('back-club').href='../?'+new URLSearchParams({club:clubId});
 const points=[[50,86],[16,67],[18,30],[50,13],[82,30],[84,67]];
 let state=null,busy=false,user=null,timer;
 function card(c){
@@ -9,8 +11,13 @@ function card(c){
  el.append(document.createTextNode(c.val),document.createElement('br'),document.createTextNode(c.suit));return el;
 }
 function paint(s){
- state=s;$('error').textContent='';$('title').textContent=labels[game]||'Poker';
- $('details').textContent=s.clubName+' · Blinds 5/10'+(s.balance==null?'':' · Wallet '+s.balance.toLocaleString('en-US'));
+ state=s;$('error').textContent='';$('title').textContent=s.room?.name||labels[game]||'Poker';
+ $('details').textContent=s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2)+(s.balance==null?'':' · Wallet '+s.balance.toLocaleString('en-US'));
+ if(s.room){
+  const input=$('amount');input.min=s.room.minBuyIn;input.max=s.room.maxBuyIn;
+  if(!input.value||Number(input.value)<s.room.minBuyIn||Number(input.value)>s.room.maxBuyIn)input.value=s.room.minBuyIn;
+  document.querySelector('label[for=amount]').textContent='Buy-in · '+s.room.minBuyIn.toLocaleString('en-US')+'–'+s.room.maxBuyIn.toLocaleString('en-US')+' chips';
+ }
  $('board').replaceChildren(...s.board.map(card));$('pot').textContent=s.pot.toLocaleString('en-US');
  const me=s.seats.find(p=>p.seat===s.own);
  const anchor=s.own??0;
@@ -39,7 +46,7 @@ function paint(s){
 async function send(op='view',extra={}){
  if(busy||!user)return;
  busy=true;
- try{const s=await window.fb.fx('psClubPlay',{clubId,game,op,...extra});paint(s);}
+ try{const s=await window.fb.fx('psClubPlay',{clubId,game,op,...(tableId?{tableId}:{}),...extra});paint(s);}
  catch(e){$('error').textContent=e.message||'Connection interrupted.';}
  finally{busy=false;clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }

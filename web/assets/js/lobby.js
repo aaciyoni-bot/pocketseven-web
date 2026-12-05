@@ -44,14 +44,67 @@ function renderClubs() {
   el('wallet').setAttribute('aria-label','Club balance '+el('chip-count').textContent);
   const reports=document.querySelector('a[aria-label="Club reports"]');
   reports.href=club?'./club/?club='+encodeURIComponent(club.clubId):'./club/';
-  if(!club)return;
+  if(!club){resetRooms();return;}
   el('reports-link').href=reports.href;el('active-club-name').textContent=club.clubName;
   el('club-code').textContent='Club '+clubCode(club.clubId);
-  el('play-links').replaceChildren(...Object.entries({NLH:'No-Limit Hold’em',PLO:'4-card Omaha',PLO5:'5-card Omaha',PLO6:'6-card Omaha',PINE:'Pineapple'}).map(([game,name])=>{
-    const a=document.createElement('a');a.className='club-row';a.href='./play/?club='+encodeURIComponent(club.clubId)+'&game='+game;
-    const n=document.createElement('strong'),v=document.createElement('small');n.textContent=name;v.textContent='5 / 10 · Take a seat  ›';a.append(n,v);return a;
-  }));
+  loadRooms(club.clubId);
 }
+const roomForm=el('room-form');
+let roomContext='',roomVersion=0,roomTimer,opening=false,requestId='';
+let roomRows=[],gameFilter='All';
+function paintRooms(){
+  const filtered=roomRows.filter(t=>gameFilter==='All'||t.game===gameFilter);
+    el('play-links').replaceChildren(...filtered.map(t=>{
+      const a=document.createElement('a');a.className='club-row';
+      a.href='./play/?'+new URLSearchParams({club:activeClub,game:t.game,table:t.id});
+      const name=document.createElement('strong'),details=document.createElement('small');name.textContent=t.name;
+      details.textContent=t.game+' · '+t.blinds+' / '+(t.blinds*2)+' · '+(t.occupied==null?t.maxPlayers+' seats':t.occupied+'/'+t.maxPlayers+' seated')+'  ›';
+      a.append(name,details);return a;
+    }));
+    if(roomForm.hidden)el('room-status').textContent=filtered.length?'':gameFilter==='All'?'No open tables.':'No open '+gameFilter+' tables.';
+}
+el('table-filters').onclick=e=>{
+ const selected=e.target.closest('button[data-game]');if(!selected)return;
+ gameFilter=selected.dataset.game;
+ for(const option of el('table-filters').children)option.setAttribute('aria-pressed',String(option===selected));
+ paintRooms();
+};
+function resetRooms(){
+  roomRows=[];gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
+  clearTimeout(roomTimer);++roomVersion;roomContext='';requestId='';opening=false;
+  roomForm.hidden=true;roomForm.reset();roomForm.querySelector('[type=button]').disabled=false;
+  roomForm.querySelector('.primary').disabled=false;el('new-table').hidden=true;
+  el('play-links').replaceChildren();el('room-status').textContent='';
+}
+async function loadRooms(cid){
+  const context=session+'/'+cid;
+  if(roomContext!==context){resetRooms();roomContext=context;}
+  const ticket=++roomVersion;
+  clearTimeout(roomTimer);
+  try{
+    const result=await window.fb.fx('psClubPlay',{op:'list',clubId:cid});
+    if(roomVersion!==ticket||cid!==activeClub)return;
+    el('new-table').hidden=!result.canOpen;
+    if(!result.canOpen)roomForm.hidden=true;
+    roomRows=result.tables;paintRooms();
+  }catch(e){if(ticket===roomVersion)el('room-status').textContent=e.message||'Could not load tables.';}
+  finally{if(ticket===roomVersion)roomTimer=setTimeout(()=>loadRooms(cid),12000);}
+}
+el('new-table').onclick=()=>{if(!roomForm.hidden)return;requestId=crypto.randomUUID();roomForm.hidden=false;roomForm.elements.name.focus();el('room-status').textContent='';};
+el('room-cancel').onclick=()=>{roomForm.reset();roomForm.hidden=true;loadRooms(activeClub);};
+roomForm.onsubmit=async e=>{
+  e.preventDefault();if(opening)return;
+  const cid=activeClub,context=roomContext,fields=Object.fromEntries(new FormData(roomForm));
+  for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime'])fields[k]=Number(fields[k]);
+  opening=true;roomForm.querySelector('.primary').disabled=true;el('room-cancel').disabled=true;
+  try{
+    await window.fb.fx('psClubPlay',{op:'open',clubId:cid,requestId,...fields});
+    if(context!==roomContext)return;
+    roomForm.reset();roomForm.hidden=true;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));await loadRooms(cid);
+  }catch(e){if(context===roomContext)el('room-status').textContent=e.message||'Could not open table.';}
+  finally{if(context===roomContext){opening=false;roomForm.querySelector('.primary').disabled=false;el('room-cancel').disabled=false;}}
+};
+
 el('choose-again').onclick=()=>openClub('');
 window.addEventListener('popstate',()=>{activeClub=new URL(location.href).searchParams.get('club')||'';renderClubs();});
 el('search-form').onsubmit=async e=>{
