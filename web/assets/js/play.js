@@ -4,20 +4,55 @@ const clubId=params.get('club')||'main', game=params.get('game')||'NLH';
 const labels={NLH:'No-Limit Hold’em',PLO:'4-card Omaha',PLO5:'5-card Omaha',PLO6:'6-card Omaha',PINE:'Pineapple'};
 const tableId=params.get('table')||undefined;
 $('back-club').href='../?'+new URLSearchParams({club:clubId});
-const points=[[50,86],[16,67],[18,30],[50,13],[82,30],[84,67]];
-let state=null,busy=false,user=null,timer;
+const points=[[30,84],[13,56],[23,22],[62,15],[85,40],[82,75]];
+let state=null,busy=false,user=null,timer,raiseStamp=null,pendingView=null;
+function toggleRaise(open){
+ $('raise-form').hidden=!open;$('raise-action').setAttribute('aria-expanded',String(open));$('raise-action').textContent=open?'Raise '+$('raise').value:'Raise';
+}
+function setRaise(value){
+ $('raise').value=value;$('raise-range').value=value;if(!$('raise-form').hidden)$('raise-action').textContent='Raise '+value;
+}
+$('raise-range').oninput=()=>setRaise($('raise-range').value);
+$('raise').oninput=()=>{$('raise-range').value=$('raise').value;$('raise-action').textContent='Raise '+$('raise').value;};
+$('close-raise').onclick=()=>toggleRaise(false);
+$('raise-action').onclick=()=>{if($('raise-form').hidden)toggleRaise(true);else $('raise-form').requestSubmit();};
+document.querySelectorAll('[data-size]').forEach(b=>{b.onclick=()=>{
+ const me=state?.seats.find(p=>p.seat===state.own);if(!me)return;
+ const lo=Number($('raise').min),hi=Number($('raise').max),fraction=Number(b.dataset.size);
+ const target=b.dataset.size==='min'?lo:state.high+(state.pot+Math.max(0,state.high-me.bet))*fraction;
+ setRaise(Math.min(hi,Math.max(lo,Math.round(target*100)/100)));
+};});
+$('open-chat').onclick=()=>{$('chat-panel').showModal();$('chat-log').scrollTop=$('chat-log').scrollHeight;};
+$('close-chat').onclick=()=>$('chat-panel').close();
+$('manage-link').href='../?'+new URLSearchParams({club:clubId,panel:'manage'});
+$('open-tools').onclick=async()=>{
+ $('tools-panel').showModal();
+ if(state?.isOwner||state?.membership!=='approved')return;
+ const viewer=user;
+ try{
+  const permissions=await window.fb.fx('psClubPlay',{op:'list',clubId});
+  if(viewer===user)$('manage-link').hidden=!(permissions.isOwner||permissions.canOpen);
+ }catch{$('manage-link').hidden=true;}
+};
+$('close-tools').onclick=()=>$('tools-panel').close();
+$('tools-panel').addEventListener('click',e=>{if(e.target===$('tools-panel')){const box=e.target.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)e.target.close();}});
+if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+ const button=$('fullscreen');button.hidden=false;button.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('error').textContent='Full screen is unavailable in this browser.';}};
+ document.addEventListener('fullscreenchange',()=>{const label=document.fullscreenElement?'Exit full screen':'Full screen';button.title=label;button.setAttribute('aria-label',label);});
+}
+
 function card(c){
  const el=document.createElement('span');el.className='card-face'+('♥♦'.includes(c.suit)?' red':'');
- el.append(document.createTextNode(c.val),document.createElement('br'),document.createTextNode(c.suit));return el;
+ const rank=document.createElement('b'),suit=document.createElement('span');rank.textContent=c.val;suit.textContent=c.suit;el.dataset.suit=c.suit;el.append(rank,suit);return el;
 }
 function paint(s){
  state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
- const clubLink='../?'+new URLSearchParams({club:clubId});
- document.querySelectorAll('header nav a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
+ document.querySelectorAll('#tools-panel nav a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
  $('leave').textContent=s.eventId?'Return to club lobby':'Leave table & collect chips';
  $('extra-boards').replaceChildren(...(s.boards||[]).map(b=>{const row=document.createElement('div');row.append(...b.map(card));return row;}));$('error').textContent='';$('title').textContent=s.room?.name||labels[game]||'Poker';
- $('details').textContent=s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2)+(s.balance==null?'':' · Wallet '+s.balance.toLocaleString('en-US'));
+ $('details').textContent=s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2);
+ $('wallet-detail').textContent=s.balance==null?'':'Club wallet · '+s.balance.toLocaleString('en-US');
  if(s.level)$('details').textContent+=' · Level '+s.level+(s.inBreak?' · Break':'');
  if(s.room){
   const input=$('amount');input.min=s.room.minBuyIn;input.max=s.room.maxBuyIn;
@@ -29,44 +64,59 @@ function paint(s){
  const anchor=s.own??0;
  $('seats').replaceChildren(...s.seats.map(p=>{
   const count=Math.max(2,s.room?.maxPlayers||6),index=(p.seat-anchor+count)%count,theta=2*Math.PI*index/count;
-  const pos=count===6?points[index]:[50-36*Math.sin(theta),50+36*Math.cos(theta)],el=document.createElement('div');
+  const pos=count===6?points[index]:[50-37*Math.sin(theta+.48),50+35*Math.cos(theta+.48)],el=document.createElement('div');
   el.className='live-seat'+(p.seat===s.turn?' turn':'')+(p.seat===s.own?' me':'')+(p.status==='folded'?' folded':'');el.style.left=pos[0]+'%';el.style.top=pos[1]+'%';
   const img=document.createElement('img');img.alt='';img.src=p.portrait||'../assets/avatars/portraits/portrait-'+String(p.seat+1).padStart(2,'0')+'.webp';
-  const name=document.createElement('strong');name.textContent=p.name+(p.computer?' · CPU':'');
+  const name=document.createElement('strong');name.textContent=p.name;
   const chips=document.createElement('small');chips.textContent=p.stack.toLocaleString('en-US')+(p.bet?' · Bet '+p.bet:'');
-  const hand=document.createElement('div');hand.className='live-hand';hand.append(...p.cards.map(card));
-  if(!p.cards.length && p.cardCount && p.status==='active')hand.textContent='🂠'.repeat(p.cardCount);
+  const hand=document.createElement('div');hand.className='live-hand';hand.append(...p.cards.map((value,i)=>{
+   const face=card(value);
+   if(p.seat===s.own){
+    const offset=i-(p.cards.length-1)/2;
+    face.style.setProperty('--fan-tilt',(offset*Math.min(10,28/Math.max(1,p.cards.length-1)))+'deg');
+    face.style.setProperty('--fan-drop',(Math.abs(offset)*2)+'%');
+   }
+   return face;
+  }));
+  if(!p.cards.length && p.cardCount && p.status==='active'){hand.setAttribute('aria-label',p.cardCount+' face-down cards');for(let i=0;i<p.cardCount;i++){const back=document.createElement('i');back.className='card-back';hand.append(back);}}
   el.append(img,name,chips,hand);return el;
  }));
  const approved=s.membership==='approved',turn=me && s.turn===s.own;
  $('join').hidden=s.membership!=='none';$('buyin').hidden=!approved||!!me;$('leave').hidden=!me;
  $('notice').textContent=!approved?(s.membership==='pending'?'Waiting for club approval.':'Club membership is required to sit.'):s.winners&&s.phase==='showdown'?s.winners+' won '+s.won:turn?'Your turn':s.phase==='discard'?'Discard one card':s.phase==='waiting'?'Waiting for players':s.seats.find(p=>p.seat===s.turn)?.name?('Turn: '+s.seats.find(p=>p.seat===s.turn).name):s.phase;
  if(me?.leaving)$('notice').textContent='Leaving after this hand.';
- const opts=$('table-options');opts.replaceChildren();
- function choice(label,op,extra){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>send(op,{stamp:s.stamp,...extra});opts.append(b);}
+ const opts=$('table-options'),settings=$('seat-settings');opts.replaceChildren();settings.replaceChildren();
+ function choice(label,op,extra,parent=opts){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>send(op,{stamp:s.stamp,...extra});parent.append(b);}
  if(s.runOffer){choice('Run '+s.runOffer+' boards','vote',{agree:true});choice('One board','vote',{agree:false});}
  if(s.canChoose){for(const variant of ['NLH','Pineapple','Omaha 4','Omaha 5','Omaha 6','Omaha 7'])if((s.room.maxPlayers||6)<=({ 'Omaha 5':8,'Omaha 6':7,'Omaha 7':5}[variant]||9))choice(variant,'choose',{variant});}
- if(s.straddle&&me)choice(s.straddleNext?'Cancel straddle':'Straddle next UTG','straddle',{enabled:!s.straddleNext});
+ if(s.straddle&&me)choice(s.straddleNext?'Cancel straddle':'Straddle next UTG','straddle',{enabled:!s.straddleNext},settings);
  if(s.eventId){$('buyin').hidden=true;$('leave').hidden=!me;}
  if(s.leaveAfter>Date.now())$('notice').textContent='Leave notice until '+new Date(s.leaveAfter).toLocaleTimeString();
  if(s.actionDeal&&s.actionDeal!=='off')$('details').textContent+=' · Action deal: '+s.actionDeal;
  if(s.aof&&turn)$('notice').textContent='Your turn · all-in or fold';
  $('actions').hidden=!turn||me?.leaving;$('call').textContent=me&&s.high>me.bet?'Call '+Math.min(me.stack,s.high-me.bet):'Check';
- const minimum=me?Math.min(me.stack+me.bet,s.high+s.minRaise):0;
- if(document.activeElement!==$('raise'))$('raise').value=minimum;
- $('raise').min=minimum;$('raise').max=me?me.stack+me.bet:0;
+ const maxStack=me?Math.round((me.stack+me.bet)*100)/100:0;
+ const minRaise=Math.min(maxStack,Math.round((s.high+s.minRaise)*100)/100);
+ const callCost=me?Math.max(0,s.high-me.bet):0;
+ const potRaise=Math.round((s.high+s.pot+callCost)*100)/100;
+ const cap=s.potLimit===true?Math.min(maxStack,Math.max(minRaise,potRaise)):maxStack;
+ const boundsChanged=$('raise').min!==String(minRaise)||$('raise').max!==String(cap);
+ for(const field of [$('raise'),$('raise-range')]){field.min=minRaise;field.max=cap;}
+ $('raise-action').disabled=!me||maxStack<=s.high;
+ if(!turn||boundsChanged||raiseStamp!==s.stamp){toggleRaise(false);setRaise(minRaise);raiseStamp=s.stamp;}
  $('discard').replaceChildren();
  if(s.phase==='discard'&&me?.cards.length===3)me.cards.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Discard '+c.val+c.suit;b.onclick=()=>send('discard',{index:i,stamp:s.stamp});$('discard').append(b)});
- $('social').hidden=!approved;$('topup').hidden=!s.topup;
+ $('open-chat').hidden=!approved;$('social').hidden=!approved;$('topup').hidden=!s.topup;
  const lines=(node,rows)=>node.replaceChildren(...rows.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
- lines($('chat-log'),(s.chat||[]).map(x=>x.name+' · '+x.text));lines($('hand-log'),(s.history||[]).slice().reverse().map(h=>h.game+' · '+h.winners+' · '+h.amount));
+ const chatLog=$('chat-log'),stick=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<12;lines(chatLog,(s.chat||[]).map(x=>x.name+' · '+x.text));if(stick)chatLog.scrollTop=chatLog.scrollHeight;lines($('hand-log'),(s.history||[]).slice().reverse().map(h=>h.game+' · '+h.winners+' · '+h.amount));
  const queue=$('queue-tools');queue.replaceChildren();
- if(!me&&!s.eventId&&(s.waitCount||s.seats.length>=s.room?.maxPlayers)){
+ if(approved&&!me&&!s.eventId&&(s.waitCount||s.seats.length>=s.room?.maxPlayers)){
   const b=document.createElement('button');b.textContent=s.waitPosition?'Leave waitlist · #'+s.waitPosition:'Join waitlist';b.onclick=()=>extraAction('waitlist',{join:!s.waitPosition});queue.append(b);
  }
- $('manager').hidden=!s.isOwner;
+ $('manager').hidden=!s.isOwner;if(s.isOwner)$('manage-link').hidden=false;else if(!$('tools-panel').open)$('manage-link').hidden=true;
 }
 async function extraAction(op,params){
+ if(pendingView)await pendingView;
  if(busy||!user)return;busy=true;
  try{await window.fb.fx('psClubPlay',{clubId,tableId,op,requestId:crypto.randomUUID(),...params});}
  catch(e){$('error').textContent=e.message;return false;}
@@ -76,15 +126,17 @@ async function extraAction(op,params){
 $('send-chat').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;if(await extraAction('chat',{text:f.elements.text.value}))f.reset();};
 $('topup').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;if(await extraAction('topup',{amount:+f.elements.amount.value}))f.reset();};
 async function send(op='view',extra={}){
- if(busy||!user)return;
- busy=true;
+ if(op!=='view'&&pendingView)await pendingView;
+ if(busy||!user||(extra.stamp&&state?.stamp!==extra.stamp))return;
+ busy=true;let release;
+ if(op==='view')pendingView=new Promise(done=>{release=done;});
  try{const s=await window.fb.fx('psClubPlay',{clubId,game,op,...(tableId?{tableId}:{}),...extra});paint(s);}
  catch(e){$('error').textContent=e.message||'Connection interrupted.';
   if(params.get('follow')==='1'&&params.get('event')&&e.code==='functions/not-found'){
    try{const v=await window.fb.fx('psClubPlay',{clubId,op:'list'}),event=v.events?.find(x=>x.id===params.get('event'));if(event?.table&&event.table!==tableId&&event.status==='running'){params.set('table',event.table);location.replace('?'+params);}else if(event?.status==='done')location.replace($('back-club').href);}catch{}
   }
  }
- finally{busy=false;clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
+ finally{busy=false;if(release){pendingView=null;release();}clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }
 $('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value)})};
 $('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>{if(state?.eventId){location.assign($('back-club').href);return;}if(confirm('Leave the table after this hand and return your stack to the club wallet?'))send('leave');};

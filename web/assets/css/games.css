@@ -110,3 +110,7 @@ body.club-open{background:#070c10}
 .club-open #live-tables #reports-link{margin:0}
 .club-open .mast::before{inset:0 12%;background:linear-gradient(180deg,#8da5b22e,transparent 93%);clip-path:polygon(0 0,100% 0,100% 100%,87% 100%,65% 63%,55% 26%,50% 1%,45% 26%,35% 63%,13% 100%,0 100%)}
 @media(max-width:500px){.club-open .event-summary p{font-size:.72rem;line-height:1.35}.club-open .event-card[data-status=reg]{column-gap:7px}.club-open .event-clock{padding-inline-start:6px}}
+
+#resume-games{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+#resume-games a{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 13px;border:1px solid #66c2be;border-radius:12px;background:#13343b;color:#c6f7f0}
+#resume-games span{font-size:.85em;color:#bed7d8}

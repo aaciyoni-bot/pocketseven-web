@@ -120,7 +120,20 @@ function tableCard(t){
  }
  return row;
 }
+function paintResume(){
+ const nav=el('resume-games');
+ const targets=roomRows.filter(t=>t.seated).map(t=>({name:t.name,params:{game:t.game,table:t.id}}));
+ for(const e of eventRows)if(e.mine&&e.status==='running'&&e.table)targets.push({name:e.name,params:{game:e.game,table:e.table,event:e.id,follow:'1'}});
+ nav.replaceChildren(...targets.map(target=>{
+  const link=document.createElement('a');
+  link.href='./play/?'+new URLSearchParams({club:activeClub,...target.params});
+  link.append(icon('poker-table'),textNode('strong','Return to game'),textNode('span',target.name));
+  return link;
+ }));
+ nav.hidden=!targets.length;
+}
 function paintRooms(){
+ paintResume();
  const filtered=roomRows.filter(t=>gameFilter==='All'||t.game===gameFilter);
  el('play-links').replaceChildren(...(filtered.length?filtered.map(tableCard):[emptyLobby('poker-table',gameFilter==='All'?'No open poker tables.':'No open '+gameFilter+' tables.')]));
  paintEvents();
@@ -140,7 +153,7 @@ el('table-filters').onclick=e=>{
  paintRooms();
 };
 function resetRooms(){
-  roomRows=[];eventRows=[];owner=false;canCreate=false;el('event-form').hidden=true;el('admin-view').hidden=true;el('new-event').hidden=true;el('club-admin').hidden=true;el('game-catalog').hidden=false;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
+  roomRows=[];eventRows=[];el('resume-games').hidden=true;el('resume-games').replaceChildren();owner=false;canCreate=false;el('event-form').hidden=true;el('admin-view').hidden=true;el('new-event').hidden=true;el('club-admin').hidden=true;el('game-catalog').hidden=false;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
   clearTimeout(roomTimer);++roomVersion;roomContext='';requestId='';opening=false;
   roomForm.hidden=true;roomForm.reset();el('room-cancel').disabled=false;
   roomForm.querySelector('.primary').disabled=false;el('new-table').hidden=true;
@@ -156,7 +169,7 @@ async function loadRooms(cid){
     if(roomVersion!==ticket||cid!==activeClub)return;
     el('club-news').replaceChildren(...[result.announcement,result.message].filter(Boolean).map(value=>textNode('p',value)));
     el('member-read').hidden=result.needsRulesConfirmation!==true;canCreate=!!result.canOpen;owner=!!result.isOwner;eventRows=result.events||[];
-    el('new-table').hidden=el('new-event').hidden=!canCreate;el('club-admin').hidden=!owner;
+    el('new-table').hidden=el('new-event').hidden=!canCreate;el('club-admin').hidden=!(owner||canCreate);
     roomRows=result.tables||[];applyPanel();
     if(!result.canOpen)roomForm.hidden=true;
     roomRows=result.tables||[];paintRooms();
@@ -323,7 +336,13 @@ function applyPanel(){
  const panel=new URL(location.href).searchParams.get('panel');
  roomForm.hidden=!(canCreate&&panel==='cash');
  eventForm.hidden=!(canCreate&&panel==='tournament');
- el('admin-view').hidden=!(owner&&panel==='manage');
+ const managing=(owner||canCreate)&&panel==='manage';
+ const entering=managing&&el('admin-view').hidden;
+ el('admin-view').hidden=!managing;
+ el('poker-manager-tools').hidden=!canCreate;
+ for(const id of ['club-requests','manage-tables','room-editor','staff-tools'])el(id).hidden=!owner;
+ el('archive-club').hidden=!owner||activeClub==='main';
+ if(entering&&owner)paintManagement();
  el('game-catalog').hidden=!(roomForm.hidden&&eventForm.hidden&&el('admin-view').hidden);
 }
 el('cash-back').onclick=el('event-back').onclick=el('event-cancel').onclick=el('admin-back').onclick=closePanel;
@@ -431,7 +450,9 @@ async function paintManagement(){
  }
  }catch(e){el('room-status').textContent=e.message;}
 }
-el('club-admin').onclick=()=>{openPanel('manage');paintManagement();};
+el('club-admin').onclick=()=>openPanel('manage');
+el('manage-new-table').onclick=()=>el('new-table').click();
+el('manage-new-event').onclick=()=>el('new-event').click();
 
 if (window.fb) start(); else window.addEventListener('firebase-ready', start, { once:true });
 function labelled(title,type='text',value=''){
