@@ -3,7 +3,10 @@
  const haptics=document.getElementById('turn-haptics');
  const preview=document.getElementById('test-table-sound');
  const Audio=window.AudioContext||window.webkitAudioContext;
- let ctx,noise,activeTurn='',heardTurn='',feltTurn='';
+ const audioPath=new URL('../audio/',document.currentScript.src);
+ const files={turn:'attention',deal:'card_dealt',fold:'fold',check:'check',bet:'bet',raise:'raise',award:'chips_from_pot'};
+ const buffers=new Map(),pending=new Map();
+ let ctx,activeTurn='',heardTurn='',feltTurn='',generation=0;
  function read(key){
   try{return localStorage.getItem('ps.table.'+key)!=='off';}catch{return true;}
  }
@@ -13,36 +16,35 @@
  sound.checked=read('sounds');haptics.checked=read('haptics');
  haptics.parentElement.hidden=typeof navigator.vibrate!=='function';
  sound.disabled=!Audio;preview.disabled=!Audio||!sound.checked;
- function tone(at,hz,endHz,seconds,volume,type='sine'){
-  const o=ctx.createOscillator(),g=ctx.createGain();
-  o.type=type;o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(endHz,at+seconds);
-  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.005);g.gain.exponentialRampToValueAtTime(.0001,at+seconds);
-  o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+seconds);
- }
- function brush(at,hz,seconds,volume){
-  if(!noise){
-   noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.18),ctx.sampleRate);
-   const samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+ function load(kind){
+  if(buffers.has(kind))return Promise.resolve(buffers.get(kind));
+  if(!pending.has(kind)){
+   const url=new URL(files[kind]+'.mp3',audioPath);
+   const request=fetch(url).then(response=>{
+    if(!response.ok)throw new Error('Audio unavailable');
+    return response.arrayBuffer();
+   }).then(data=>ctx.decodeAudioData(data)).then(buffer=>{
+    buffers.set(kind,buffer);
+    return buffer;
+   }).catch(()=>null).finally(()=>pending.delete(kind));
+   pending.set(kind,request);
   }
-  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();
-  src.buffer=noise;filter.type='bandpass';filter.frequency.setValueAtTime(hz,at);filter.frequency.exponentialRampToValueAtTime(hz*.54,at+seconds);filter.Q.value=.85;
-  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+seconds);
-  src.connect(filter);filter.connect(g);g.connect(ctx.destination);src.start(at);src.stop(at+seconds);
+  return pending.get(kind);
  }
  function play(kind){
   if(!sound.checked||!ctx||ctx.state!=='running'||document.hidden)return false;
-  const t=ctx.currentTime+.008;
-  switch(kind){
-   case 'turn':tone(t,587,590,.105,.12);tone(t+.12,784,780,.18,.11);break;
-   case 'deal':brush(t,4000,.09,.25);brush(t+.105,3400,.08,.19);break;
-   case 'fold':brush(t,2200,.13,.23);break;
-   case 'check':tone(t,320,130,.055,.15);tone(t+.09,300,125,.045,.12);break;
-   case 'bet':case 'raise':case 'award':{
-    const count=kind==='award'?6:kind==='raise'?4:2;
-    for(let i=0;i<count;i++){const start=t+i*.041;tone(start,1700+i%3*285,830,.035,.077,'triangle');brush(start,4400,.028,.11);}
-    break;
-   }
+  const version=generation,turn=activeTurn,started=performance.now();
+  function start(buffer){
+   if(!buffer||!sound.checked||document.hidden||version!==generation||ctx.state!=='running')return;
+   if(kind==='turn'?turn!==activeTurn:performance.now()-started>600)return;
+   const source=ctx.createBufferSource();
+   source.buffer=buffer;source.connect(ctx.destination);source.start();
   }
+  if(buffers.has(kind))start(buffers.get(kind));
+  else load(kind).then(buffer=>{
+   if(!buffer&&kind==='turn'&&version===generation&&turn===activeTurn){heardTurn='';return;}
+   start(buffer);
+  });
   return true;
  }
  function alertTurn(){
@@ -55,13 +57,16 @@
  function unlock(){
   if(!sound.checked||!Audio){alertTurn();return;}
   try{
-   ctx||=new Audio();
+   if(!ctx){
+    ctx=new Audio();
+    for(const kind of Object.keys(files))load(kind);
+   }
    if(ctx.state==='running')alertTurn();
    else ctx.resume().then(alertTurn).catch(()=>{});
   }catch{}
  }
  for(const event of ['click','pointerup','keydown'])document.addEventListener(event,unlock,{capture:true,passive:true});
- sound.onchange=()=>{save('sounds',sound.checked);preview.disabled=!Audio||!sound.checked;if(sound.checked)unlock();};
+ sound.onchange=()=>{generation++;save('sounds',sound.checked);preview.disabled=!Audio||!sound.checked;if(sound.checked)unlock();};
  haptics.onchange=()=>{save('haptics',haptics.checked);if(!haptics.checked)navigator.vibrate?.(0);};
  preview.onclick=async()=>{unlock();if(ctx){try{await ctx.resume();play('turn');}catch{}}};
  function turnKey(s){
@@ -77,7 +82,7 @@
   if(s.phase==='showdown'&&prev.phase!=='showdown'&&s.winners)return 'award';
   if((s.handNo!=null&&s.handNo!==prev.handNo&&s.phase!=='waiting')||s.board.length>prev.board.length||
      (s.phase==='preflop'&&prev.phase!=='preflop'))return 'deal';
-  if(s.high>prev.high)return 'raise';
+  if(s.high>prev.high)return prev.high>0?'raise':'bet';
   for(const p of s.seats){
    const old=prev.seats.find(q=>q.seat===p.seat);
    if(!old)continue;
@@ -92,6 +97,6 @@
   if(!document.hidden&&prev){const effect=actionSound(prev,s);if(effect)play(effect);}
   alertTurn();
  }
- function reset(){activeTurn='';feltTurn='';heardTurn='';}
+ function reset(){generation++;activeTurn='';feltTurn='';heardTurn='';}
  window.tableFeedback={update,reset};
 })();
