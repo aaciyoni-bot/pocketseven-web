@@ -45,6 +45,7 @@ function showPlayer(user) {
   el('guest-form').hidden = true;
   el('entry-feature').hidden = Boolean(user);
   el('lobby').hidden = !user;
+  el('live-tables').hidden = !user;
   el('identity').hidden = !user;
   el('player-id').hidden = true;
   playerId = '';
@@ -80,16 +81,6 @@ el('clubs').onchange = () => {
   selectClub(el('clubs').value);
   if (selectedClub) localStorage.setItem('pocketseven.club.' + viewerUid, selectedClub);
 };
-const variantNames = {All:'No-Limit Hold’em', NLH:'No-Limit Hold’em', PLO:'4-card Omaha', PLO5:'5-card Omaha', PLO6:'6-card Omaha', PINE:'Pineapple'};
-el('filters').onclick = event => {
-  const button = event.target.closest('button[data-game]');
-  if (!button) return;
-  const game = button.dataset.game;
-  for (const item of el('filters').children) item.setAttribute('aria-pressed',String(item === button));
-  el('sample-title').textContent = variantNames[game];
-  el('sample-table').href = game === 'All' ? './table/' : './table/?game=' + game;
-};
-
 async function signIn(action) {
   if (busy) return;
   busy = true;
