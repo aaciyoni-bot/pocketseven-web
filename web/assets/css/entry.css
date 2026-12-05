@@ -1,0 +1,18 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.45 Inter,system-ui,sans-serif;color:#f1f6f7;background:#050e13}
+body{margin:0}
+main{max-width:640px;min-height:100svh;margin:auto;padding:clamp(18px,4vw,34px);background:radial-gradient(ellipse at 44% 0,#1f363e 0,transparent 40%),#09171e}
+header,.heading,#clubs a,nav a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:6px 0 22px;border-bottom:1px solid #47585e}
+header img{max-width:134px;max-height:64px;object-fit:contain}#identity{text-align:right}#identity strong{display:block}
+h1,h2,p{margin:0}h1{font-size:clamp(1.65rem,5vw,2.25rem);line-height:1.18;letter-spacing:-.025em}h2{font-size:1.25rem}
+.card,nav a{border:1px solid #43565e;border-radius:18px;background:linear-gradient(150deg,#182e36,#0a181e)}
+.card{padding:clamp(16px,4vw,24px);margin:16px 0}.entry{margin-top:26px}.entry h1{margin-bottom:1.25rem}
+button,input,nav a{font:inherit}button,input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #667c83;color:#f1f6f7;background:#0d1e25}
+button{cursor:pointer;font-weight:650;margin:5px 0}.primary{background:linear-gradient(#f8fcfc,#cfdee1);color:#0c171b;border-color:#e1efef}
+button:disabled{opacity:.55;cursor:wait}label{display:block;margin:14px 0 6px}a{color:#a4e7ec}nav a,#clubs a{text-decoration:none;color:inherit}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}nav a{padding:16px;font-weight:650}nav a span,#clubs a span{color:#8fe1ea;font-size:1.4rem}
+.heading{margin:26px 0 12px}.maintenance p,#status,#clubs p{color:#b9ced3}.maintenance h2{margin-bottom:4px}#clubs a{border-top:1px solid #3b5057;padding:12px 0}#clubs{margin-top:10px}
+#player-id{width:auto;padding:4px 8px;font-size:.85rem;color:#a4e7ec}#status{margin-top:12px}
+[hidden]{display:none!important}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8ce3ed;outline-offset:3px}
+@media(max-width:380px){nav{grid-template-columns:1fr}}

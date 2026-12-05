@@ -1,5 +1,29 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08151b"><title>Pocket Seven | Game lobby</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#071219;color:#f3f7f8;font:16px/1.45 system-ui,sans-serif}main{width:min(100%,34rem);min-height:100svh;margin:auto;padding:28px 20px;background:radial-gradient(ellipse at top,#19343e 0,transparent 44%),#09161d}header{border-bottom:1px solid #405057;padding:4px 0 22px}header img{display:block;width:144px;max-height:78px;object-fit:contain;object-position:left}h1{font-size:2rem;line-height:1.15;margin:30px 0 16px}.panel{padding:22px;border:1px solid #45565e;background:linear-gradient(140deg,#1a2d34,#0c191e);border-radius:18px}h2{margin:0 0 8px;font-size:1.2rem}p{margin:0;color:#c5d5d9}nav{display:grid;gap:12px;margin:20px 0}a{display:block;text-align:center;background:#13262d;border:1px solid #537079;border-radius:12px;text-decoration:none;padding:13px;color:#f1fbfc;font-weight:650}a:first-child{background:#97e5ed;color:#08191d}a:focus-visible{outline:3px solid #ffcf62;outline-offset:3px}
-</style><script defer src="./update-shell.js"></script></head><body><main><header><img src="./logo-wordmark.png" alt="Pocket Seven"></header><h1>Game lobby</h1><section class="panel"><h2>Games are under maintenance</h2><p>You can still choose your avatar and open your club reports.</p></section><nav aria-label="Player and club"><a href="./avatars/">Choose your avatar</a><a href="./club/">Club reports</a></nav></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07151c"><title>Pocket Seven | The Poker Club</title>
+  <link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="./assets/css/entry.css">
+  <script defer src="./update-shell.js"></script>
+  <script type="module" src="./assets/js/player-auth.js"></script>
+  <script type="module" src="./assets/js/lobby.js"></script>
+</head>
+<body>
+  <main>
+    <header><img src="./logo-wordmark.png" alt="Pocket Seven"><div id="identity" hidden><strong id="player-name"></strong><button type="button" id="player-id" title="Copy player ID" hidden></button></div></header>
+    <section class="card entry" id="login" aria-labelledby="welcome">
+      <h1 id="welcome">Enter the club</h1>
+      <button class="primary" id="google" disabled>Continue with Google</button>
+      <button id="guest" disabled>Play as a guest</button>
+      <form id="guest-form" hidden><label for="nickname">Your nickname</label><input id="nickname" required minlength="2" maxlength="20" autocomplete="nickname"><button class="primary">Enter lobby</button></form>
+    </section>
+    <section id="lobby" hidden>
+      <div class="heading"><h1>Game lobby</h1><a href="./avatars/">My profile</a></div>
+      <section class="card"><h2>My clubs</h2><div id="clubs" aria-live="polite">Loading memberships…</div></section>
+    </section>
+    <section class="card maintenance" aria-labelledby="games"><h2 id="games">Games are under maintenance</h2><p>Cash tables and tournaments are paused.</p></section>
+    <nav aria-label="Player and club"><a href="./avatars/">Choose your avatar <span aria-hidden="true">›</span></a><a href="./club/">Club reports <span aria-hidden="true">›</span></a></nav>
+    <p id="status" role="status" aria-live="polite"></p>
+    <noscript>Enable JavaScript to sign in.</noscript>
+  </main>
+</body></html>

@@ -262,7 +262,7 @@ function Portal() {
         ref: d.ref
       })).filter(d => d.status === 'approved' && !d.removedFromClub);
       setMembers(records);
-      setClub(v => records.some(m => m.clubId === v) ? v : records[0]?.clubId || '');
+      setClub(v => records.some(m => m.clubId === v) ? v : records.find(m => m.clubId === new URLSearchParams(location.search).get('club'))?.clubId || records[0]?.clubId || '');
     }, e => setMessage(e.message));
     return () => {
       endProfile();
