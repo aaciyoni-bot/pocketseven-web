@@ -314,7 +314,7 @@ function Portal() {
   return React.createElement("main", null, React.createElement("header", null, React.createElement("a", {
     href: "https://pocketseven.com/"
   }, React.createElement("img", {
-    src: "/logo-wordmark.png",
+    src: "/logo-wordmark.png?v=teal7",
     alt: "Pocket Seven"
   })), React.createElement("span", null, viewer ? profile?.username || viewer.displayName || 'Player' : 'Pocket Seven Club'), React.createElement("a", {
     href: "https://pocketseven.com/"
