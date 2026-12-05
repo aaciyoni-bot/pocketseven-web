@@ -353,7 +353,7 @@ function Portal() {
     className: "primary",
     disabled: busy || !choice,
     onClick: save
-  }, "Save avatar")), !viewer && React.createElement("section", {
+  }, "Save avatar"),viewer && React.createElement("button",{onClick:()=>act(async()=>{await navigator.clipboard.writeText(profile?.playerId||'');setMessage('Player ID copied.');})},"Copy player ID"),viewer && React.createElement("button",{onClick:()=>act(async()=>{await window.fb.signOut(window.fb.auth);location.assign('/');})},"Sign out")), !viewer && React.createElement("section", {
     className: "panel"
   }, React.createElement("h2", null, reports ? 'Club sign-in' : 'Sign in to save your avatar'), React.createElement("button", {
     className: "primary",

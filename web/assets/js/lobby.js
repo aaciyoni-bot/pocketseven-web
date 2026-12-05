@@ -144,7 +144,7 @@ roomForm.onsubmit=async e=>{
   for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime','autoStart','anteSize','straddleMax','maxRuns','bombEvery','bombAnte','aofEvery','leaveNoticeMins','leaveNoticeBB','botCount','botStack','rakePercent']){
    if(fields[k]==='')delete fields[k];else if(fields[k]!=='orbit')fields[k]=Number(fields[k]);
   }
-  fields.omahaPotLimit=fields.omahaPotLimit==='yes';delete fields.templateName;
+  fields.showcase=fields.showcase==='on';fields.omahaPotLimit=fields.omahaPotLimit!=='no';delete fields.templateName;
   opening=true;roomForm.querySelector('.primary').disabled=true;el('room-cancel').disabled=true;
   try{
     await window.fb.fx('psClubPlay',{op:'open',clubId:cid,requestId,...fields});
@@ -243,6 +243,7 @@ function start() {
   const f = window.fb;
   buttons.forEach(id => { el(id).disabled = false; });
   f.onAuthStateChanged(f.auth, showPlayer);
+  el('guest-back').onclick=()=>{el('guest-form').hidden=true;el('guest').focus();};
   el('google').onclick = () => signIn(() => f.signIn());
   el('guest').onclick = () => {
     if (localStorage.getItem('pocketseven.guest.id')) return signIn(() => f.deviceGuest(''));
@@ -293,8 +294,9 @@ function capGame(form,game,field){
  if(Number(form.elements[field].value)>cap)form.elements[field].value=cap;
  if(form===roomForm){
   const n=Number(form.elements.maxPlayers.value);
-  for(const o of form.elements.botCount.options)o.disabled=Number(o.value)>=n;
-  form.elements.botCount.value=Math.min(+form.elements.botCount.value,n-1);
+  for(const o of form.elements.botCount.options)o.disabled=Number(o.value)>(form.elements.showcase.checked?n:n-1);
+  form.elements.botCount.value=Math.min(+form.elements.botCount.value,form.elements.showcase.checked?n:n-1);
+  if(+form.elements.minBuyIn.value>=300)form.elements.botRotation.value='fixed';form.elements.botRotation.disabled=+form.elements.minBuyIn.value>=300;
   form.elements.autoStart.value=Math.min(+form.elements.autoStart.value,n);
   form.elements.maxRuns.disabled=game==='PLO7';if(game==='PLO7')form.elements.maxRuns.value=1;
   form.elements.omahaPotLimit.disabled=game==='PLO7';if(game==='PLO7')form.elements.omahaPotLimit.value='yes';
@@ -306,7 +308,7 @@ const templateKey=()=>JSON.stringify(['pocketseven.tables',viewerUid,activeClub]
 function templates(){try{return JSON.parse(localStorage.getItem(templateKey())||'{}');}catch{return {};}}
 function loadTemplates(){el('templates').replaceChildren(new Option('Choose template',''),...Object.keys(templates()).map(n=>new Option(n,n)));}
 el('save-template').onclick=()=>{const n=roomForm.elements.templateName.value.trim();if(!n){roomForm.elements.templateName.focus();return;}const saved=templates();Object.defineProperty(saved,n,{value:Object.fromEntries(new FormData(roomForm)),enumerable:true,configurable:true});localStorage.setItem(templateKey(),JSON.stringify(saved));loadTemplates();el('templates').value=n;el('room-status').textContent='Template saved on this device.';};
-el('templates').onchange=e=>{const data=templates()[e.target.value];if(!data)return;for(const [key,val] of Object.entries(data))if(roomForm.elements.namedItem(key))roomForm.elements.namedItem(key).value=val;capGame(roomForm,roomForm.elements.game.value,'maxPlayers');};
+el('templates').onchange=e=>{const data=templates()[e.target.value];if(!data)return;for(const [key,val] of Object.entries(data))if(roomForm.elements.namedItem(key)){const field=roomForm.elements.namedItem(key);if(field.type==='checkbox')field.checked=val==='on';else field.value=val;}capGame(roomForm,roomForm.elements.game.value,'maxPlayers');};
 eventForm.onsubmit=async e=>{
  e.preventDefault();const button=eventForm.querySelector('.primary');if(button.disabled)return;
  const f=eventForm.elements,settings={},cid=activeClub;button.disabled=true;
@@ -333,12 +335,15 @@ function paintEvents(){
  for(const ev of eventRows.filter(v=>gameFilter==='All'||v.game===gameFilter)){
   const box=document.createElement('article');box.className='event-card';box.dataset.game=ev.game;
   const label=textNode('span',ev.game+' · '+({reg:'Registration open',running:'Live',done:'Ended'}[ev.status]||ev.status));label.className='variant';
+  if(ev.finalTableId){const badge=textNode('strong','FINAL TABLE');badge.className='final-table-badge';box.append(badge);}
   box.append(label,textNode('h3',ev.name),textNode('p',ev.registered+'/'+ev.max+' entries · '+amount.format(ev.stack)+' starting chips'),textNode('p','Prize pool '+amount.format(ev.pool)+' · '+ev.payouts.join('/')+'%'));
   if(ev.status==='reg')box.append(textNode('time',new Date(ev.start).toLocaleString()));
   for(const r of ev.results)box.append(textNode('p',r.rank+'. '+r.name+' · '+amount.format(r.prize)));
+  if(ev.level)box.append(textNode('p','Level '+ev.level));
   const controls=document.createElement('footer'),club=memberships.find(m=>m.clubId===activeClub);
   const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id});await loadRooms(activeClub);};
-  if(ev.table&&ev.status==='running')controls.append(action('Return to table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.table}))));
+  if(ev.table&&ev.status==='running')controls.append(action('Return to table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.table,event:ev.id,follow:'1'}))));
+  if(ev.finalTableId&&!ev.table)controls.append(action('Watch final table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.finalTableId,event:ev.id}))));
   if(!ev.mine&&(ev.status==='reg'||ev.status==='running'&&ev.canRegister)){
    controls.append(action('Register ('+amount.format(ev.entry)+')',async()=>{
     if(club.clubRulesVersion===clubRulesVersion||acknowledgedClubs.has(activeClub))return run('register');
@@ -348,7 +353,7 @@ function paintEvents(){
   if(ev.mine&&ev.status==='reg')controls.append(action('Unregister',()=>run('unregister')));
   if(ev.mine&&ev.status==='running'&&ev.addon)controls.append(action('Add-on',()=>run('addon')));
   if(canCreate&&ev.status==='reg')controls.append(action('Start',()=>run('start')),action('Cancel tournament',()=>{if(confirm('Cancel '+ev.name+' and refund entries?'))return run('cancel');}));
-  box.append(controls);target.append(box);
+  controls.append(action(ev.status==='done'?'Final table · Champions':'Tournament details',()=>eventInfo(ev)));box.append(controls);target.append(box);
  }
  if(!target.childElementCount)target.append(textNode('p','No tournaments for this game.'));
 }
@@ -436,4 +441,35 @@ function editTableButton(t){
   }
   box.append(action('Save table settings',async()=>{await clubCall('editRoom',{tableId:t.id,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,+v.value]))});box.replaceChildren();el('room-status').textContent='Saved. Blinds and rake apply from the next hand.';}),action('Cancel',()=>box.replaceChildren()));box.scrollIntoView({block:'nearest'});
  });
+}
+
+function boardDialog(title){
+ const dlg=el('info-panel');el('info-title').textContent=title;const box=el('info-body');box.replaceChildren();if(!dlg.open)dlg.showModal();return box;
+}
+el('info-back').onclick=()=>el('info-panel').close();
+el('club-ranks').onclick=()=>{
+ const box=boardDialog('Club leaderboard'),tabs=document.createElement('div'),list=document.createElement('ol');tabs.className='game-pills';box.append(tabs,list);let rev=0;
+ async function render(period){const ticket=++rev;list.textContent='Loading…';
+   try{const result=await clubCall('ranks',{period});if(rev!==ticket)return;list.replaceChildren(...result.rows.map((p,i)=>textNode('li',p.name+' · '+p.score)));if(!result.rows.length)list.textContent='No ranked results yet.';}
+   catch(e){if(rev===ticket)list.textContent=e.message;}
+   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.period===period));
+ }
+ for(const [period,label] of [['wins','All-time wins'],['week','Last 7 days'],['trophies','Tournament wins']]){const b=action(label,()=>render(period));b.dataset.period=period;tabs.append(b);}render('wins');
+};
+function eventInfo(ev){
+ const box=boardDialog(ev.name);box.append(textNode('p',ev.game+' · '+ev.registered+'/'+ev.max+' entries · Prize pool '+amount.format(ev.pool)));
+ if(ev.status==='done'){const podium=document.createElement('ol');podium.className='podium';
+ for(const p of ev.results)podium.append(textNode('li',p.rank+'. '+p.name+' · '+amount.format(p.prize)));box.append(podium);
+ box.append(action('Share results',async()=>{const text=ev.name+'\n'+ev.results.map(p=>p.rank+'. '+p.name+' · '+amount.format(p.prize)).join('\n');if(navigator.share)await navigator.share({title:ev.name,text});else{await navigator.clipboard.writeText(text);box.append(textNode('p','Results copied.'));}}));
+ }else{
+ const rows=document.createElement('ol');for(const level of ev.structure||[])rows.append(textNode('li',level.sb+' / '+level.bb+' · ante '+level.ante+' · '+level.mins+' min'));box.append(textNode('h3','Blind structure'),rows);
+ const ranks=document.createElement('ol');for(const p of ev.standings||[])ranks.append(textNode('li',p.name+(p.out?' · Eliminated':' · In play')));box.append(textNode('h3','Entrants'),ranks);
+ if(canCreate){
+  const [lbl,level]=labelled('Late registration through level','number',ev.lateLevel||0);box.append(lbl,action('Update registration',async()=>{await clubCall('event',{action:'registration',tournamentId:ev.id,lateRegUntilLevel:+level.value});await loadRooms(activeClub);el('info-panel').close();}));
+  if(ev.status==='reg'){
+   const [pl,prize]=labelled('House-funded prize','number',ev.added||0),[bl,bonus]=labelled('Early registration bonus (%)','number',ev.early||0);
+   box.append(pl,bl,action('Save prizes',async()=>{await clubCall('event',{action:'prizeconfig',tournamentId:ev.id,prizePoolMode:ev.poolMode||'entries',addedPrize:+prize.value,earlyRegistrationBonusPct:+bonus.value,earlyRegistrationBonusUntilStart:!!ev.earlyUntil});await loadRooms(activeClub);el('info-panel').close();}));
+  }
+ }
+ }
 }

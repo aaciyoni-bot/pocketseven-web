@@ -2,3 +2,4 @@
 @media(min-width:900px){.table-stage{aspect-ratio:1.77}.live-seat{max-width:105px}.live-seat.me{max-width:200px}}
 
 .table-controls input[type=checkbox]{width:auto;min-height:0;accent-color:var(--ice)}
+#final-badge{display:inline-block;color:#f9db86;border:1px solid #a58c4f;background:#1a241de6;border-radius:999px;font-size:clamp(.62rem,2vw,.85rem);font-weight:750;letter-spacing:.12em;padding:.2rem .7rem;margin-bottom:.3rem}#social details{padding:.55rem .1rem}#social #chat-log{max-height:13rem;overflow:auto}#extra-boards .card-face{font-size:clamp(.7rem,2vw,1rem)}

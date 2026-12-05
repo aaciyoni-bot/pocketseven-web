@@ -11,12 +11,14 @@ function card(c){
  el.append(document.createTextNode(c.val),document.createElement('br'),document.createTextNode(c.suit));return el;
 }
 function paint(s){
- state=s;
+ state=s;$('final-badge').hidden=!s.finalTable;
+ if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
  const clubLink='../?'+new URLSearchParams({club:clubId});
  document.querySelectorAll('header nav a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
  $('leave').textContent=s.eventId?'Return to club lobby':'Leave table & collect chips';
  $('extra-boards').replaceChildren(...(s.boards||[]).map(b=>{const row=document.createElement('div');row.append(...b.map(card));return row;}));$('error').textContent='';$('title').textContent=s.room?.name||labels[game]||'Poker';
  $('details').textContent=s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2)+(s.balance==null?'':' · Wallet '+s.balance.toLocaleString('en-US'));
+ if(s.level)$('details').textContent+=' · Level '+s.level+(s.inBreak?' · Break':'');
  if(s.room){
   const input=$('amount');input.min=s.room.minBuyIn;input.max=s.room.maxBuyIn;
   if(!input.value||Number(input.value)<s.room.minBuyIn||Number(input.value)>s.room.maxBuyIn)input.value=s.room.minBuyIn;
@@ -80,7 +82,11 @@ async function send(op='view',extra={}){
  if(busy||!user)return;
  busy=true;
  try{const s=await window.fb.fx('psClubPlay',{clubId,game,op,...(tableId?{tableId}:{}),...extra});paint(s);}
- catch(e){$('error').textContent=e.message||'Connection interrupted.';}
+ catch(e){$('error').textContent=e.message||'Connection interrupted.';
+  if(params.get('follow')==='1'&&params.get('event')&&e.code==='functions/not-found'){
+   try{const v=await window.fb.fx('psClubPlay',{clubId,op:'list'}),event=v.events?.find(x=>x.id===params.get('event'));if(event?.table&&event.table!==tableId&&event.status==='running'){params.set('table',event.table);location.replace('?'+params);}else if(event?.status==='done')location.replace($('back-club').href);}catch{}
+  }
+ }
  finally{busy=false;clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }
 $('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value)})};
