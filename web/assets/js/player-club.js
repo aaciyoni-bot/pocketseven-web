@@ -267,7 +267,7 @@ function Portal() {
         ref: d.ref
       })));
       if (ticket !== version) return;
-      setMembers(records);
+      setMembers(records.filter(m=>!m.archived));
       setClub(v => records.some(m => m.clubId === v) ? v : records.find(m => m.clubId === new URLSearchParams(location.search).get('club'))?.clubId || records[0]?.clubId || '');
     }, e => setMessage(e.message));
     return () => {
@@ -307,18 +307,16 @@ function Portal() {
   const saved = Number(profile?.avatarSeed?.split('::')[1]) || 0;
   const current = choice || saved;
   const switchView = value => {
-    setReports(value);
-    setMessage('');
-    history.replaceState(null, '', value ? '/club/' : '/avatars/');
+    location.assign((value?'/club/':'/avatars/')+(club?'?club='+encodeURIComponent(club):''));
   };
   return React.createElement("main", null, React.createElement("header", null, React.createElement("a", {
-    href: "https://pocketseven.com/"
+    href: club?"/?club="+encodeURIComponent(club):"/"
   }, React.createElement("img", {
     src: "/logo-wordmark.png?v=teal7",
     alt: "Pocket Seven"
   })), React.createElement("span", null, viewer ? profile?.username || viewer.displayName || 'Player' : 'Pocket Seven Club'), React.createElement("a", {
-    href: "https://pocketseven.com/"
-  }, "Back to lobby")), React.createElement("nav", null, React.createElement("button", {
+    href: club?"/?club="+encodeURIComponent(club):"/"
+  }, club?"← Club lobby":"← My clubs")), React.createElement("nav", null, React.createElement("button", {
     "aria-pressed": !reports,
     onClick: () => switchView(false)
   }, "Avatars"), React.createElement("button", {
@@ -404,7 +402,7 @@ function Portal() {
     clubId: club,
     showToast: setMessage
   }))) : React.createElement("p", null, "Club reports are available after your club approves your membership. ", React.createElement("a", {
-    href: "https://pocketseven.com/"
+    href: club?"/?club="+encodeURIComponent(club):"/"
   }, "Go to lobby"))), React.createElement("p", {
     "aria-live": "polite",
     role: "status"

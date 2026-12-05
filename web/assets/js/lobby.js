@@ -61,7 +61,7 @@ function clubButton(title, detail, click) {
 }
 function openClub(id, push=true) {
   activeClub=id;
-  if(push){const url=new URL(location.href);if(id)url.searchParams.set('club',id);else url.searchParams.delete('club');history.pushState(null,'',url);}
+  if(push){const url=new URL(location.href);url.searchParams.delete('panel');if(id)url.searchParams.set('club',id);else url.searchParams.delete('club');history.pushState(null,'',url);}
   renderClubs();
   if(push)window.scrollTo(0,0);
 }
@@ -75,13 +75,14 @@ function renderClubs() {
   el('wallet').hidden=!club||!Number.isFinite(club.balance);
   el('chip-count').textContent=club&&Number.isFinite(club.balance)?amount.format(club.balance):'';
   el('wallet').setAttribute('aria-label','Club balance '+el('chip-count').textContent);
+  document.querySelector('a[aria-label="My profile"]').href=club?'./avatars/?club='+encodeURIComponent(club.clubId):'./avatars/';
   const reports=document.querySelector('a[aria-label="Club reports"]');
   reports.href=club?'./club/?club='+encodeURIComponent(club.clubId):'./club/';
   if(!club){resetRooms();return;}
   el('reports-link').href=reports.href;el('active-club-name').textContent=club.clubName;
   el('club-code').textContent='Club '+clubCode(club.clubId);
   const url=new URL(location.href),room=url.searchParams.get('table'),game=url.searchParams.get('game')||'NLH';
-  if(room&&/^ps_(?:room|live)_[a-f0-9]{24}$/.test(room)){
+  if(room&&/^(?:ps_(?:room|live)_[a-f0-9]{24}|tour_event_[a-f0-9]{24}_\d+)$/.test(room)){
    url.searchParams.delete('table');url.searchParams.delete('game');history.replaceState(null,'',url);
    enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game,table:room}));
   }
@@ -89,20 +90,21 @@ function renderClubs() {
 }
 const roomForm=el('room-form');
 let roomContext='',roomVersion=0,roomTimer,opening=false,requestId='';
-let roomRows=[],gameFilter='All';
+let roomRows=[],eventRows=[],owner=false,canCreate=false,gameFilter='All';
 function paintRooms(){
   const filtered=roomRows.filter(t=>gameFilter==='All'||t.game===gameFilter);
     el('play-links').replaceChildren(...filtered.map(t=>{
-      const a=document.createElement('a');a.className='club-row';
+      const a=document.createElement('a');a.className='club-row';a.dataset.game=t.game;
       a.href='./play/?'+new URLSearchParams({club:activeClub,game:t.game,table:t.id});
-      const name=document.createElement('strong'),details=document.createElement('small');name.textContent=t.name;
+      const name=document.createElement('strong'),details=document.createElement('small');name.textContent=t.name+(t.seated?' · Return to table':'');
       details.textContent=t.game+' · '+t.blinds+' / '+(t.blinds*2)+' · '+(t.occupied==null?t.maxPlayers+' seats':t.occupied+'/'+t.maxPlayers+' seated')+'  ›';
-      a.append(name,details);
+      const group=document.createElement('span'),variant=document.createElement('span');group.className='table-name';variant.className='variant';variant.textContent=t.game;group.append(variant,name);a.append(group,details);
       const club=memberships.find(c=>c.clubId===activeClub);
       if(club)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();enterRoom(club,a.href);};
       return a;
     }));
-    if(roomForm.hidden)el('room-status').textContent=filtered.length?'':gameFilter==='All'?'No open tables.':'No open '+gameFilter+' tables.';
+    paintEvents();
+    if(el('game-catalog').hidden===false)el('room-status').textContent=filtered.length?'':gameFilter==='All'?'No open tables.':'No open '+gameFilter+' tables.';
 }
 el('table-filters').onclick=e=>{
  const selected=e.target.closest('button[data-game]');if(!selected)return;
@@ -111,9 +113,9 @@ el('table-filters').onclick=e=>{
  paintRooms();
 };
 function resetRooms(){
-  roomRows=[];gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
+  roomRows=[];eventRows=[];owner=false;canCreate=false;el('event-form').hidden=true;el('admin-view').hidden=true;el('new-event').hidden=true;el('club-admin').hidden=true;el('game-catalog').hidden=false;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
   clearTimeout(roomTimer);++roomVersion;roomContext='';requestId='';opening=false;
-  roomForm.hidden=true;roomForm.reset();roomForm.querySelector('[type=button]').disabled=false;
+  roomForm.hidden=true;roomForm.reset();el('room-cancel').disabled=false;
   roomForm.querySelector('.primary').disabled=false;el('new-table').hidden=true;
   el('play-links').replaceChildren();el('room-status').textContent='';
 }
@@ -125,23 +127,29 @@ async function loadRooms(cid){
   try{
     const result=await window.fb.fx('psClubPlay',{op:'list',clubId:cid});
     if(roomVersion!==ticket||cid!==activeClub)return;
-    el('new-table').hidden=!result.canOpen;
+    el('club-news').replaceChildren(...[result.announcement,result.message].filter(Boolean).map(value=>textNode('p',value)));
+    canCreate=!!result.canOpen;owner=!!result.isOwner;eventRows=result.events||[];
+    el('new-table').hidden=el('new-event').hidden=!canCreate;el('club-admin').hidden=!owner;
+    roomRows=result.tables||[];applyPanel();
     if(!result.canOpen)roomForm.hidden=true;
-    roomRows=result.tables;paintRooms();
+    roomRows=result.tables||[];paintRooms();
   }catch(e){if(ticket===roomVersion)el('room-status').textContent=e.message||'Could not load tables.';}
   finally{if(ticket===roomVersion)roomTimer=setTimeout(()=>loadRooms(cid),12000);}
 }
-el('new-table').onclick=()=>{if(!roomForm.hidden)return;requestId=crypto.randomUUID();roomForm.hidden=false;roomForm.elements.name.focus();el('room-status').textContent='';};
-el('room-cancel').onclick=()=>{roomForm.reset();roomForm.hidden=true;loadRooms(activeClub);};
+el('new-table').onclick=()=>{if(!roomForm.hidden)return;requestId=crypto.randomUUID();openPanel('cash');loadTemplates();roomForm.hidden=false;roomForm.elements.name.focus();el('room-status').textContent='';};
+el('room-cancel').onclick=()=>{roomForm.reset();closePanel();loadRooms(activeClub);};
 roomForm.onsubmit=async e=>{
   e.preventDefault();if(opening)return;
   const cid=activeClub,context=roomContext,fields=Object.fromEntries(new FormData(roomForm));
-  for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime'])fields[k]=Number(fields[k]);
+  for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime','autoStart','anteSize','straddleMax','maxRuns','bombEvery','bombAnte','aofEvery','leaveNoticeMins','leaveNoticeBB','botCount','botStack','rakePercent']){
+   if(fields[k]==='')delete fields[k];else if(fields[k]!=='orbit')fields[k]=Number(fields[k]);
+  }
+  fields.omahaPotLimit=fields.omahaPotLimit==='yes';delete fields.templateName;
   opening=true;roomForm.querySelector('.primary').disabled=true;el('room-cancel').disabled=true;
   try{
     await window.fb.fx('psClubPlay',{op:'open',clubId:cid,requestId,...fields});
     if(context!==roomContext)return;
-    roomForm.reset();roomForm.hidden=true;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));await loadRooms(cid);
+    roomForm.reset();closePanel();gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));await loadRooms(cid);
   }catch(e){if(context===roomContext)el('room-status').textContent=e.message||'Could not open table.';}
   finally{if(context===roomContext){opening=false;roomForm.querySelector('.primary').disabled=false;el('room-cancel').disabled=false;}}
 };
@@ -177,7 +185,7 @@ function showPlayer(user) {
   pendingRows.clear();
   ++searchVersion;el('search-result').replaceChildren();
   el('search-form').reset();const findId=new URL(location.href).searchParams.get('find');if(findId)el('search-code').value=clubCode(findId);
-  renderClubs();
+  el('archived-clubs').replaceChildren();renderClubs();
   status('');
   document.body.classList.toggle('signed-in', Boolean(user));
   el('guest-form').hidden = true;
@@ -207,7 +215,7 @@ function showPlayer(user) {
     const all=snap.docs.map(d=>d.data());
     const rows=await window.PocketSevenClubs.resolve(f,all);
     if(session!==current||pending!==revision)return;
-    memberships=rows;pendingRows.clear();for(const m of all)if(m.status==='pending'&&!m.removedFromClub)pendingRows.set(m.clubId,m);
+    memberships=rows.filter(m=>!m.archived);paintArchived(rows.filter(m=>m.archived&&m.ownerUid===viewerUid));pendingRows.clear();for(const m of all)if(m.status==='pending'&&!m.removedFromClub)pendingRows.set(m.clubId,m);
     renderClubs();
   }, () => {
     if (session !== current) return;
@@ -252,4 +260,180 @@ function start() {
     catch { status('Your player ID is ' + playerId); }
   };
 }
+const eventForm=el('event-form');
+const gameTypes={NLH:'NLH',PLO:'Omaha 4',PLO5:'Omaha 5',PLO6:'Omaha 6',PLO7:'Omaha 7',PINE:'Pineapple'};
+const clubCall=(op,extra={})=>window.fb.fx('psClubPlay',{clubId:activeClub||'main',op,requestId:crypto.randomUUID(),...extra});
+const textNode=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+function action(label,work){
+ const b=textNode('button',label);b.type='button';b.className='action';
+ b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await work();}catch(e){el('room-status').textContent=e.message||'Please try again.';}finally{b.disabled=false;}};return b;
+}
+function openPanel(panel){
+ const u=new URL(location.href);u.searchParams.set('panel',panel);
+ history.pushState({clubPanel:true},'',u);applyPanel();scrollTo(0,0);
+}
+function closePanel(){
+ const u=new URL(location.href);u.searchParams.delete('panel');history.replaceState(null,'',u);applyPanel();el('room-status').textContent='';scrollTo(0,0);
+}
+function applyPanel(){
+ const panel=new URL(location.href).searchParams.get('panel');
+ roomForm.hidden=!(canCreate&&panel==='cash');
+ eventForm.hidden=!(canCreate&&panel==='tournament');
+ el('admin-view').hidden=!(owner&&panel==='manage');
+ el('game-catalog').hidden=!(roomForm.hidden&&eventForm.hidden&&el('admin-view').hidden);
+}
+el('cash-back').onclick=el('event-back').onclick=el('event-cancel').onclick=el('admin-back').onclick=closePanel;
+window.addEventListener('popstate',applyPanel);
+const eventDate=value=>{const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+let eventRequest='';
+el('new-event').onclick=()=>{eventForm.reset();eventForm.elements.startAt.value=eventDate(Date.now()+3600000);eventRequest=crypto.randomUUID();openPanel('tournament');eventForm.elements.name.focus();};
+function capGame(form,game,field){
+ const cap={PLO5:8,PLO6:7,PLO7:5,DC:7}[game]||9;
+ for(const option of form.elements[field].options)option.disabled=Number(option.value)>cap;
+ if(Number(form.elements[field].value)>cap)form.elements[field].value=cap;
+ if(form===roomForm){
+  const n=Number(form.elements.maxPlayers.value);
+  for(const o of form.elements.botCount.options)o.disabled=Number(o.value)>=n;
+  form.elements.botCount.value=Math.min(+form.elements.botCount.value,n-1);
+  form.elements.autoStart.value=Math.min(+form.elements.autoStart.value,n);
+  form.elements.maxRuns.disabled=game==='PLO7';if(game==='PLO7')form.elements.maxRuns.value=1;
+  form.elements.omahaPotLimit.disabled=game==='PLO7';if(game==='PLO7')form.elements.omahaPotLimit.value='yes';
+ }
+}
+roomForm.onchange=()=>capGame(roomForm,roomForm.elements.game.value,'maxPlayers');
+eventForm.elements.game.onchange=()=>capGame(eventForm,eventForm.elements.game.value,'tableSize');
+const templateKey=()=>JSON.stringify(['pocketseven.tables',viewerUid,activeClub]);
+function templates(){try{return JSON.parse(localStorage.getItem(templateKey())||'{}');}catch{return {};}}
+function loadTemplates(){el('templates').replaceChildren(new Option('Choose template',''),...Object.keys(templates()).map(n=>new Option(n,n)));}
+el('save-template').onclick=()=>{const n=roomForm.elements.templateName.value.trim();if(!n){roomForm.elements.templateName.focus();return;}const saved=templates();Object.defineProperty(saved,n,{value:Object.fromEntries(new FormData(roomForm)),enumerable:true,configurable:true});localStorage.setItem(templateKey(),JSON.stringify(saved));loadTemplates();el('templates').value=n;el('room-status').textContent='Template saved on this device.';};
+el('templates').onchange=e=>{const data=templates()[e.target.value];if(!data)return;for(const [key,val] of Object.entries(data))if(roomForm.elements.namedItem(key))roomForm.elements.namedItem(key).value=val;capGame(roomForm,roomForm.elements.game.value,'maxPlayers');};
+eventForm.onsubmit=async e=>{
+ e.preventDefault();const button=eventForm.querySelector('.primary');if(button.disabled)return;
+ const f=eventForm.elements,settings={},cid=activeClub;button.disabled=true;
+ try{
+  for(const item of new FormData(eventForm)){
+   const [k,v]=item;if(v==='')continue;
+   if(f[k].type==='checkbox')settings[k]=true;
+   else if(f[k].type==='number')settings[k]=Number(v);
+   else if(f[k].type==='datetime-local')settings[k]=new Date(v).getTime();
+   else settings[k]=v;
+  }
+  settings.pokerType=gameTypes[settings.game];settings.reentryToPrizePool=settings.reentryToPrizePool==='yes';
+  settings.payouts=settings.payouts.split(',').map(x=>Number(x.trim()));
+  if(settings.levels){
+   settings.structure=settings.levels.trim().split(/\n/).map(line=>{const n=line.split(',').map(x=>Number(x.trim()));if(n.length!==4||!n.every(Number.isFinite))throw Error('Enter SB, BB, ante and minutes on each level row.');return {sb:n[0],bb:n[1],ante:n[2],mins:n[3]};});
+  }else settings.structure=Array.from({length:25},(_,i)=>{const sb=Math.round(settings.firstBlind*1.5**i);return {sb,bb:sb*2,ante:i+1<settings.anteFromLevel||settings.anteType==='none'?0:settings.anteType==='bb'?sb*2:sb,mins:settings.levelMins};});
+  delete settings.game;delete settings.levels;delete settings.firstBlind;
+  eventRequest ||= crypto.randomUUID();await clubCall('event',{action:'create',requestId:eventRequest,settings});
+  if(activeClub===cid){eventRequest='';closePanel();await loadRooms(cid);}
+ }catch(err){el('room-status').textContent=err.message;el('room-status').scrollIntoView({block:'nearest'});}finally{button.disabled=false;}
+};
+function paintEvents(){
+ const target=el('events');target.replaceChildren();
+ for(const ev of eventRows.filter(v=>gameFilter==='All'||v.game===gameFilter)){
+  const box=document.createElement('article');box.className='event-card';box.dataset.game=ev.game;
+  const label=textNode('span',ev.game+' · '+({reg:'Registration open',running:'Live',done:'Ended'}[ev.status]||ev.status));label.className='variant';
+  box.append(label,textNode('h3',ev.name),textNode('p',ev.registered+'/'+ev.max+' entries · '+amount.format(ev.stack)+' starting chips'),textNode('p','Prize pool '+amount.format(ev.pool)+' · '+ev.payouts.join('/')+'%'));
+  if(ev.status==='reg')box.append(textNode('time',new Date(ev.start).toLocaleString()));
+  for(const r of ev.results)box.append(textNode('p',r.rank+'. '+r.name+' · '+amount.format(r.prize)));
+  const controls=document.createElement('footer'),club=memberships.find(m=>m.clubId===activeClub);
+  const run=async op=>{await clubCall('event',{action:op,tournamentId:ev.id});await loadRooms(activeClub);};
+  if(ev.table&&ev.status==='running')controls.append(action('Return to table',()=>enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game:ev.game,table:ev.table}))));
+  if(!ev.mine&&(ev.status==='reg'||ev.status==='running'&&ev.canRegister)){
+   controls.append(action('Register ('+amount.format(ev.entry)+')',async()=>{
+    if(club.clubRulesVersion===clubRulesVersion||acknowledgedClubs.has(activeClub))return run('register');
+    showClubRules(club.clubName,'Register',async()=>{await clubCall('acceptClubRules',{rulesVersion:clubRulesVersion,readClubRules:true});acknowledgedClubs.add(activeClub);await run('register');});
+   }));
+  }
+  if(ev.mine&&ev.status==='reg')controls.append(action('Unregister',()=>run('unregister')));
+  if(ev.mine&&ev.status==='running'&&ev.addon)controls.append(action('Add-on',()=>run('addon')));
+  if(canCreate&&ev.status==='reg')controls.append(action('Start',()=>run('start')),action('Cancel tournament',()=>{if(confirm('Cancel '+ev.name+' and refund entries?'))return run('cancel');}));
+  box.append(controls);target.append(box);
+ }
+ if(!target.childElementCount)target.append(textNode('p','No tournaments for this game.'));
+}
+let modalWork=null;
+function nameDialog(title,label,work){
+ el('club-action-title').textContent=title;el('club-action-label').textContent=label;el('club-action-name').setAttribute('aria-label',label);el('club-action-name').value='';el('club-action-error').textContent='';modalWork=work;el('club-action').showModal();
+}
+el('club-action-back').onclick=()=>el('club-action').close();
+el('club-action').querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!b||b.disabled)return;b.disabled=true;try{await modalWork(el('club-action-name').value.trim());el('club-action').close();}catch(ex){el('club-action-error').textContent=ex.message;}finally{b.disabled=false;}};
+el('create-club').onclick=()=>nameDialog('Create club','Club name',async name=>{const r=await clubCall('createClub',{name});openClub(r.id);});
+function paintArchived(rows){
+ const box=el('archived-clubs');box.replaceChildren();if(!rows.length)return;
+ const section=document.createElement('details');section.append(textNode('summary','Archived clubs'));
+ for(const m of rows)section.append(action('Restore '+m.clubName,async()=>{await clubCall('restoreClub',{clubId:m.clubId});location.reload();}));box.append(section);
+}
+el('archive-club').onclick=()=>{
+ const c=memberships.find(m=>m.clubId===activeClub);
+ nameDialog('Remove club','Type “'+c.clubName+'” to archive this club. Balances and reports are kept.',async name=>{await clubCall('archiveClub',{name});location.assign('./');});
+};
+async function paintManagement(){
+ clubStaff().catch(e=>el('room-status').textContent=e.message);
+ const cid=activeClub;el('archive-club').hidden=cid==='main';
+ const box=el('club-requests'),rooms=el('manage-tables');box.replaceChildren(textNode('h3','Join requests'));rooms.replaceChildren(textNode('h3','Open cash tables'));
+ for(const t of roomRows){const row=textNode('article',t.name+' ');row.append(action('Close table',async()=>{if(!confirm('Close '+t.name+'?'))return;await clubCall('closeRoom',{tableId:t.id});await loadRooms(cid);await paintManagement();}));if(t.editable)row.append(editTableButton(t));rooms.append(row);}
+ try{
+ const res=await clubCall('requests');if(cid!==activeClub)return;
+ if(!res.requests.length)box.append(textNode('p','No pending requests.'));
+ for(const p of res.requests){
+  const row=textNode('article',p.name+' · '+p.playerId+' '),n=document.createElement('input');n.type='number';n.min=0;n.step=1;n.value=0;n.setAttribute('aria-label','Starting chips');
+  row.append(n,action('Approve',async()=>{await clubCall('admit',{target:p.uid,amount:Number(n.value)});await paintManagement();}),action('Decline',async()=>{await clubCall('decline',{target:p.uid});await paintManagement();}));box.append(row);
+ }
+ }catch(e){el('room-status').textContent=e.message;}
+}
+el('club-admin').onclick=()=>{openPanel('manage');paintManagement();};
+
 if (window.fb) start(); else window.addEventListener('firebase-ready', start, { once:true });
+function labelled(title,type='text',value=''){
+ const label=textNode('label',title),input=document.createElement('input');input.type=type;input.value=value;label.append(input);return [label,input];
+}
+async function clubStaff(){
+ const cid=activeClub,box=el('staff-tools');box.replaceChildren();
+ const v=await clubCall('members');if(cid!==activeClub)return;
+ const settings=document.createElement('details');settings.append(textNode('summary','Club settings'));
+ const [nameLabel,name]=labelled('Club name','text',v.name),[rakeLabel,rake]=labelled('Default rake (%)','number',v.rake),[noticeLabel,notice]=labelled('Club announcement');
+ settings.append(nameLabel,rakeLabel,action('Save settings',async()=>{await clubCall('clubSettings',{name:name.value,rake:+rake.value});location.reload();}),noticeLabel,action('Publish announcement',async()=>{await clubCall('broadcast',{text:notice.value});await loadRooms(cid);el('room-status').textContent='Announcement saved.';}));
+ box.append(settings,textNode('h3','Players · chips · roles'));
+ const [searchLabel,search]=labelled('Search by player name or ID','search');box.append(searchLabel);
+ const list=document.createElement('div');box.append(list);
+ function draw(){
+  list.replaceChildren();const term=search.value.toLowerCase().trim();
+  for(const p of v.members.filter(x=>(x.name+' '+x.playerId).toLowerCase().includes(term))){
+   const row=document.createElement('details');row.append(textNode('summary',p.name+' · '+amount.format(p.balance)+' · '+p.role));
+   let built=false;
+   row.ontoggle=async()=>{
+    if(built||!row.open)return;built=true;
+    try{
+     const d=await clubCall('playerDetail',{target:p.uid});row.append(textNode('p','Player ID · '+(p.playerId||'—')));
+     const [pl,phone]=labelled('Phone','tel',d.phone),[nl,notes]=labelled('Notes','text',d.notes);
+     row.append(pl,nl,action('Save player details',async()=>{await clubCall('playerInfo',{target:p.uid,phone:phone.value,notes:notes.value});el('room-status').textContent='Player details saved.';}));
+     if(p.uid!==viewerUid){
+      const [chipsLabel,chips]=labelled('Chip amount','number',100);chips.min='.01';chips.step='.01';row.append(chipsLabel);
+      for(const dir of ['add','remove'])row.append(action(dir==='add'?'Add chips':'Remove chips',async()=>{
+       if(!confirm((dir==='add'?'Add ':'Remove ')+chips.value+' chips · '+p.name+'?'))return;
+       await clubCall('wallet',{target:p.uid,direction:dir,amount:+chips.value});await clubStaff();
+      }));
+      const role=document.createElement('select');role.setAttribute('aria-label','Club role');role.append(...['player','agent','manager'].map(x=>new Option(x,x)));role.value=p.role;
+      const agent=document.createElement('select');agent.setAttribute('aria-label','Assigned agent');agent.append(new Option('No assigned agent',''),...v.members.filter(x=>x.uid!==p.uid&&['agent','manager'].includes(x.role)).map(x=>new Option(x.name,x.uid)));agent.value=p.agentUid;
+      const [pctLabel,pct]=labelled('Agent share (%)','number',p.agentPct);
+      row.append(role,agent,pctLabel,action('Save role and assignment',async()=>{await clubCall('role',{target:p.uid,role:role.value,agentUid:agent.value,agentPct:+pct.value});await clubStaff();}));
+     }
+     const [msgLabel,msg]=labelled('Message to player');row.append(msgLabel,action('Send club message',async()=>{await clubCall('messagePlayer',{target:p.uid,text:msg.value});el('room-status').textContent='Message saved in the player’s club lobby.';}));
+     row.append(textNode('h4','Game log'));if(!d.rows.length)row.append(textNode('p','No games recorded.'));
+     for(const log of d.rows)row.append(textNode('p',new Date(log.at).toLocaleDateString()+' · '+log.game+' · '+amount.format(log.result)+' · rake '+amount.format(log.rake)));
+    }catch(e){built=false;el('room-status').textContent=e.message;}
+   };list.append(row);
+  }
+ }
+ search.oninput=draw;draw();
+}
+function editTableButton(t){
+ return action('Edit settings',()=>{
+  const box=el('room-editor');box.replaceChildren(textNode('h3',t.name));const inputs={};
+  for(const [key,label] of [['blinds','Small blind'],['rakePercent','Rake (%)'],['minBuyIn','Minimum buy-in'],['maxBuyIn','Maximum buy-in']]){
+   const [l,n]=labelled(label,'number',t[key]);n.step='.01';inputs[key]=n;box.append(l);
+  }
+  box.append(action('Save table settings',async()=>{await clubCall('editRoom',{tableId:t.id,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,+v.value]))});box.replaceChildren();el('room-status').textContent='Saved. Blinds and rake apply from the next hand.';}),action('Cancel',()=>box.replaceChildren()));box.scrollIntoView({block:'nearest'});
+ });
+}

@@ -10,14 +10,14 @@ window.PocketSevenClubs = {
     return Promise.all(rows.map(async (member, index) => {
       let club;
       try {
-        if (member.clubName?.trim() && member.clubName !== member.clubId) return member;
+        
         const snapshot = await f.getDoc(f.doc(f.db, 'clubs', member.clubId));
         club = snapshot.data();
       } catch { /* Memberships can outlast directory access. */ }
       const name = [club?.name, member.clubName].find(value =>
         typeof value === 'string' && value.trim() && value.trim() !== member.clubId);
       const fallback = member.clubId === 'main' ? 'Main club' : rows.length === 1 ? 'My club' : 'Club ' + (index + 1);
-      return {...member, clubName: name?.trim() || fallback};
+      return {...member, archived:club?.archived===true,ownerUid:club?.ownerUid||null,clubName: name?.trim() || fallback};
     }));
   }
 };
