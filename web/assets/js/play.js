@@ -204,7 +204,7 @@ function paintWagers(s){
  });
 }
 function paint(s){
- state=s;$('final-badge').hidden=!s.finalTable;
+ window.tableFeedback.update(state,s);state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
  document.querySelectorAll('#tools-panel nav a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
  $('leave').textContent=s.eventId?'Return to club lobby':'Leave table & collect chips';
@@ -326,7 +326,8 @@ async function requests(){
  if(!requests.length)$('requests').textContent='No pending requests.';}catch(e){$('error').textContent=e.message}
 }
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
-function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
+function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);window.tableFeedback.reset();state=null;++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});
 
 new ResizeObserver(()=>{if(state)paintWagers(state);}).observe($('felt-wagers').parentElement);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!busy)send();});

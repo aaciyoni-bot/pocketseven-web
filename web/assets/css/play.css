@@ -91,3 +91,5 @@ dialog::backdrop{background:#03080bb3}.tools-heading{display:flex;align-items:ce
 .felt-wager b{font:700 clamp(10px,2.5cqw,14px)/1.15 system-ui;color:#fff8df;background:#081716d9;border-radius:6px;padding:1px 4px;text-shadow:0 1px #000}
 .live-seat small.seat-bank{display:flex;gap:3px;width:max-content;align-items:center;justify-content:center}.seat-bank .chip-pile{--disc:clamp(8px,1.9cqw,12px);--lift:1px}
 @media(max-height:480px){.chip-pile{--disc:12px;--lift:1px}.felt-wager b{font-size:9px}}
+
+#table-feedback{border:1px solid #405763;border-radius:9px;margin:9px 0;padding:7px 10px}#table-feedback label{display:flex;align-items:center;gap:8px}#table-feedback label[hidden]{display:none}#table-feedback input{width:auto;accent-color:#80e5df}
