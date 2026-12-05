@@ -962,7 +962,7 @@ global.PokerSettlementExcel={createFile,download};
       "aria-label": "Start a new cycle"
     }, React.createElement("h2", null, "Start a new cycle"), job?.status === 'closing' ? React.createElement(React.Fragment, null, React.createElement("p", {
       role: "status"
-    }, "Closing tables · ", job.remaining, " remaining. Waiting for current hands or Spins to finish. The next cycle opens after all results are saved."), React.createElement("p", null, "Closing continues if you leave this screen."), job.error && React.createElement("p", {
+    }, "Closing tables · ", job.remaining, " remaining. Waiting for current hands to finish. The next cycle opens after all results are saved."), React.createElement("p", null, "Closing continues if you leave this screen."), job.error && React.createElement("p", {
       role: "alert",
       className: "st-error"
     }, job.error), React.createElement("button", {
@@ -979,7 +979,7 @@ global.PokerSettlementExcel={createFile,download};
       className: "st-primary",
       disabled: busy || data.needsPeriodStart,
       onClick: () => {
-        if (global.confirm('Close all tables and start a new cycle? Current hands and Spins will finish first. Table chips return to wallets and final results are saved. ' + (legacy ? 'Previous debts and credits stay in the saved report and do not carry forward.' : 'Unpaid settlement balances carry forward.'))) act('beginCloseAll', {
+        if (global.confirm('Close all tables and start a new cycle? Current hands will finish first. Table chips return to wallets and final results are saved. ' + (legacy ? 'Previous debts and credits stay in the saved report and do not carry forward.' : 'Unpaid settlement balances carry forward.'))) act('beginCloseAll', {
           expectedCycleId: data.currentCycleId
         });
       }
