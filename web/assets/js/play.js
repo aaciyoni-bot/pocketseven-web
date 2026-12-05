@@ -4,7 +4,6 @@ const clubId=params.get('club')||'main', game=params.get('game')||'NLH';
 const labels={NLH:'No-Limit Hold’em',PLO:'4-card Omaha',PLO5:'5-card Omaha',PLO6:'6-card Omaha',PINE:'Pineapple'};
 const tableId=params.get('table')||undefined;
 $('back-club').href='../?'+new URLSearchParams({club:clubId});
-if(/^he(?:-|$)/i.test(navigator.language))$('table-info').textContent='משחק בצ׳יפים וירטואליים. שחקני מחשב יכולים להשתמש בקלפי היריבים ובקלפים הבאים בחפיסה בבחירת מהלך.';
 const points=[[50,86],[16,67],[18,30],[50,13],[82,30],[84,67]];
 let state=null,busy=false,user=null,timer;
 function card(c){
@@ -87,7 +86,7 @@ async function send(op='view',extra={}){
  }
  finally{busy=false;clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }
-$('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value),tableInfoVersion:'computer-play-v1'})};
+$('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value)})};
 $('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>{if(state?.eventId){location.assign($('back-club').href);return;}if(confirm('Leave the table after this hand and return your stack to the club wallet?'))send('leave');};
 $('call').onclick=()=>send('act',{action:'call',stamp:state.stamp});$('fold').onclick=()=>send('act',{action:'fold',stamp:state.stamp});
 $('raise-form').onsubmit=e=>{e.preventDefault();send('act',{action:'raise',amount:Number($('raise').value),stamp:state.stamp})};
