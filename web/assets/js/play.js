@@ -24,9 +24,15 @@ document.querySelectorAll('[data-size]').forEach(b=>{b.onclick=()=>{
 };});
 $('open-chat').onclick=()=>{$('chat-panel').showModal();$('chat-log').scrollTop=$('chat-log').scrollHeight;};
 $('close-chat').onclick=()=>$('chat-panel').close();
+$('private-link').href='../?'+new URLSearchParams({club:clubId,panel:'private'});
 $('manage-link').href='../?'+new URLSearchParams({club:clubId,panel:'manage'});
 $('open-tools').onclick=async()=>{
  $('tools-panel').showModal();
+ const current=user;
+ $('private-link').hidden=true;
+ if(current)window.fb.fx('psClubPlay',{op:'accessView'}).then(v=>{
+  if(user===current)$('private-link').hidden=v.available!==true;
+ }).catch(()=>{});
  if(state?.isOwner||state?.membership!=='approved')return;
  const viewer=user;
  try{
@@ -118,7 +124,7 @@ function paint(s){
   const pos=count===6?points[index]:[50-37*Math.sin(theta+.48),50+35*Math.cos(theta+.48)],el=document.createElement('div');
   el.className='live-seat'+(p.seat===s.turn?' turn':'')+(p.seat===s.own?' me':'')+(p.status==='folded'?' folded':'');el.style.left=pos[0]+'%';el.style.top=pos[1]+'%';
   const img=document.createElement('img');img.alt='';img.src=p.portrait||'../assets/avatars/portraits/portrait-'+String(p.seat+1).padStart(2,'0')+'.webp';
-  const name=document.createElement('strong');name.textContent=p.name;
+  const name=document.createElement('strong');name.textContent=p.name+(p.sittingOut?' · Sit out':'');
   const chips=document.createElement('small');chips.textContent=p.stack.toLocaleString('en-US')+(p.bet?' · Bet '+p.bet:'');
   const hand=document.createElement('div');hand.className='live-hand';hand.append(...p.cards.map((value,i)=>{
    const face=card(value);
@@ -140,12 +146,14 @@ function paint(s){
  function choice(label,op,extra,parent=opts){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>send(op,{stamp:s.stamp,...extra});parent.append(b);}
  if(s.runOffer){choice('Run '+s.runOffer+' boards','vote',{agree:true});choice('One board','vote',{agree:false});}
  if(s.canChoose){for(const variant of ['NLH','Pineapple','Omaha 4','Omaha 5','Omaha 6','Omaha 7'])if((s.room.maxPlayers||6)<=({ 'Omaha 5':8,'Omaha 6':7,'Omaha 7':5}[variant]||9))choice(variant,'choose',{variant});}
+ if(me?.sittingOut&&!me.leaving&&me.stack>0)choice('I’m back','resume',{});
  if(s.straddle&&me)choice(s.straddleNext?'Cancel straddle':'Straddle next UTG','straddle',{enabled:!s.straddleNext},settings);
  if(s.eventId)$('leave').hidden=!me;
  if(s.leaveAfter>Date.now())$('notice').textContent='Leave notice until '+new Date(s.leaveAfter).toLocaleTimeString();
  if(s.actionDeal&&s.actionDeal!=='off')$('details').textContent+=' · Action deal: '+s.actionDeal;
  if(s.aof&&turn)$('notice').textContent='Your turn · all-in or fold';
- $('actions').hidden=!turn||me?.leaving;$('call').textContent=me&&s.high>me.bet?'Call '+Math.min(me.stack,s.high-me.bet):'Check';
+ if(me?.sittingOut)$('notice').textContent='Sitting out';
+ $('actions').hidden=!turn||me?.leaving||me?.sittingOut;$('call').textContent=me&&s.high>me.bet?'Call '+Math.min(me.stack,s.high-me.bet):'Check';
  const maxStack=me?Math.round((me.stack+me.bet)*100)/100:0;
  const minRaise=Math.min(maxStack,Math.round((s.high+s.minRaise)*100)/100);
  const callCost=me?Math.max(0,s.high-me.bet):0;
@@ -209,5 +217,5 @@ async function requests(){
  if(!requests.length)$('requests').textContent='No pending requests.';}catch(e){$('error').textContent=e.message}
 }
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
-function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
+function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);$('private-link').hidden=true;user=u;$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});

@@ -2,6 +2,7 @@ const el = id => document.getElementById(id);
 const status = text => { el('status').textContent = text; };
 const buttons = ['google', 'guest'];
 let playerId = '';
+let extraFields=[],hasPrivateAccess=false,canDelegate=false;
 let endSubscriptions = () => {};
 let busy = false;
 
@@ -103,7 +104,7 @@ el('copy-picker-id').onclick=async()=>{try{await navigator.clipboard.writeText(p
 el('picker-logout').onclick=()=>window.fb.signOut(window.fb.auth);
 el('picker-update').onclick=async()=>{try{
  const r=await fetch('./release.json',{cache:'no-store'});if(!r.ok)throw Error();const {version}=await r.json();
- if(version!=='picker16'){location.reload();return;}el('picker-feedback').textContent='You are up to date.';
+ if(version!=='idle17'){location.reload();return;}el('picker-feedback').textContent='You are up to date.';
  }catch{el('picker-feedback').textContent='Could not check for an update.';}};
 function tone(hz,duration,volume){
  const osc=audioSystem.createOscillator(),gain=audioSystem.createGain(),now=audioSystem.currentTime;
@@ -245,10 +246,14 @@ el('room-cancel').onclick=()=>{roomForm.reset();closePanel();loadRooms(activeClu
 roomForm.onsubmit=async e=>{
   e.preventDefault();if(opening)return;
   const cid=activeClub,context=roomContext,fields=Object.fromEntries(new FormData(roomForm));
-  for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime','autoStart','anteSize','straddleMax','maxRuns','bombEvery','bombAnte','aofEvery','leaveNoticeMins','leaveNoticeBB','botCount','botStack','rakePercent']){
+  for(const k of ['blinds','maxPlayers','minBuyIn','maxBuyIn','actionTime','autoStart','anteSize','straddleMax','maxRuns','bombEvery','bombAnte','aofEvery','leaveNoticeMins','leaveNoticeBB','rakePercent']){
    if(fields[k]==='')delete fields[k];else if(fields[k]!=='orbit')fields[k]=Number(fields[k]);
   }
-  fields.showcase=fields.showcase==='on';fields.omahaPotLimit=fields.omahaPotLimit!=='no';delete fields.templateName;
+  for(const item of extraFields.filter(x=>x.form==='cash')){
+   if(item.type==='number'){if(fields[item.key]==='')delete fields[item.key];else fields[item.key]=Number(fields[item.key]);}
+   if(item.type==='checkbox')fields[item.key]=fields[item.key]==='on';
+  }
+  fields.omahaPotLimit=fields.omahaPotLimit!=='no';delete fields.templateName;
   opening=true;roomForm.querySelector('.primary').disabled=true;el('room-cancel').disabled=true;
   try{
     await window.fb.fx('psClubPlay',{op:'open',clubId:cid,requestId,...fields});
@@ -315,7 +320,25 @@ function showPlayer(user) {
   el('identity').hidden = !user;
   el('player-id').hidden = true;
   playerId = '';
+  if(el('info-panel').open)el('info-panel').close();
+  el('info-body').replaceChildren();
+  hasPrivateAccess=false;canDelegate=false;extraFields=[];
+  document.querySelectorAll('.private-settings').forEach(b=>b.hidden=true);
+  el('extra-cash').replaceChildren();el('extra-event').replaceChildren();
   if (!user) return;
+  window.fb.fx('psClubPlay',{op:'accessView'}).then(v=>{
+   if(session!==current||v.available!==true)return;
+   hasPrivateAccess=true;canDelegate=v.owner===true;extraFields=v.fields||[];
+   document.querySelectorAll('.private-settings').forEach(b=>b.hidden=false);
+   const settingsUrl=new URL(location.href);
+   if(settingsUrl.searchParams.get('panel')==='private'){settingsUrl.searchParams.delete('panel');history.replaceState(null,'',settingsUrl);showPrivateSettings();}
+   for(const item of extraFields){
+    const label=textNode('label',item.label),field=document.createElement(item.type==='select'?'select':'input');
+    if(item.options)field.append(...item.options.map(v=>new Option(v,v)));else field.type=item.type;
+    field.name=item.key;if(item.min!=null)field.min=item.min;if(item.max!=null)field.max=item.max;
+    label.append(field);el('extra-'+item.form).append(label);
+   }
+  }).catch(()=>{});
   const f = window.fb;
   el('player-name').textContent = user.displayName || 'Player'; el('picker-name').textContent=el('player-name').textContent;
   el('clubs').replaceChildren();
@@ -424,9 +447,6 @@ function capGame(form,game,field){
  if(Number(form.elements[field].value)>cap)form.elements[field].value=cap;
  if(form===roomForm){
   const n=Number(form.elements.maxPlayers.value);
-  for(const o of form.elements.botCount.options)o.disabled=Number(o.value)>(form.elements.showcase.checked?n:n-1);
-  form.elements.botCount.value=Math.min(+form.elements.botCount.value,form.elements.showcase.checked?n:n-1);
-  if(+form.elements.minBuyIn.value>=300)form.elements.botRotation.value='fixed';form.elements.botRotation.disabled=+form.elements.minBuyIn.value>=300;
   form.elements.autoStart.value=Math.min(+form.elements.autoStart.value,n);
   form.elements.maxRuns.disabled=game==='PLO7';if(game==='PLO7')form.elements.maxRuns.value=1;
   form.elements.omahaPotLimit.disabled=game==='PLO7';if(game==='PLO7')form.elements.omahaPotLimit.value='yes';
@@ -609,6 +629,20 @@ el('club-ranks').onclick=()=>{
  }
  for(const [period,label] of [['wins','All-time wins'],['week','Last 7 days'],['trophies','Tournament wins']]){const b=action(label,()=>render(period));b.dataset.period=period;tabs.append(b);}render('wins');
 };
+async function showPrivateSettings(){
+ if(!hasPrivateAccess)return;
+ const ticket=session,box=boardDialog('Private settings');
+ box.append(textNode('p','Additional lineup settings are available when creating tables and tournaments in clubs you manage.'));
+ if(!canDelegate)return;
+ const mail=document.createElement('input');mail.type='email';mail.required=true;mail.setAttribute('aria-label','Google account email');mail.placeholder='Google account email';
+ const feedback=textNode('p',''),list=document.createElement('div');
+ async function reload(){const v=await clubCall('accessList');if(ticket!==session)return;list.replaceChildren(...v.accounts.map(a=>{
+  const row=textNode('p',a.email+' ');row.append(action('Revoke access',async()=>{if(!confirm('Revoke access for '+a.email+'?'))return;try{await clubCall('accessRevoke',{target:a.uid});await reload();}catch(e){feedback.textContent=e.message;}}));return row;
+ }));}
+ box.append(mail,action('Grant access',async()=>{if(!mail.reportValidity())return;try{await clubCall('accessGrant',{email:mail.value});mail.value='';await reload();}catch(e){feedback.textContent=e.message;}}),list,feedback);
+ try{await reload();}catch(e){feedback.textContent=e.message;}
+}
+document.querySelectorAll('.private-settings').forEach(b=>b.onclick=showPrivateSettings);
 function eventInfo(ev){
  const box=boardDialog(ev.name);box.append(textNode('p',ev.game+' · '+ev.registered+'/'+ev.max+' entries · Prize pool '+amount.format(ev.pool)));
  if(ev.status==='done'){
