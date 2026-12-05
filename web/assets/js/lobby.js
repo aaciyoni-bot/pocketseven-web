@@ -14,6 +14,39 @@ const amount = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
 const pendingRows = new Map();
 let activeClub = new URL(location.href).searchParams.get('club') || '';
 let searchVersion = 0;
+const clubRulesVersion='club-rules-v2';
+const hebrewClubRules=/^he(?:-|$)/i.test(navigator.language);
+if(hebrewClubRules){
+ const dialog=el('club-rules');dialog.lang='he';dialog.dir='rtl';
+ el('rules-heading').textContent='תקנון המועדון';el('rules-cancel').textContent='ביטול';
+ el('club-play-info').textContent='המשחק מתנהל בצ׳יפים וירטואליים. בעת בחירת מהלך, הבוטים יכולים להשתמש בקלפים הפרטיים של היריבים ובקלפים הבאים שייפתחו על השולחן.';
+ el('read-club-label').textContent='קראתי את תקנון המועדון שנשלח אליי';
+}
+const acknowledgedClubs=new Set();
+let deferredRules=null,confirming=false;
+function showClubRules(name,label,action){
+ const box=el('club-rules');if(box.open)return;
+ deferredRules=action;el('read-club-rules').checked=false;el('rules-club').textContent=name;el('rules-error').textContent='';
+ el('rules-continue').textContent=hebrewClubRules?(label==='Enter table'?'כניסה לשולחן':'בקשת הצטרפות'):label;box.showModal();
+}
+el('rules-cancel').onclick=()=>el('club-rules').close();
+el('club-rules').addEventListener('cancel',e=>{if(confirming)e.preventDefault();});
+el('club-rules').querySelector('form').onsubmit=async e=>{
+ e.preventDefault();if(confirming||!deferredRules||!el('read-club-rules').checked)return;
+ const version=session,action=deferredRules;confirming=true;
+ el('rules-cancel').disabled=el('rules-continue').disabled=true;
+ try{await action();if(session===version)el('club-rules').close();}
+ catch(error){if(session===version)el('rules-error').textContent=error.message||'Please try again.';}
+ finally{confirming=false;el('rules-cancel').disabled=el('rules-continue').disabled=false;}
+};
+function enterRoom(club,href){
+ if(club.clubRulesVersion===clubRulesVersion||acknowledgedClubs.has(club.clubId)){location.assign(href);return;}
+ const version=session;
+ showClubRules(club.clubName,'Enter table',async()=>{
+  await window.fb.fx('psClubPlay',{clubId:club.clubId,op:'acceptClubRules',rulesVersion:clubRulesVersion,readClubRules:true});
+  if(version===session&&activeClub===club.clubId){acknowledgedClubs.add(club.clubId);location.assign(href);}
+ });
+}
 function clubCode(id) {
   let hash = 0;
   for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
@@ -47,6 +80,11 @@ function renderClubs() {
   if(!club){resetRooms();return;}
   el('reports-link').href=reports.href;el('active-club-name').textContent=club.clubName;
   el('club-code').textContent='Club '+clubCode(club.clubId);
+  const url=new URL(location.href),room=url.searchParams.get('table'),game=url.searchParams.get('game')||'NLH';
+  if(room&&/^ps_(?:room|live)_[a-f0-9]{24}$/.test(room)){
+   url.searchParams.delete('table');url.searchParams.delete('game');history.replaceState(null,'',url);
+   enterRoom(club,'./play/?'+new URLSearchParams({club:activeClub,game,table:room}));
+  }
   loadRooms(club.clubId);
 }
 const roomForm=el('room-form');
@@ -59,7 +97,10 @@ function paintRooms(){
       a.href='./play/?'+new URLSearchParams({club:activeClub,game:t.game,table:t.id});
       const name=document.createElement('strong'),details=document.createElement('small');name.textContent=t.name;
       details.textContent=t.game+' · '+t.blinds+' / '+(t.blinds*2)+' · '+(t.occupied==null?t.maxPlayers+' seats':t.occupied+'/'+t.maxPlayers+' seated')+'  ›';
-      a.append(name,details);return a;
+      a.append(name,details);
+      const club=memberships.find(c=>c.clubId===activeClub);
+      if(club)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();enterRoom(club,a.href);};
+      return a;
     }));
     if(roomForm.hidden)el('room-status').textContent=filtered.length?'':gameFilter==='All'?'No open tables.':'No open '+gameFilter+' tables.';
 }
@@ -119,24 +160,23 @@ el('search-form').onsubmit=async e=>{
       const approved=memberships.some(m=>m.clubId===c.id),pending=pendingRows.has(c.id)||c.status==='pending';
       const row=clubButton(c.name,approved?'Enter club  ›':pending?'Request pending':c.status==='none'?'Request to join  +':'Membership unavailable',async()=>{
         if(approved){openClub(c.id);return;}
-        row.disabled=true;
-        try{
-          await window.fb.fx('psClubPlay',{clubId:c.id,op:'request'});
-          if(ticket===searchVersion&&version===session)row.lastElementChild.textContent='Request pending';
-        }catch(error){if(ticket===searchVersion&&version===session){target.textContent=error.message||'Request failed.';}}
+        showClubRules(c.name,'Request to join',async()=>{
+          await window.fb.fx('psClubPlay',{clubId:c.id,op:'request',rulesVersion:clubRulesVersion,readClubRules:true});
+          if(ticket===searchVersion&&version===session){row.disabled=true;row.lastElementChild.textContent='Request pending';}
+        });
       });
       row.disabled=!approved&&(pending||c.status!=='none');target.append(row);
     }
   }catch(error){if(ticket===searchVersion&&version===session)target.textContent=error.message||'Search failed. Please try again.';}
 };
 function showPlayer(user) {
-  const current = ++session;
+  const current = ++session;acknowledgedClubs.clear();deferredRules=null;if(el('club-rules').open)el('club-rules').close();
   endSubscriptions();
   memberships = [];
   viewerUid = user?.uid || '';
   pendingRows.clear();
   ++searchVersion;el('search-result').replaceChildren();
-  el('search-form').reset();
+  el('search-form').reset();const findId=new URL(location.href).searchParams.get('find');if(findId)el('search-code').value=clubCode(findId);
   renderClubs();
   status('');
   document.body.classList.toggle('signed-in', Boolean(user));

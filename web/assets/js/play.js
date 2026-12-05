@@ -32,7 +32,10 @@ function paint(s){
   el.append(img,name,chips,hand);return el;
  }));
  const approved=s.membership==='approved',turn=me && s.turn===s.own;
- $('join').hidden=s.membership!=='none';$('buyin').hidden=!approved||!!me;$('leave').hidden=!me;
+ const needsRules=approved&&!me&&!s.rulesAccepted;
+ $('club-entry').href='../?'+new URLSearchParams({club:clubId,game,...(tableId?{table:tableId}:{})});
+ $('club-entry').hidden=!needsRules;
+ $('join').hidden=s.membership!=='none';$('buyin').hidden=!approved||!!me||needsRules;$('leave').hidden=!me;
  $('notice').textContent=!approved?(s.membership==='pending'?'Waiting for club approval.':'Club membership is required to sit.'):s.winners&&s.phase==='showdown'?s.winners+' won '+s.won:turn?'Your turn':s.phase==='discard'?'Discard one card':s.phase==='waiting'?'Waiting for players':s.seats.find(p=>p.seat===s.turn)?.name?('Turn: '+s.seats.find(p=>p.seat===s.turn).name):s.phase;
  if(me?.leaving)$('notice').textContent='Leaving after this hand.';
  $('actions').hidden=!turn||me?.leaving;$('call').textContent=me&&s.high>me.bet?'Call '+Math.min(me.stack,s.high-me.bet):'Check';
@@ -50,8 +53,8 @@ async function send(op='view',extra={}){
  catch(e){$('error').textContent=e.message||'Connection interrupted.';}
  finally{busy=false;clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }
-$('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value),disclosure:$('rules-agreed').checked?'legacy-info-v1':''})};
-$('join').onclick=()=>send('request');$('leave').onclick=()=>send('leave');
+$('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value)})};
+$('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>send('leave');
 $('call').onclick=()=>send('act',{action:'call',stamp:state.stamp});$('fold').onclick=()=>send('act',{action:'fold',stamp:state.stamp});
 $('raise-form').onsubmit=e=>{e.preventDefault();send('act',{action:'raise',amount:Number($('raise').value),stamp:state.stamp})};
 async function requests(){
