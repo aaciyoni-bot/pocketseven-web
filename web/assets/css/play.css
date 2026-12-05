@@ -42,9 +42,33 @@ body{min-height:0;background:#071016}
 .game-screen input:not([type=range]){min-width:0;color:#f2f8f8;background:#0a191f;border:1px solid #425a63;border-radius:8px;padding:7px}
 #table-options,#discard,#queue-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
 .game-screen .action,#tools-panel button:not(#close-tools),#chat-panel form button,.presets button,#discard button{background:#182c34;border:1px solid #4e666f;color:#eaf6f6;min-height:32px;border-radius:9px;padding:5px 10px;font-weight:650}
-#buyin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;align-items:center}#buyin label{grid-column:1/-1;margin:1px 0;font-size:12px}
-#buyin .primary{background:#9edada;color:#0b2126}#tools-panel,#chat-panel{margin:auto;width:min(94vw,440px);max-height:82vh;max-height:82dvh;overflow:auto;color:#edf5f7;background:#10212a;border:1px solid #506771;border-radius:16px;padding:15px}
+#tools-panel,#chat-panel{margin:auto;width:min(94vw,440px);max-height:82vh;max-height:82dvh;overflow:auto;color:#edf5f7;background:#10212a;border:1px solid #506771;border-radius:16px;padding:15px}
 dialog::backdrop{background:#03080bb3}.tools-heading{display:flex;align-items:center;justify-content:space-between}.tools-heading h2{font-size:20px}#wallet-detail{margin:8px 0;color:#b5d6d8}
 #tools-panel details,#tools-panel nav,#tools-panel form,#chat-panel form{margin-top:10px}#tools-panel summary{padding:6px 0;cursor:pointer}#tools-panel label,#chat-panel label{display:grid;gap:3px;margin:5px 0}#tools-panel nav{display:flex;gap:7px}#leave{margin-top:12px}#chat-log,#hand-log{max-height:42dvh;overflow:auto;font-size:.9rem}#chat-log p,#hand-log p{margin:5px 0;overflow-wrap:anywhere}
 @media(min-aspect-ratio: 6/5){.game-screen .table-felt{background-image:url('../game-table-wide.webp')}.game-screen .table-stage{width:min(100%,calc(100dvh * 2.3));justify-self:center}}
 @media(max-height:480px){.game-bar{padding-block:2px}.game-bar>a,.game-bar>button{height:30px;width:34px}.game-heading h1{margin:0;font-size:13px}.main-actions button{height:35px}.live-seat{--avatar:clamp(21px,8cqh,34px)}.live-seat strong{font-size:10px}.live-seat small{font-size:9px}.game-dock{padding-block:2px}.card-back{width:8px}#extra-boards .card-face{width:14px;font-size:9px}}
+
+#entry-panel{width:min(100%,450px);max-width:100vw;max-height:100dvh;margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #48616b;border-radius:18px;background:#071219;color:#f2f7f6;box-shadow:0 18px 70px #0009}
+#entry-panel::backdrop{background:#02090eee}
+.entry-photo{height:clamp(90px,29dvh,270px);background:url('../club-room.webp') center 50% /cover}
+#buyin{position:relative;margin-top:-18px;padding:0 clamp(16px,5vw,27px) max(16px,env(safe-area-inset-bottom));border:1px solid #41535b;border-width:1px 0 0;border-radius:25px 25px 0 0;background:linear-gradient(165deg,#17262c,#081319 36%,#071016);display:grid;gap:clamp(7px,1.5dvh,14px)}
+.entry-handle{width:42px;height:5px;border-radius:5px;background:#81979c;margin:10px auto 0}
+#entry-title{text-align:center;font-size:clamp(20px,3.7dvh,26px);margin:0 0 3px}
+.entry-stats,.entry-amount{display:flex;align-items:center;justify-content:center}
+.entry-stats{padding:10px 0;text-align:center;border:1px solid #425660;background:linear-gradient(#16292f,#0b171c);border-radius:14px;color:#c4d5d7;font-size:14px}
+.entry-stats>div{flex:1;line-height:1.2}.entry-stats>div+div{border-left:1px solid #53666c}.entry-stats strong{display:block;color:#f7faf9;font-size:21px;margin-top:3px}
+.entry-amount{gap:12px;margin-top:4px}#buyin .entry-amount button{width:42px;min-height:42px;padding:0;font-size:25px}#buyin #amount{width:0;flex:1;text-align:center;font-weight:750;font-size:22px;appearance:textfield}#amount::-webkit-inner-spin-button{appearance:none}
+#buy-range{width:100%;accent-color:#84e1ea;margin:7px 0 0}.entry-limits{display:flex;justify-content:space-between;font-size:13px;color:#c1d2d6}.entry-limits span{white-space:nowrap}
+#buyin button,#entry-back,#show-buyin{display:grid;place-items:center;min-height:43px;border:1px solid #4b636b;border-radius:10px;background:linear-gradient(#182d35,#0a161c);color:#f3f9f9;font-size:16px;font-weight:700}
+#buyin .enter-seat,#show-buyin{background:linear-gradient(#acedef,#54c7d9);color:#071b21;border-color:#a5e5e7}
+#show-buyin{width:100%}#seat-message{color:#ffc9bc;text-align:center;font-size:13px;margin:0}#seat-message:empty{display:none}
+@media(max-width:550px) and (orientation:portrait){#entry-panel{margin:auto auto 0;width:100%;max-height:100dvh}.entry-photo{height:clamp(125px,33dvh,350px)}}
+@media(max-height:510px) and (orientation:landscape){#entry-panel{display:grid;grid-template-columns:.85fr 1fr;width:min(760px,97vw)}#entry-panel:not([open]){display:none}.entry-photo{height:100%;min-height:220px}#buyin{border-radius:0;margin:0;gap:4px;padding:5px 14px}.entry-handle{display:none}#buyin button,#entry-back{min-height:30px}.entry-stats{padding:4px}}
+
+#entry-title{justify-self:center}.table-wordmark{font:650 9px/1.1 system-ui;letter-spacing:.22em;border-right:1px solid #42616b;padding-right:7px}.table-wordmark b{color:#78dbd5}
+#appearance fieldset{border:0;padding:2px 0 5px;margin:0}#appearance legend{font-size:12px;color:#bcd9d9}#appearance button{font-size:12px;margin:2px}#appearance button[aria-pressed=true]{outline:1px solid #baf4ee;background:#264b51}
+.card-back{background:repeating-linear-gradient(45deg,#152f39 0 2px,var(--back-color,#35606a) 2px 3px)}
+[data-suits=two] .card-face[data-suit="♦"]{color:#b3203a}[data-suits=two] .card-face[data-suit="♣"]{color:#122029}
+.history-board,#chat-emoji{display:flex;flex-wrap:wrap;gap:3px}#hand-log article{border-bottom:1px solid #40515a;padding:5px}.history-board .card-face{width:24px;font-size:14px;margin:3px 0}
+#chat-panel{margin:auto auto clamp(10px,9dvh,64px);box-shadow:0 10px 40px #0009}#chat-emoji button{background:#192d35;border:1px solid #46616a;border-radius:9px;min-width:36px;min-height:34px}#chat-panel form{display:flex;align-items:end;gap:7px}#chat-panel label{flex:1;min-width:0}.presets button{font-size:12px;padding:4px}
+.game-screen{grid-template-columns:minmax(0,1fr);width:100%;max-width:100vw}#entry-panel:not([open]),#chat-panel:not([open]),#tools-panel:not([open]){display:none}

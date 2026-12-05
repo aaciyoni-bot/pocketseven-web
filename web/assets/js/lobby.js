@@ -50,9 +50,73 @@ function clubButton(title, detail, click) {
   name.textContent=title; description.textContent=detail; button.append(name, description);
   button.onclick=click;return button;
 }
+const cardCache=new Map();
+let selectedWallet='',audioSystem=null,musicTimer=null;
+function pickWallet(club){
+ if(!club)return;
+ selectedWallet=club.clubId;el('picker-wallet').hidden=false;
+ el('picker-balance').textContent=Number.isFinite(club.balance)?Number(club.balance).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+ el('balance-club').textContent=club.clubName;
+}
+function renderPicker(active){
+ document.body.classList.toggle('picking-club',!!viewerUid&&!active);
+ if(active||!viewerUid)return;
+ const holder=el('clubs'),oldScroll=holder.scrollLeft,viewer=viewerUid;
+ const sum=memberships.reduce((v,m)=>v+(Number(m.balance)||0),0);
+ el('picker-chips').textContent=amount.format(sum)+' chips';
+ holder.replaceChildren(...memberships.map(c=>{
+  const btn=clubButton(c.clubName,'ID '+clubCode(c.clubId)+' · Your club',()=>openClub(c.clubId));btn.className='club-ticket';btn.dataset.club=c.clubId;
+  const logo=document.createElement('img');logo.alt='';logo.src='./mark.svg?v=teal7';btn.prepend(logo);
+  const metrics=document.createElement('span');metrics.className='ticket-stats';btn.append(metrics);
+  btn.onfocus=()=>pickWallet(c);
+  const cached=cardCache.get(c.clubId);
+  let task=cached?.expires>Date.now()?cached.task:null;
+  if(!task){task=window.fb.fx('psClubPlay',{op:'clubCard',clubId:c.clubId});cardCache.set(c.clubId,{task,expires:Date.now()+30000});}
+  task.then(info=>{
+   if(viewerUid!==viewer)return;
+   if(info.logo?.startsWith('data:image/jpeg;base64,'))logo.src=info.logo;
+   if(Number.isFinite(info.playing)){
+    metrics.textContent=info.playing+' playing · '+info.tableCount+' open tables';
+    btn.append(textNode('small','Total players '+info.memberCount));
+   }
+   if(info.unionRole){const badge=textNode('b','♛　'+(info.unionRole==='master'?'Union Master':'Union member'));badge.className='union-tag';btn.append(badge);}
+  }).catch(()=>{if(viewerUid===viewer)cardCache.delete(c.clubId);});
+  return btn;
+ }));
+ holder.scrollLeft=oldScroll;
+ el('prev-clubs').parentElement.hidden=memberships.length<2;
+ el('picker-wallet').hidden=!memberships.length;
+ pickWallet(memberships.find(m=>m.clubId===selectedWallet)||memberships[0]);
+}
+function moveClub(dir){const row=el('clubs'),card=row.firstElementChild;if(card)row.scrollBy({left:dir*(card.getBoundingClientRect().width+12),behavior:'smooth'});}
+el('prev-clubs').onclick=()=>moveClub(-1);el('next-clubs').onclick=()=>moveClub(1);
+el('clubs').onscroll=()=>{const row=el('clubs');if(!row.clientWidth)return;const x=row.getBoundingClientRect().left;
+ const nearest=Array.from(row.children).reduce((best,n)=>!best||Math.abs(n.getBoundingClientRect().left-x)<Math.abs(best.getBoundingClientRect().left-x)?n:best,null);
+ pickWallet(memberships.find(c=>c.clubId===nearest?.dataset.club));
+};
+el('search-code').addEventListener('input',()=>{
+ const field=el('search-code');field.value=field.value.replace(/[^0-9]/g,'').slice(0,6);
+ [...document.querySelectorAll('.code-slots i')].forEach((slot,i)=>{slot.textContent=field.value[i]||'';slot.classList.toggle('next',i===field.value.length);});
+ if(field.value.length===6)el('search-form').requestSubmit();
+});
+el('copy-picker-id').onclick=async()=>{try{await navigator.clipboard.writeText(playerId);el('picker-feedback').textContent='Player ID copied.';}catch{el('picker-feedback').textContent=playerId;}};
+el('picker-logout').onclick=()=>window.fb.signOut(window.fb.auth);
+el('picker-update').onclick=async()=>{try{
+ const r=await fetch('./release.json',{cache:'no-store'});if(!r.ok)throw Error();const {version}=await r.json();
+ if(version!=='picker16'){location.reload();return;}el('picker-feedback').textContent='You are up to date.';
+ }catch{el('picker-feedback').textContent='Could not check for an update.';}};
+function tone(hz,duration,volume){
+ const osc=audioSystem.createOscillator(),gain=audioSystem.createGain(),now=audioSystem.currentTime;
+ osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.04);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(gain).connect(audioSystem.destination);osc.start();osc.stop(now+duration);
+}
+async function audioReady(){audioSystem||=new (window.AudioContext||window.webkitAudioContext)();await audioSystem.resume();}
+el('picker-sound').onclick=async()=>{try{await audioReady();tone(523,.36,.12);}catch{el('picker-feedback').textContent='Sound is unavailable.';}};
+function stopMusic(){clearInterval(musicTimer);musicTimer=null;el('picker-music').textContent='♫ Music off';el('picker-music').setAttribute('aria-pressed','false');}
+el('picker-music').onclick=async()=>{if(musicTimer){stopMusic();return;}try{await audioReady();let i=0;const motif=[196,247,294,370,330,247,220,294];const tick=()=>tone(motif[i++%motif.length],.9,.033);tick();musicTimer=setInterval(tick,900);el('picker-music').textContent='♫ Music on';el('picker-music').setAttribute('aria-pressed','true');}catch{el('picker-feedback').textContent='Music is unavailable.';}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&musicTimer)stopMusic();});
 function openClub(id, push=true) {
   if(activeClub!==id){el('member-read').reset();el('member-read').hidden=true;}
-  activeClub=id;
+  activeClub=id;if(musicTimer)stopMusic();
   if(push){const url=new URL(location.href);url.searchParams.delete('panel');if(id)url.searchParams.set('club',id);else url.searchParams.delete('club');history.pushState(null,'',url);}
   renderClubs();
   if(push)window.scrollTo(0,0);
@@ -62,7 +126,7 @@ function renderClubs() {
   document.body.classList.toggle('club-open',!!viewerUid&&!!club);
   el('header-club').textContent=club?.clubName||'';el('header-club').hidden=!club;el('club-wallet').hidden=!club;
   el('lobby').hidden=!viewerUid||!!club;el('live-tables').hidden=!viewerUid||!club;
-  el('clubs').replaceChildren(...memberships.map(c=>clubButton(c.clubName, 'Club '+clubCode(c.clubId)+'  ›',()=>openClub(c.clubId))));
+  renderPicker(club);
   el('club-message').textContent=memberships.length?'':'Find a club below to request membership.';
   el('pending-section').hidden=!pendingRows.size;
   el('pending-clubs').replaceChildren(...Array.from(pendingRows.values(),m=>{const p=document.createElement('p');p.textContent=m.clubName||'Club '+clubCode(m.clubId);return p;}));
@@ -233,7 +297,7 @@ el('search-form').onsubmit=async e=>{
   }catch(error){if(ticket===searchVersion&&version===session)target.textContent=error.message||'Search failed. Please try again.';}
 };
 function showPlayer(user) {
-  const current = ++session;deferredRules=null;if(el('club-rules').open)el('club-rules').close();
+  const current = ++session;cardCache.clear();selectedWallet='';el('picker-chips').textContent='';el('copy-picker-id').textContent='';deferredRules=null;if(el('club-rules').open)el('club-rules').close();
   endSubscriptions();
   el('member-read').reset();
   memberships = [];
@@ -253,14 +317,18 @@ function showPlayer(user) {
   playerId = '';
   if (!user) return;
   const f = window.fb;
-  el('player-name').textContent = user.displayName || 'Player';
+  el('player-name').textContent = user.displayName || 'Player'; el('picker-name').textContent=el('player-name').textContent;
   el('clubs').replaceChildren();
   el('club-message').textContent = 'Loading clubs…';
   const stopProfile = f.onSnapshot(f.doc(f.db,'users',user.uid), snap => {
     if (session !== current) return;
     const profile = snap.data() || {};
     el('player-name').textContent = profile.username || user.displayName || 'Player';
+    el('picker-name').textContent=el('player-name').textContent;
+    const seed=Number(String(profile.avatarSeed||'').split('::')[1]);
+    el('picker-avatar').src=/^\/assets\/avatars\/portraits\/portrait-\d\d\.webp$/.test(profile.photo||'')?profile.photo:'./assets/avatars/portraits/portrait-'+String(seed>=1&&seed<=45?seed:1).padStart(2,'0')+'.webp';
     playerId = String(profile.playerId || '');
+    el('copy-picker-id').textContent=playerId?'Player ID　'+playerId+'　⧉':'';
     el('player-id').textContent = 'ID · ' + playerId;
     el('player-id').hidden = !playerId;
   }, () => { if (session === current) status('Your profile could not be loaded.'); });
@@ -463,6 +531,15 @@ async function clubStaff(){
  const v=await clubCall('members');if(cid!==activeClub)return;
  const settings=document.createElement('details');settings.append(textNode('summary','Club settings'));
  const [nameLabel,name]=labelled('Club name','text',v.name),[rakeLabel,rake]=labelled('Default rake (%)','number',v.rake),[noticeLabel,notice]=labelled('Club announcement');
+ const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';const fileLabel=textNode('label','Club logo');fileLabel.append(file);
+ settings.append(fileLabel,action('Save club logo',async()=>{
+  const item=file.files[0];if(!item||item.size>8000000)throw Error('Choose an image smaller than 8 MB.');
+  const url=URL.createObjectURL(item),img=new Image();
+  try{img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
+   const ctx=canvas.getContext('2d'),scale=Math.min(192/img.width,192/img.height);ctx.fillStyle='#0d1c25';ctx.fillRect(0,0,192,192);ctx.drawImage(img,(192-img.width*scale)/2,(192-img.height*scale)/2,img.width*scale,img.height*scale);
+   await clubCall('clubLogo',{logo:canvas.toDataURL('image/jpeg',.85)});cardCache.delete(cid);file.value='';el('room-status').textContent='Club logo saved.';
+  }finally{URL.revokeObjectURL(url);}
+ }));
  settings.append(nameLabel,rakeLabel,action('Save settings',async()=>{await clubCall('clubSettings',{name:name.value,rake:+rake.value});location.reload();}),noticeLabel,action('Publish announcement',async()=>{await clubCall('broadcast',{text:notice.value});await loadRooms(cid);el('room-status').textContent='Announcement saved.';}));
  box.append(settings,textNode('h3','Players · chips · roles'));
  const [searchLabel,search]=labelled('Search by player name or ID','search');box.append(searchLabel);
@@ -479,11 +556,7 @@ async function clubStaff(){
      const [pl,phone]=labelled('Phone','tel',d.phone),[nl,notes]=labelled('Notes','text',d.notes);
      row.append(pl,nl,action('Save player details',async()=>{await clubCall('playerInfo',{target:p.uid,phone:phone.value,notes:notes.value});el('room-status').textContent='Player details saved.';}));
      if(p.uid!==viewerUid){
-      const [chipsLabel,chips]=labelled('Chip amount','number',100);chips.min='.01';chips.step='.01';row.append(chipsLabel);
-      for(const dir of ['add','remove'])row.append(action(dir==='add'?'Add chips':'Remove chips',async()=>{
-       if(!confirm((dir==='add'?'Add ':'Remove ')+chips.value+' chips · '+p.name+'?'))return;
-       await clubCall('wallet',{target:p.uid,direction:dir,amount:+chips.value});await clubStaff();
-      }));
+      for(const dir of ['add','remove'])row.append(action(dir==='add'?'Add chips':'Remove chips',()=>walletSheet(p,dir)));
       const role=document.createElement('select');role.setAttribute('aria-label','Club role');role.append(...['player','agent','manager'].map(x=>new Option(x,x)));role.value=p.role;
       const agent=document.createElement('select');agent.setAttribute('aria-label','Assigned agent');agent.append(new Option('No assigned agent',''),...v.members.filter(x=>x.uid!==p.uid&&['agent','manager'].includes(x.role)).map(x=>new Option(x.name,x.uid)));agent.value=p.agentUid;
       const [pctLabel,pct]=labelled('Agent share (%)','number',p.agentPct);
@@ -498,6 +571,21 @@ async function clubStaff(){
  }
  search.oninput=draw;draw();
 }
+function walletSheet(person,direction){
+ const adding=direction==='add',label=adding?'Add chips':'Remove chips',box=boardDialog(person.name);
+ const title=textNode('p','Current balance · '+chipPrice.format(person.balance));title.className='balance-now';
+ const [field,input]=labelled('Chip amount','number',100);input.min='.01';input.step='.01';if(!adding)input.max=person.balance;
+ const presets=document.createElement('div');presets.className='chip-presets';
+ for(const n of [100,500,1000,5000,10000])presets.append(action('+'+amount.format(n),()=>{input.value=(+input.value||0)+n;preview();}));
+ if(!adding)presets.append(action('All',()=>{input.value=person.balance;preview();}));
+ const after=textNode('strong',''),error=textNode('p',''),apply=action(label,async()=>{
+  const n=+input.value;if(!input.reportValidity()||!(n>0))return;
+  try{await clubCall('wallet',{target:person.uid,direction,amount:n});el('info-panel').close();await clubStaff();}
+  catch(e){error.textContent=e.message;}
+ });
+ function preview(){const n=+input.value;after.textContent='New balance · '+chipPrice.format(person.balance+(adding?n:-n));apply.disabled=!input.checkValidity()||!(n>0);}
+ after.className='wallet-preview '+direction;apply.classList.add('wallet-apply',direction);box.append(title,field,presets,after,error,apply);input.oninput=preview;preview();
+}
 function editTableButton(t){
  return action('Edit settings',()=>{
   const box=el('room-editor');box.replaceChildren(textNode('h3',t.name));const inputs={};
@@ -509,7 +597,7 @@ function editTableButton(t){
 }
 
 function boardDialog(title){
- const dlg=el('info-panel');el('info-title').textContent=title;const box=el('info-body');box.replaceChildren();if(!dlg.open)dlg.showModal();return box;
+ const dlg=el('info-panel');el('info-title').textContent=title;const box=el('info-body');box.className='';box.replaceChildren();if(!dlg.open)dlg.showModal();return box;
 }
 el('info-back').onclick=()=>el('info-panel').close();
 el('club-ranks').onclick=()=>{
@@ -523,9 +611,20 @@ el('club-ranks').onclick=()=>{
 };
 function eventInfo(ev){
  const box=boardDialog(ev.name);box.append(textNode('p',ev.game+' · '+ev.registered+'/'+ev.max+' entries · Prize pool '+amount.format(ev.pool)));
- if(ev.status==='done'){const podium=document.createElement('ol');podium.className='podium';
- for(const p of ev.results)podium.append(textNode('li',p.rank+'. '+p.name+' · '+amount.format(p.prize)));box.append(podium);
- box.append(action('Share results',async()=>{const text=ev.name+'\n'+ev.results.map(p=>p.rank+'. '+p.name+' · '+amount.format(p.prize)).join('\n');if(navigator.share)await navigator.share({title:ev.name,text});else{await navigator.clipboard.writeText(text);box.append(textNode('p','Results copied.'));}}));
+ if(ev.status==='done'){
+  const top=ev.results.filter(p=>p.rank<=3).sort((a,b)=>a.rank-b.rank);
+  const rankName=p=>['Champion','Runner-up','3rd Place'][p.rank-1]||'Place '+p.rank;
+  const share=(text)=>action('Share results',async()=>{if(navigator.share)await navigator.share({title:ev.name,text});else{await navigator.clipboard.writeText(text);box.append(textNode('p','Results copied.'));}});
+  const medal=p=>{const m=textNode('span',['🥇','🥈','🥉'][p.rank-1]);m.className='prize-medal';return m;};
+  function portrait(p){
+   box.replaceChildren(textNode('small','FINAL TABLE'),medal(p),textNode('h2',rankName(p)),textNode('h3',p.name),textNode('strong','+'+chipPrice.format(p.prize)));
+   box.className='winning-player';box.append(share(ev.name+' · '+rankName(p)+' · '+p.name+' · '+chipPrice.format(p.prize)),action('Back to podium',()=>eventInfo(ev)));
+  }
+  box.append(textNode('h3','Final table'));const podium=document.createElement('div');podium.className='champions-podium';
+  for(const p of [...top].sort((a,b)=>[2,1,3].indexOf(a.rank)-[2,1,3].indexOf(b.rank))){const b=action(p.name,()=>portrait(p));b.className='prize-place rank-'+p.rank;b.replaceChildren(medal(p),textNode('b',p.name),textNode('small',rankName(p)),textNode('strong','+'+chipPrice.format(p.prize)));podium.append(b);}
+  box.append(podium);
+  for(const p of ev.results.filter(p=>p.rank>3))box.append(textNode('p',p.rank+'. '+p.name+' · '+chipPrice.format(p.prize)));
+  box.append(share(ev.name+'\n'+ev.results.map(p=>p.rank+'. '+p.name+' · '+amount.format(p.prize)).join('\n')));
  }else{
  const rows=document.createElement('ol');for(const level of ev.structure||[])rows.append(textNode('li',level.sb+' / '+level.bb+' · ante '+level.ante+' · '+level.mins+' min'));box.append(textNode('h3','Blind structure'),rows);
  const ranks=document.createElement('ol');for(const p of ev.standings||[])ranks.append(textNode('li',p.name+(p.out?' · Eliminated':' · In play')));box.append(textNode('h3','Entrants'),ranks);

@@ -41,10 +41,66 @@ if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
  document.addEventListener('fullscreenchange',()=>{const label=document.fullscreenElement?'Exit full screen':'Full screen';button.title=label;button.setAttribute('aria-label',label);});
 }
 
+const styleSets=[
+ ['felt-options','felt',{Original:'none',Green:'hue-rotate(302deg)',Blue:'hue-rotate(28deg)',Burgundy:'hue-rotate(166deg)',Purple:'hue-rotate(85deg)'}],
+ ['back-options','back',{Teal:'#35606a',Blue:'#355d9a',Red:'#984650',Gold:'#988348'}],
+ ['suit-options','suits',{'4-color':'four','Red / Black':'two'}]
+];
+for(const [container,key,values] of styleSets){
+ const holder=$(container);let selected;
+ try{selected=localStorage.getItem('pocketseven.table.'+key);}catch{}
+ function apply(label){
+  const value=values[label];
+  if(key==='felt')document.querySelector('.table-felt').style.filter=value;
+  if(key==='back')document.body.style.setProperty('--back-color',value);
+  if(key==='suits')document.body.dataset.suits=value;
+  for(const b of holder.children)b.setAttribute('aria-pressed',String(b.textContent===label));
+ }
+ for(const label of Object.keys(values)){const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{apply(label);try{localStorage.setItem('pocketseven.table.'+key,label);}catch{}};holder.append(b);}
+ apply(Object.hasOwn(values,selected)?selected:Object.keys(values)[0]);
+}
+for(const symbol of ['🙂','👏','👍','♥','🏆']){
+ const button=document.createElement('button');button.type='button';button.textContent=symbol;button.onclick=()=>{const input=$('send-chat').elements.text;input.value=(input.value+symbol).slice(0,200);input.focus();};$('chat-emoji').append(button);
+}
 function card(c){
  const el=document.createElement('span');el.className='card-face'+('♥♦'.includes(c.suit)?' red':'');
  const rank=document.createElement('b'),suit=document.createElement('span');rank.textContent=c.val;suit.textContent=c.suit;el.dataset.suit=c.suit;el.append(rank,suit);return el;
 }
+const formatChips=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let watching=false,entryLimits=null,seating=false;
+$('entry-back').href=$('back-club').href;
+function chooseAmount(n){
+ if(!entryLimits)return;
+ const {min,cap}=entryLimits;
+ const value=Math.max(min,Math.min(cap,Math.round(n)));
+ $('amount').value=value.toFixed(2);$('buy-range').value=value;
+}
+function updateEntry(s,approved,me){
+ const eligible=approved&&!me&&!s.eventId;
+ $('show-buyin').hidden=!eligible;
+ if(!eligible){if($('entry-panel').open)$('entry-panel').close();entryLimits=null;return;}
+ const room=s.room||{},min=room.minBuyIn??200,max=room.maxBuyIn??1000,sb=room.blinds??5;
+ const cap=Math.max(min,Math.min(max,Math.floor(s.balance??0))),full=room.maxPlayers!=null&&s.seats.length>=room.maxPlayers;
+ const initial=!entryLimits,changed=initial||entryLimits.min!==min||entryLimits.cap!==cap;
+ entryLimits={min,cap,step:Math.max(1,Math.round(2*sb))};
+ $('entry-blinds').textContent=sb+'/'+(2*sb);$('entry-balance').textContent=formatChips.format(s.balance??0);
+ for(const field of [$('amount'),$('buy-range')]){field.min=min;field.max=cap;}
+ if(initial)chooseAmount(100*sb);else if(changed)chooseAmount(Number($('amount').value)||min);
+ $('buy-min').textContent='Min '+formatChips.format(min);$('buy-max').textContent='Max '+formatChips.format(max);
+ $('sit').disabled=seating||full||s.balance<min;
+ const message=full?'Table full. You can spectate.':s.balance<min?'Your club balance is below the minimum buy-in.':'';
+ if($('seat-message').dataset.reason!==message){$('seat-message').textContent=message;$('seat-message').dataset.reason=message;}
+ if(!watching&&!$('entry-panel').open)$('entry-panel').showModal();
+}
+$('buy-range').oninput=()=>chooseAmount(Number($('buy-range').value));
+$('amount').oninput=()=>{$('buy-range').value=$('amount').value;};
+$('amount').onblur=()=>chooseAmount(Number($('amount').value)||entryLimits?.min||0);
+$('decrease').onclick=()=>chooseAmount(Number($('amount').value)-entryLimits.step);
+$('increase').onclick=()=>chooseAmount(Number($('amount').value)+entryLimits.step);
+$('spectate').onclick=()=>{watching=true;$('entry-panel').close();};
+$('entry-panel').addEventListener('cancel',()=>{watching=true;});
+$('show-buyin').onclick=()=>{watching=false;$('entry-panel').showModal();};
 function paint(s){
  state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
@@ -54,11 +110,6 @@ function paint(s){
  $('details').textContent=s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2);
  $('wallet-detail').textContent=s.balance==null?'':'Club wallet · '+s.balance.toLocaleString('en-US');
  if(s.level)$('details').textContent+=' · Level '+s.level+(s.inBreak?' · Break':'');
- if(s.room){
-  const input=$('amount');input.min=s.room.minBuyIn;input.max=s.room.maxBuyIn;
-  if(!input.value||Number(input.value)<s.room.minBuyIn||Number(input.value)>s.room.maxBuyIn)input.value=s.room.minBuyIn;
-  document.querySelector('label[for=amount]').textContent='Buy-in · '+s.room.minBuyIn.toLocaleString('en-US')+'–'+s.room.maxBuyIn.toLocaleString('en-US')+' chips';
- }
  $('board').replaceChildren(...s.board.map(card));$('pot').textContent=s.pot.toLocaleString('en-US');
  const me=s.seats.find(p=>p.seat===s.own);
  const anchor=s.own??0;
@@ -82,7 +133,7 @@ function paint(s){
   el.append(img,name,chips,hand);return el;
  }));
  const approved=s.membership==='approved',turn=me && s.turn===s.own;
- $('join').hidden=s.membership!=='none';$('buyin').hidden=!approved||!!me;$('leave').hidden=!me;
+ $('join').hidden=s.membership!=='none';updateEntry(s,approved,me);$('leave').hidden=!me;
  $('notice').textContent=!approved?(s.membership==='pending'?'Waiting for club approval.':'Club membership is required to sit.'):s.winners&&s.phase==='showdown'?s.winners+' won '+s.won:turn?'Your turn':s.phase==='discard'?'Discard one card':s.phase==='waiting'?'Waiting for players':s.seats.find(p=>p.seat===s.turn)?.name?('Turn: '+s.seats.find(p=>p.seat===s.turn).name):s.phase;
  if(me?.leaving)$('notice').textContent='Leaving after this hand.';
  const opts=$('table-options'),settings=$('seat-settings');opts.replaceChildren();settings.replaceChildren();
@@ -90,7 +141,7 @@ function paint(s){
  if(s.runOffer){choice('Run '+s.runOffer+' boards','vote',{agree:true});choice('One board','vote',{agree:false});}
  if(s.canChoose){for(const variant of ['NLH','Pineapple','Omaha 4','Omaha 5','Omaha 6','Omaha 7'])if((s.room.maxPlayers||6)<=({ 'Omaha 5':8,'Omaha 6':7,'Omaha 7':5}[variant]||9))choice(variant,'choose',{variant});}
  if(s.straddle&&me)choice(s.straddleNext?'Cancel straddle':'Straddle next UTG','straddle',{enabled:!s.straddleNext},settings);
- if(s.eventId){$('buyin').hidden=true;$('leave').hidden=!me;}
+ if(s.eventId)$('leave').hidden=!me;
  if(s.leaveAfter>Date.now())$('notice').textContent='Leave notice until '+new Date(s.leaveAfter).toLocaleTimeString();
  if(s.actionDeal&&s.actionDeal!=='off')$('details').textContent+=' · Action deal: '+s.actionDeal;
  if(s.aof&&turn)$('notice').textContent='Your turn · all-in or fold';
@@ -108,7 +159,10 @@ function paint(s){
  if(s.phase==='discard'&&me?.cards.length===3)me.cards.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Discard '+c.val+c.suit;b.onclick=()=>send('discard',{index:i,stamp:s.stamp});$('discard').append(b)});
  $('open-chat').hidden=!approved;$('social').hidden=!approved;$('topup').hidden=!s.topup;
  const lines=(node,rows)=>node.replaceChildren(...rows.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
- const chatLog=$('chat-log'),stick=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<12;lines(chatLog,(s.chat||[]).map(x=>x.name+' · '+x.text));if(stick)chatLog.scrollTop=chatLog.scrollHeight;lines($('hand-log'),(s.history||[]).slice().reverse().map(h=>h.game+' · '+h.winners+' · '+h.amount));
+ const chatLog=$('chat-log'),stick=chatLog.scrollHeight-chatLog.scrollTop-chatLog.clientHeight<12;lines(chatLog,(s.chat||[]).map(x=>x.name+' · '+x.text));if(stick)chatLog.scrollTop=chatLog.scrollHeight;$('hand-log').replaceChildren(...(s.history||[]).slice().reverse().map(h=>{
+  const row=document.createElement('article'),title=document.createElement('strong'),cards=document.createElement('div');title.textContent=h.game+' · '+h.winners+' · '+h.amount;
+  cards.className='history-board';cards.append(...(h.board||[]).map(card));row.append(title,cards);return row;
+ }));
  const queue=$('queue-tools');queue.replaceChildren();
  if(approved&&!me&&!s.eventId&&(s.waitCount||s.seats.length>=s.room?.maxPlayers)){
   const b=document.createElement('button');b.textContent=s.waitPosition?'Leave waitlist · #'+s.waitPosition:'Join waitlist';b.onclick=()=>extraAction('waitlist',{join:!s.waitPosition});queue.append(b);
@@ -138,7 +192,11 @@ async function send(op='view',extra={}){
  }
  finally{busy=false;if(release){pendingView=null;release();}clearTimeout(timer);if(user)timer=setTimeout(()=>send(),document.hidden?8000:2400)}
 }
-$('buyin').onsubmit=e=>{e.preventDefault();send('seat',{amount:Number($('amount').value)})};
+$('buyin').onsubmit=async e=>{
+ e.preventDefault();if(seating||$('sit').disabled)return;seating=true;$('sit').disabled=true;
+ try{await send('seat',{amount:Number($('amount').value)});if($('entry-panel').open&&$('error').textContent)$('seat-message').textContent=$('error').textContent;}
+ finally{seating=false;if(state&&$('entry-panel').open)updateEntry(state,state.membership==='approved',state.seats.find(p=>p.seat===state.own));}
+};
 $('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>{if(state?.eventId){location.assign($('back-club').href);return;}if(confirm('Leave the table after this hand and return your stack to the club wallet?'))send('leave');};
 $('call').onclick=()=>send('act',{action:'call',stamp:state.stamp});$('fold').onclick=()=>send('act',{action:'fold',stamp:state.stamp});
 $('raise-form').onsubmit=e=>{e.preventDefault();send('act',{action:'raise',amount:Number($('raise').value),stamp:state.stamp})};
