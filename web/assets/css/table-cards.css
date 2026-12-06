@@ -1,0 +1,61 @@
+/* Keep the community cards in the center lane, reserving vertical room for each runout. */
+.game-screen .middle {--board-card-width:clamp(30px,min(9.4cqw,14cqh),62px)}
+.game-screen .middle:has(#extra-boards:not(:empty)) {--board-card-width:clamp(22px,min(8.6cqw,8.4cqh),48px)}
+.game-screen .middle:has(#extra-boards > :nth-child(2)) {--board-card-width:clamp(17px,min(7.8cqw,6.1cqh),40px)}
+#board .card-face,#extra-boards .card-face {
+ flex:none;
+ box-sizing:border-box;
+ width:var(--board-card-width);
+ font-size:calc(var(--board-card-width) * .56);
+}
+.live-hand {
+ position:relative;
+ left:50%;
+ width:max-content;
+ gap:0;
+ --fan-edge:calc(var(--card-width) * .34 + 3px);
+ transform:translateX(clamp(calc(var(--fan-edge) - var(--seat-x)), -50%, calc(100cqw - var(--seat-x) - 100% - var(--fan-edge))));
+ --card-width:clamp(17px,min(5.7cqw,6.4cqh),34px);
+ --overlap:-.35;
+}
+.live-hand > * {
+ flex:none;
+ box-sizing:border-box;
+ width:var(--card-width);
+ transform:translateY(var(--fan-drop)) rotate(var(--fan-tilt));
+ transform-origin:50% 85%;
+}
+.live-hand > * + * {margin-left:calc(var(--card-width) * var(--overlap))}
+.live-hand .card-face {
+ width:var(--card-width);
+ align-items:flex-start;
+ justify-content:flex-start;
+ padding:2px 0 0 2px;
+ font:800 calc(var(--card-width) * .43)/1 Arial,sans-serif;
+}
+.live-hand .card-face b {letter-spacing:-.06em}
+.live-hand .card-face span {font-size:.85em}
+.live-seat:not(.me) .live-hand:not(:empty) {margin-top:3px}
+.live-hand:has(.card-back) {--overlap:-.59}
+.live-hand .card-back {
+ display:block;
+ aspect-ratio:.72;
+ border:1px solid #a1c4c6;
+ border-radius:3px;
+ box-shadow:0 1px 3px #0009;
+}
+.me .live-hand {
+ position:absolute;
+ bottom:calc(100% + 7px);
+ --card-width:clamp(34px,min(12cqw,12cqh),84px);
+ --overlap:-.28;
+}
+.me .live-hand .card-face {padding:3px 0 0 3px;border-radius:5px;font-size:calc(var(--card-width) * .48)}
+@media(max-height:480px) and (min-aspect-ratio:6/5){.me .live-hand{--card-width:clamp(24px,9.5cqh,42px)}}
+.live-seat.me .seat-bubble{top:calc(100% + 3px);bottom:auto}
+
+@media(min-aspect-ratio:6/5){.game-screen .middle{top:42%}}
+
+.me .live-hand { transform:translateX(clamp(calc(var(--fan-edge) - var(--seat-x)), -50%, calc(100cqw - var(--seat-x) - 100% - var(--fan-edge)))) }
+.live-hand .card-back + .card-back,.live-hand .card-face + .card-face,.me .live-hand .card-face + .card-face {margin-left:calc(var(--card-width) * var(--overlap))}
+.live-hand .card-back {width:var(--card-width);margin-top:0}

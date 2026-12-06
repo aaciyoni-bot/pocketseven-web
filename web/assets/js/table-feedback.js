@@ -1,4 +1,5 @@
 (() => {
+ import('./table-cards.js?v=fan23').catch(() => {});
  const sound=document.getElementById('table-sound');
  const haptics=document.getElementById('turn-haptics');
  const preview=document.getElementById('test-table-sound');
