@@ -1,12 +1,13 @@
 (() => {
- import('./table-cards.js?v=fan23').catch(() => {});
+ import('./table-cards.js?v=deck24').catch(() => {});
  const sound=document.getElementById('table-sound');
  const haptics=document.getElementById('turn-haptics');
  const preview=document.getElementById('test-table-sound');
  const Audio=window.AudioContext||window.webkitAudioContext;
  const audioPath=new URL('../audio/',document.currentScript.src);
- const files={turn:'attention',deal:'card_dealt',fold:'fold',check:'check',bet:'bet',raise:'raise',award:'chips_from_pot'};
+ const files={turn:'attention',deal:'card_dealt',fold:'fold',check:'check',bet:'bet',raise:'raise',allin:'allin_cashout',award:'seat_winner'};
  const buffers=new Map(),pending=new Map();
+ const playing=new Set();
  let ctx,activeTurn='',heardTurn='',feltTurn='',generation=0;
  function read(key){
   try{return localStorage.getItem('ps.table.'+key)!=='off';}catch{return true;}
@@ -39,7 +40,9 @@
    if(!buffer||!sound.checked||document.hidden||version!==generation||ctx.state!=='running')return;
    if(kind==='turn'?turn!==activeTurn:performance.now()-started>600)return;
    const source=ctx.createBufferSource();
-   source.buffer=buffer;source.connect(ctx.destination);source.start();
+   source.buffer=buffer;source.connect(ctx.destination);
+   source.onended=()=>{playing.delete(source);source.disconnect();};
+   playing.add(source);source.start();
   }
   if(buffers.has(kind))start(buffers.get(kind));
   else load(kind).then(buffer=>{
@@ -67,7 +70,8 @@
   }catch{}
  }
  for(const event of ['click','pointerup','keydown'])document.addEventListener(event,unlock,{capture:true,passive:true});
- sound.onchange=()=>{generation++;save('sounds',sound.checked);preview.disabled=!Audio||!sound.checked;if(sound.checked)unlock();};
+ function stopSounds(){generation++;for(const source of playing)source.stop();playing.clear();}
+ sound.onchange=()=>{stopSounds();save('sounds',sound.checked);preview.disabled=!Audio||!sound.checked;if(sound.checked)unlock();};
  haptics.onchange=()=>{save('haptics',haptics.checked);if(!haptics.checked)navigator.vibrate?.(0);};
  preview.onclick=async()=>{unlock();if(ctx){try{await ctx.resume();play('turn');}catch{}}};
  function turnKey(s){
@@ -80,7 +84,24 @@
   return [hand,s.phase,me.seat,s.turnBegan??s.high].join('/');
  }
  function actionSound(prev,s){
-  if(s.phase==='showdown'&&prev.phase!=='showdown'&&s.winners)return 'award';
+  const newHand=s.handNo!=null && s.handNo!==prev.handNo;
+  if(s.phase==='showdown'&&s.winners&&(newHand||prev.phase!=='showdown'||!prev.winners))return 'award';
+  if(!newHand){
+   const mapped={Check:'check',Call:'bet',Bet:'bet',Raise:'raise',Fold:'fold','All-in':'allin'};
+   const fresh=s.seats.filter(p=>{
+    const before=prev.seats.find(q=>q.seat===p.seat);
+    return before && p.lastMove && p.lastMove.at!==before.lastMove?.at && mapped[p.lastMove.label];
+   }).sort((a,b)=>b.lastMove.at-a.lastMove.at);
+   if(fresh.length)return mapped[fresh[0].lastMove.label];
+  }
+  if(!newHand && s.phase!=='waiting' && s.phase!=='showdown'){
+   const committed=s.seats.some(p=>{
+    const old=prev.seats.find(q=>q.seat===p.seat);
+    if(!old||old.stack<=0||p.stack!==0||p.status!=='active')return false;
+    return p.action==='All-in'||p.bet>old.bet||prev.turn===p.seat;
+   });
+   if(committed)return 'allin';
+  }
   if((s.handNo!=null&&s.handNo!==prev.handNo&&s.phase!=='waiting')||s.board.length>prev.board.length||
      (s.phase==='preflop'&&prev.phase!=='preflop'))return 'deal';
   if(s.high>prev.high)return prev.high>0?'raise':'bet';
@@ -98,6 +119,6 @@
   if(!document.hidden&&prev){const effect=actionSound(prev,s);if(effect)play(effect);}
   alertTurn();
  }
- function reset(){generation++;activeTurn='';feltTurn='';heardTurn='';}
+ function reset(){stopSounds();activeTurn='';feltTurn='';heardTurn='';}
  window.tableFeedback={update,reset};
 })();

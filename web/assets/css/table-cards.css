@@ -59,3 +59,35 @@
 .me .live-hand { transform:translateX(clamp(calc(var(--fan-edge) - var(--seat-x)), -50%, calc(100cqw - var(--seat-x) - 100% - var(--fan-edge)))) }
 .live-hand .card-back + .card-back,.live-hand .card-face + .card-face,.me .live-hand .card-face + .card-face {margin-left:calc(var(--card-width) * var(--overlap))}
 .live-hand .card-back {width:var(--card-width);margin-top:0}
+
+.card-face.deck-face {position:relative;overflow:hidden}
+.deck-face::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ background-image:var(--face-sheet);
+ background-size:1300% 100%;
+ background-position:var(--rank-position) center;
+ background-repeat:no-repeat;
+}
+.deck-face[data-suit="♣"] {--face-sheet:url(../cards/faces-g.webp)}
+[data-suits="two"] .deck-face[data-suit="♣"] {--face-sheet:url(../cards/faces-c.webp)}
+.deck-face[data-suit="♦"] {--face-sheet:url(../cards/faces-b.webp)}
+[data-suits="two"] .deck-face[data-suit="♦"] {--face-sheet:url(../cards/faces-d.webp)}
+.deck-face[data-suit="♥"] {--face-sheet:url(../cards/faces-r.webp)}
+[data-suits="two"] .deck-face[data-suit="♥"] {--face-sheet:url(../cards/faces-h.webp)}
+.deck-face[data-suit="♠"] {--face-sheet:url(../cards/faces-x.webp)}
+[data-suits="two"] .deck-face[data-suit="♠"] {--face-sheet:url(../cards/faces-s.webp)}
+
+.seat-portrait {position:relative;width:max-content;margin-inline:auto}
+.live-seat .seat-move {
+ position:absolute;z-index:2;bottom:-1px;left:50%;transform:translateX(-50%);
+ width:max-content;max-width:min(23cqw,112px);overflow:hidden;text-overflow:ellipsis;
+ padding:2px 5px;border-radius:5px;background:#183d43;color:#eaffff;border:1px solid #82c6c7;
+ font:750 clamp(9px,2.55cqw,13px)/1.1 system-ui;text-transform:uppercase;white-space:nowrap;
+ box-shadow:0 1px 4px #0009;pointer-events:none
+}
+.seat-move:is([data-move="Raise"],[data-move="Bet"],[data-move="All-in"]) {background:#674127;border-color:#edbd89}
+.seat-move[data-move="Fold"] {background:#523139;border-color:#dd9da7}
+.seat-move[data-move="Winner"] {background:#635020;border-color:#f3d280}

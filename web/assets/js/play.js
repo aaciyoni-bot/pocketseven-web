@@ -104,8 +104,14 @@ for(const [container,key,values] of styleSets){
 for(const symbol of ['🙂','👏','👍','♥','🏆']){
  const button=document.createElement('button');button.type='button';button.textContent=symbol;button.onclick=()=>{const input=$('send-chat').elements.text;input.value=(input.value+symbol).slice(0,200);input.focus();};$('chat-emoji').append(button);
 }
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 function card(c){
  const el=document.createElement('span');el.className='card-face'+('♥♦'.includes(c.suit)?' red':'');
+ const index=ranks.indexOf(c.val==='T'?'10':String(c.val));
+ if(index>=0 && ['♣','♦','♥','♠'].includes(c.suit)) {
+  el.classList.add('deck-face');
+  el.style.setProperty('--rank-position',(100*index/(ranks.length-1))+'%');
+ }
  const rank=document.createElement('b'),suit=document.createElement('span');rank.textContent=c.val;suit.textContent=c.suit;el.dataset.suit=c.suit;el.append(rank,suit);return el;
 }
 const formatChips=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -204,6 +210,22 @@ function paintWagers(s){
   badge.style.left=best.x+'px';badge.style.top=best.y+'px';obstacles.push(best.box);
  });
 }
+const moveLabels=new Set(['Check','Call','Bet','Raise','Fold','All-in','SB','BB','Ante','Straddle','Discard','Winner']);
+function seatPortrait(img,p,s){
+ const portrait=document.createElement('div');portrait.className='seat-portrait';portrait.append(img);
+ const last=p.lastMove, current=p.action==='WINNER'?'Winner':p.action;
+ const sameStreet=last && last.street===s.phase;
+ const recent=last && (s.chatTime??Date.now())-last.at<3500;
+ const showLast=last && (sameStreet||recent) && (!current||current===last.label||(current==='Raise'&&last.label==='Bet'));
+ const label=showLast?last.label:current;
+ if(!moveLabels.has(label))return portrait;
+ const amount=showLast?last.amount:p.bet;
+ const badge=document.createElement('span');badge.className='seat-move';
+ badge.dataset.move=label;
+ badge.textContent=label+((['Raise','Bet','All-in'].includes(label)||(label==='Call'&&showLast))&&amount>0?' '+formatChips.format(amount).replace(/\.00$/,''):'');
+ badge.setAttribute('aria-label',p.name+' · '+badge.textContent);
+ portrait.append(badge);return portrait;
+}
 function paint(s){
  window.tableFeedback.update(state,s);state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
@@ -236,7 +258,7 @@ function paint(s){
   }));
   if(!p.cards.length && p.cardCount && p.status==='active'){hand.setAttribute('aria-label',p.cardCount+' face-down cards');for(let i=0;i<p.cardCount;i++){const back=document.createElement('i');back.className='card-back';hand.append(back);}}
   el.dataset.seat=p.seat;el.classList.toggle('high-seat',pos[1]<30);el.classList.toggle('near-left',pos[0]<25);el.classList.toggle('near-right',pos[0]>75);
-  el.append(img,name,chips,hand);return el;
+  el.append(seatPortrait(img,p,s),name,chips,hand);return el;
  }));
  const approved=s.membership==='approved',turn=me && s.turn===s.own;
  $('join').hidden=s.membership!=='none';updateEntry(s,approved,me);$('leave').hidden=!me;
@@ -327,7 +349,7 @@ async function requests(){
  if(!requests.length)$('requests').textContent='No pending requests.';}catch(e){$('error').textContent=e.message}
 }
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
-function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);window.tableFeedback.reset();state=null;++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;window.tableDesk.auth(u);$('login').hidden=!!u;if(u)send();else $('notice').textContent='Sign in with your Pocket Seven player ID to take a seat.'})}
+function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);window.tableFeedback.reset();state=null;++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;window.tableDesk.auth(u);$('login').hidden=!!u;if(u)send();else $('notice').textContent='Continue with Google or play as a guest to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});
 
 new ResizeObserver(()=>{if(state)paintWagers(state);}).observe($('felt-wagers').parentElement);

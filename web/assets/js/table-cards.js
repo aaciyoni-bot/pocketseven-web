@@ -1,7 +1,7 @@
 (() => {
  const stylesheet = document.createElement('link');
  stylesheet.rel = 'stylesheet';
- stylesheet.href = new URL('../css/table-cards.css?v=fan23',import.meta.url).href;
+ stylesheet.href = new URL('../css/table-cards.css?v=deck24',import.meta.url).href;
  document.head.append(stylesheet);
  const seats = document.querySelector('#seats');
  const wagers = document.querySelector('#felt-wagers');
