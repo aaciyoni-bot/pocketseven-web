@@ -44,3 +44,21 @@
 #straddle-tile{--x:25%;--y:100%}
 #menu-grid #straddle-tile[aria-pressed=true]{outline:2px solid #68ddd4}
 #table-facts{line-height:1.6;color:#d4f0f2}
+
+#player-note{width:min(360px,92vw);background:#102932;color:#eefafa;border:1px solid #51818b;border-radius:18px}
+#player-note textarea{display:block;width:100%;margin:8px 0;padding:12px;font:inherit;border-radius:10px;background:#081a24;color:white}
+.note-link{cursor:pointer;pointer-events:auto}
+#other-tables{display:flex;overflow-x:auto;gap:6px}
+#other-tables a{border:1px solid #436471;border-radius:20px;color:#c5e4ed;text-decoration:none;padding:5px 10px;font-size:12px;white-space:nowrap}
+#other-tables a.due,#auto-check[aria-pressed=true]{background:#82e0c9;color:#042229}
+#seat-clock:not(:empty){float:right;color:#86e9d8;font-weight:700;font-variant-numeric:tabular-nums}
+.game-dock #auto-check:not([hidden]),.game-dock #show-hand:not([hidden]){display:block;width:min(100%,320px);margin:5px auto;padding:10px}
+.live-seat.folded:has(.card-face):not(.me){opacity:1}
+
+.live-seat.won-pot .seat-portrait img{outline:3px solid #ffd978;box-shadow:0 0 18px #ffc65099}
+.award-value{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);padding:3px 7px;border-radius:12px;background:#ffe4a1;color:#392614;white-space:nowrap;font:bold 13px system-ui}
+.live-seat.high-seat .award-value{bottom:auto;top:100%}
+
+#create-tile{--x:75%;--y:100%}
+#menu-grid #profile-link:before{background:var(--my-image,url(../icons/profile.svg)) center/cover;border-radius:50%;box-shadow:0 0 0 1px #78b9c0}
+#menu-grid #lobby-tile:before{clip-path:inset(0 5% 0 0)}

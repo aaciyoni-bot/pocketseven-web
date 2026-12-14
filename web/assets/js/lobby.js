@@ -197,7 +197,7 @@ el('table-filters').onclick=e=>{
  paintRooms();
 };
 function resetRooms(){
-  roomRows=[];eventRows=[];el('resume-games').hidden=true;el('resume-games').replaceChildren();owner=false;canCreate=false;el('event-form').hidden=true;el('admin-view').hidden=true;el('new-event').hidden=true;el('club-admin').hidden=true;el('game-catalog').hidden=false;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
+  roomRows=[];eventRows=[];el('resume-games').hidden=true;el('resume-games').replaceChildren();owner=false;el('cashier').hidden=true;canCreate=false;el('event-form').hidden=true;el('admin-view').hidden=true;el('new-event').hidden=true;el('club-admin').hidden=true;el('game-catalog').hidden=false;gameFilter='All';for(const b of el('table-filters').children)b.setAttribute('aria-pressed',String(b.dataset.game==='All'));
   clearTimeout(roomTimer);++roomVersion;roomContext='';requestId='';opening=false;
   roomForm.hidden=true;roomForm.reset();el('room-cancel').disabled=false;
   roomForm.querySelector('.primary').disabled=false;el('new-table').hidden=true;
@@ -212,11 +212,11 @@ async function loadRooms(cid){
     const result=await window.fb.fx('psClubPlay',{op:'list',clubId:cid});
     if(roomVersion!==ticket||cid!==activeClub)return;
     el('club-news').replaceChildren(...[result.announcement,result.message].filter(Boolean).map(value=>textNode('p',value)));
-    canCreate=!!result.canOpen;owner=!!result.isOwner;eventRows=result.events||[];
+    canCreate=!!result.canOpen;owner=!!result.isOwner;el('cashier').hidden=!owner;eventRows=result.events||[];
     el('new-table').hidden=el('new-event').hidden=!canCreate;el('club-admin').hidden=!(owner||canCreate);
     roomRows=result.tables||[];applyPanel();
     if(!result.canOpen)roomForm.hidden=true;
-    roomRows=result.tables||[];paintRooms();
+    paintRooms();
   }catch(e){if(ticket===roomVersion)el('room-status').textContent=e.message||'Could not load tables.';}
   finally{if(ticket===roomVersion)roomTimer=setTimeout(()=>loadRooms(cid),12000);}
 }
@@ -406,6 +406,10 @@ function closePanel(){
 }
 function applyPanel(){
  const panel=new URL(location.href).searchParams.get('panel');
+ if(canCreate&&panel==='cash'&&!requestId){
+  requestId=crypto.randomUUID();
+  loadTemplates();
+ }
  roomForm.hidden=!(canCreate&&panel==='cash');
  eventForm.hidden=!(canCreate&&panel==='tournament');
  const managing=(owner||canCreate)&&panel==='manage';
@@ -565,6 +569,10 @@ async function clubStaff(){
      }
      const [msgLabel,msg]=labelled('Message to player');row.append(msgLabel,action('Send club message',async()=>{await clubCall('messagePlayer',{target:p.uid,text:msg.value});el('room-status').textContent='Message saved in the player’s club lobby.';}));
      row.append(textNode('h4','Game log'));if(!d.rows.length)row.append(textNode('p','No games recorded.'));
+     if(d.rows.length){
+      const total=key=>d.rows.reduce((sum,entry)=>sum+Math.round((entry[key]||0)*100),0)/100;
+      row.append(textNode('strong','Last '+d.rows.length+' records · Net '+chipPrice.format(total('result'))+' · Rake '+chipPrice.format(total('rake'))));
+     }
      for(const log of d.rows)row.append(textNode('p',new Date(log.at).toLocaleDateString()+' · '+log.game+' · '+amount.format(log.result)+' · rake '+amount.format(log.rake)));
     }catch(e){built=false;el('room-status').textContent=e.message;}
    };list.append(row);
@@ -572,7 +580,47 @@ async function clubStaff(){
  }
  search.oninput=draw;draw();
 }
-function walletSheet(person,direction){
+async function openCashier(){
+ const cid=activeClub,ticket=session;
+ const box=boardDialog('Cashier');
+ const message=textNode('p','Loading balances…');
+ box.append(message);
+ let result;
+ try{result=await clubCall('members');}
+ catch(error){message.textContent=error.message;return;}
+ if(cid!==activeClub||session!==ticket||!message.isConnected)return;
+ const mine=result.members.find(p=>p.uid===viewerUid);
+ message.textContent='My balance · '+chipPrice.format(mine?.balance??0);
+ const [label,search]=labelled('Find player by name or ID','search');
+ const list=textNode('div','');
+ list.className='cashier-list';
+ box.append(label,list);
+ function draw(){
+  const query=search.value.trim().toLowerCase();
+  const rows=result.members.filter(p=>p.uid!==viewerUid&&(p.name+' '+p.playerId).toLowerCase().includes(query));
+  list.replaceChildren();
+  for(const person of rows){
+   const row=textNode('article','');
+   const identity=textNode('strong',person.name);
+   identity.append(textNode('small',person.playerId+' · '+person.role));
+   row.append(identity,textNode('b',chipPrice.format(person.balance)));
+   for(const direction of ['add','remove']){
+    const button=action(direction==='add'?'Add chips':'Remove chips',()=>walletSheet(person,direction,true));
+    button.dataset.transfer=direction;
+    row.append(button);
+   }
+   list.append(row);
+  }
+  if(!rows.length)list.append(textNode('p','No matching players.'));
+ }
+ search.oninput=draw;
+ draw();
+}
+el('cashier').onclick=openCashier;
+function walletSheet(person,direction,fromCashier=false){
+ const cid=activeClub,viewer=viewerUid;
+ let transferId=crypto.randomUUID();
+ let previousAmount=null;
  const adding=direction==='add',label=adding?'Add chips':'Remove chips',box=boardDialog(person.name);
  const title=textNode('p','Current balance · '+chipPrice.format(person.balance));title.className='balance-now';
  const [field,input]=labelled('Chip amount','number',100);input.min='.01';input.step='.01';if(!adding)input.max=person.balance;
@@ -581,11 +629,21 @@ function walletSheet(person,direction){
  if(!adding)presets.append(action('All',()=>{input.value=person.balance;preview();}));
  const after=textNode('strong',''),error=textNode('p',''),apply=action(label,async()=>{
   const n=+input.value;if(!input.reportValidity()||!(n>0))return;
-  try{await clubCall('wallet',{target:person.uid,direction,amount:n});el('info-panel').close();await clubStaff();}
+  if(activeClub!==cid||viewerUid!==viewer)return;
+  if(previousAmount!==n)transferId=crypto.randomUUID();
+  previousAmount=n;
+  const currentBox=apply.parentElement;
+  try{
+   await clubCall('wallet',{target:person.uid,direction,amount:n,requestId:transferId});
+   if(activeClub!==cid||viewerUid!==viewer||!currentBox.contains(apply))return;
+   if(fromCashier)await openCashier();
+   else{el('info-panel').close();await clubStaff();}
+  }
   catch(e){error.textContent=e.message;}
  });
  function preview(){const n=+input.value;after.textContent='New balance · '+chipPrice.format(person.balance+(adding?n:-n));apply.disabled=!input.checkValidity()||!(n>0);}
  after.className='wallet-preview '+direction;apply.classList.add('wallet-apply',direction);box.append(title,field,presets,after,error,apply);input.oninput=preview;preview();
+ if(fromCashier)box.append(action('Back to cashier',openCashier));
 }
 function editTableButton(t){
  return action('Edit settings',()=>{

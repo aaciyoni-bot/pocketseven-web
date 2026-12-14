@@ -84,7 +84,7 @@ function buildReport(data,{clubId,userId,now=Date.now(),omitZeroResults=false}){
  const sheet=(name,title,columns,rows,totals,note)=>({name,columns,notes:[title,...context,note+exportNote],rows:rows.map(p=>columns.map(c=>c.money?amount(p[c.key]):p[c.key]??null)),rowKinds:rows.map(p=>p.kind||''),totals:columns.map(c=>c.money?amount(totals[c.key]):totals[c.key]??null)});
  const sheets=[],tabs=new Map();
  if(staff){
-  const used=new Set(['agents','players','by agent','history']);
+  const used=new Set(['agents','players','by agent','history','cash','tournaments']);
   const agents=groups.map(g=>{
    const players=resultRows(g.rows).length;
    const name=tabName(g.agent,used);
@@ -107,6 +107,25 @@ function buildReport(data,{clubId,userId,now=Date.now(),omitZeroResults=false}){
   }
   sheets.push(sheet('By agent','PocketSeven — Players by agent',[agentColumn,playerColumn,resultColumn,rakeColumn,handsColumn,countStatus,idColumn],detail,totalRow(players),basis+(data.legacy?' Agent grouping uses the membership assignment in this report.':' Each segment keeps its recorded agent. The Players sheet combines each player once.')));
   for(const g of groups)if(tabs.has(g.id))sheets.push(sheet(tabs.get(g.id),`PocketSeven — ${g.agent} — Player details`,[playerColumn,resultColumn,rakeColumn,handsColumn,countStatus,...(!data.legacy?[{key:'games',label:'Recorded segments',width:22}]:[]),idColumn],resultRows(g.rows),totalRow(g.rows),basis+(data.legacy?' Agent grouping uses the membership assignment in this report.':' Only activity recorded under this agent is included. The Players sheet combines each player across agents.')));
+ }
+ if(!data.legacy){
+  const accounts=staff?data.details||[]:[data.player];
+  for(const category of ['Cash','Tournaments']){
+   const rows=[];
+   for(const account of accounts){
+    const group=groups.find(g=>g.id===(account.agentId||'club'));
+    for(const row of account.rows||[]){
+     if((row.kind==='tournament')!==(category==='Tournaments'))continue;
+
+     rows.push({...row,id:account.playerId,name:account.playerName,agent:group?.agent||account.agentName||account.agentId||'Direct / no agent'});
+    }
+   }
+   if(!rows.length)continue;
+   const columns=[playerColumn,...(staff?[agentColumn]:[]),{key:'tableName',label:category==='Cash'?'Table':'Tournament',width:32},
+    resultColumn,...(staff?[rakeColumn]:[]),{key:'games',label:'Sessions',width:14},idColumn];
+   const detailRows=resultRows(rows);
+   sheets.push(sheet(category,'PocketSeven — '+category,columns,detailRows,totalRow(rows),basis));
+  }
  }
  return {sheets,filename:`pocketseven-agents-${String(clubId).replace(/[^a-zA-Z0-9_-]/g,'_')}-${day(from)}-${day(to==null?asOf:range?to-1:to)}.xlsx`};
 }
@@ -550,7 +569,18 @@ global.PokerSettlementExcel={createFile,download};
     rows = [],
     financial = false
   }) {
-    return React.createElement("div", {
+    const summaries = ['Cash','Tournaments'].map(label=>{
+      const records=rows.filter(row=>(row.kind==='tournament')===(label==='Tournaments'));
+      if(!records.length)return null;
+      const total=key=>records.reduce((value,row)=>value+(row[key]||0),0);
+      return React.createElement('div',{key:label},
+        React.createElement('strong',null,label),
+        'Net ',React.createElement(Amount,{value:total('result'),signed:true}),
+        financial&&React.createElement('span',null,' · Rake ',React.createElement(Amount,{value:total('rake')})));
+    });
+    return React.createElement(React.Fragment,null,
+      rows.length>0&&React.createElement('div',{className:'st-split'},summaries),
+      React.createElement("div", {
       className: "st-scroll",
       tabIndex: "0",
       "aria-label": "Table breakdown"
@@ -563,7 +593,7 @@ global.PokerSettlementExcel={createFile,download};
       value: r.rake
     })), React.createElement("td", null, r.hands), React.createElement("td", null, r.games))))), !rows.length && React.createElement("p", {
       className: "st-empty"
-    }, "No activity has been recorded in this cycle."));
+    }, "No activity has been recorded in this cycle.")));
   }
   function PaymentForm({
     spec,

@@ -32,7 +32,7 @@ body.club-open{background:#070c10}
 #play-links [data-game=PLO5]{--tile:#6288ad}
 #play-links [data-game=PLO6]{--tile:#446bc4}
 #play-links [data-game=PLO7]{--tile:#cf9e4e}
-#play-links [data-game=DC]{--tile:#ac89bd}
+#play-links [data-game=DC]{--tile:#2dd4bf}
 .cash-row,.club-open .event-card,.lobby-empty{border:1px solid #46545b;border-radius:11px;background:linear-gradient(165deg,#1e2a31,#111b21 55%,#0b1419);box-shadow:inset 0 1px 0 #ffffff0a}
 .cash-row{display:flex;align-items:stretch;padding:4px 5px;gap:5px}
 .cash-row:focus-within,.cash-row:hover{border-color:#83bbc3}
@@ -142,3 +142,33 @@ body.club-open{background:#070c10}
 .picker-brand strong b{display:inline-block;color:#5ce3ce;transform:scale(1.14);margin:0 .04em;text-shadow:0 0 20px #45ebdd45}
 .picker-brand small:last-child{font-size:9px;color:#b3cdd2;display:flex;align-items:center;gap:10px}
 .picker-brand small:last-child::before,.picker-brand small:last-child::after{content:"";width:32px;height:1px;background:#589b9c}
+
+.club-open #game-catalog .catalog-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.club-open #game-catalog .catalog-links>:not([hidden]){
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;
+ padding:9px 5px;margin:0;min-height:86px;border-radius:14px;text-decoration:none;
+ background:linear-gradient(#203f4c,#10232e);border:1px solid #3c5c66;color:#ebffff;
+ text-align:center;font-size:12px;font-weight:600
+}
+.catalog-links>:not([hidden]):before,#manage-new-table:before,#manage-new-event:before,.cashier-list button:before{
+ content:'';display:inline-block;vertical-align:middle;width:40px;aspect-ratio:1;
+ background:url(../table-menu.webp) var(--cx,0%) var(--cy,0%)/500% 400% no-repeat
+}
+#club-ranks{--cx:50%;--cy:66.667%}
+#cashier{--cx:25%;--cy:33.333%}
+#reports-link{--cx:25%}
+#club-admin{--cx:25%;--cy:66.667%}
+#manage-new-table{--cx:75%;--cy:100%}
+#manage-new-event{--cx:100%;--cy:100%}
+.cashier-list article{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:13px 0;border-bottom:1px solid #395462;align-items:center}
+.cashier-list strong{min-width:0;overflow-wrap:anywhere}
+.cashier-list small{display:block;color:#acc5cd}
+.cashier-list b{text-align:right;color:#83e3cb;font-variant-numeric:tabular-nums}
+.cashier-list button.action{font-size:12px;min-width:0;padding:7px 3px;margin:0}
+.cashier-list button:before{width:23px;margin-right:4px;--cx:25%;--cy:33.333%}
+.cashier-list [data-transfer=remove]:before{--cx:75%;--cy:66.667%}
+
+#info-body input[type=search],#info-body input[type=number]{width:100%;min-height:44px;border:1px solid #476976;border-radius:10px;padding:10px;background:#081922;color:#e7fafc;font:16px system-ui;box-sizing:border-box}
+@media(max-width:540px){
+ .club-open #game-catalog .catalog-links:has(#cashier:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
