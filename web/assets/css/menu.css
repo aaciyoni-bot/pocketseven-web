@@ -39,3 +39,8 @@
 #menu-grid #leave:before{width:38px}
 #seat-ops #desk-review:empty,#seat-ops #desk-error:empty{display:none}
 #seat-ops button{cursor:pointer}
+
+#lobby-tile{--x:50%;--y:100%}
+#straddle-tile{--x:25%;--y:100%}
+#menu-grid #straddle-tile[aria-pressed=true]{outline:2px solid #68ddd4}
+#table-facts{line-height:1.6;color:#d4f0f2}
