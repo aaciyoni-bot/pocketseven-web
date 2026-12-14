@@ -22,8 +22,32 @@ document.querySelectorAll('[data-size]').forEach(b=>{b.onclick=()=>{
  const target=b.dataset.size==='min'?lo:state.high+(state.pot+Math.max(0,state.high-me.bet))*fraction;
  setRaise(Math.min(hi,Math.max(lo,Math.round(target*100)/100)));
 };});
+const grid=$('menu-grid');
+function tile(id,label,icon,panel){
+ const button=document.createElement('button');
+ button.id=id;
+ button.type='button';
+ button.textContent=label;
+ button.dataset.icon=icon;
+ grid.append(button);
+ if(panel)button.onclick=()=>{
+  const details=panel.tagName==='DETAILS';
+  if(details)panel.open=!panel.open;
+  else panel.hidden=!panel.hidden;
+  panel.scrollIntoView({block:'nearest'});
+ };
+ return button;
+}
+tile('pause-seat','Sit out','pause').hidden=true;
+tile('chips-tile','Add chips','chips',$('topup')).hidden=true;
+tile('history-tile','History','history',$('hand-log').parentElement);
+tile('style-tile','My table','look',$('appearance'));
+tile('sound-tile','Audio','audio',$('table-feedback'));
+tile('requests-tile','Requests','requests',$('manager')).hidden=true;
+for(const id of ['profile-link','reports-link','manage-link','private-link','leave'])grid.append($(id));
 let chatOpening=0,bubbleTimer;
-$('open-chat').onclick=async()=>{
+$('open-chat').onclick=()=>openChat();
+async function openChat(target){
  const opening=++chatOpening,viewer=user,select=$('chat-voice');
  select.replaceChildren(new Option('Myself',''));$('voice-label').hidden=true;$('chat-error').textContent='';
  $('chat-panel').showModal();$('chat-log').scrollTop=$('chat-log').scrollHeight;
@@ -32,6 +56,10 @@ $('open-chat').onclick=async()=>{
   if(opening!==chatOpening||viewer!==user||!$('chat-panel').open)return;
   for(const v of result.voices||[])select.add(new Option(v.name+' · Seat '+(v.seat+1),v.id));
   $('voice-label').hidden=select.length<2;
+  if(target){
+   select.value=target;
+   if(!select.value)$('chat-error').textContent='Seat unavailable. Choose a sender.';
+  }
  }catch{}
 };
 function paintChatBubbles(s){
@@ -62,6 +90,7 @@ $('close-chat').onclick=()=>$('chat-panel').close();
 $('private-link').href='../?'+new URLSearchParams({club:clubId,panel:'private'});
 $('manage-link').href='../?'+new URLSearchParams({club:clubId,panel:'manage'});
 $('open-tools').onclick=async()=>{
+ $('topup').hidden=true;
  $('tools-panel').showModal();
  const current=user;
  $('private-link').hidden=true;
@@ -229,8 +258,8 @@ function seatPortrait(img,p,s){
 function paint(s){
  window.tableFeedback.update(state,s);state=s;$('final-badge').hidden=!s.finalTable;
  if(params.get('follow')==='1'&&s.assignedTable&&s.assignedTable!==tableId){params.set('table',s.assignedTable);location.replace('?'+params);return;}
- document.querySelectorAll('#tools-panel nav a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
- $('leave').textContent=s.eventId?'Return to club lobby':'Leave table & collect chips';
+ document.querySelectorAll('#menu-grid a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('club',clubId);a.href=u.href;});
+ $('leave').textContent=s.eventId?'Return to club lobby':'Stand up';
  $('extra-boards').replaceChildren(...(s.boards||[]).map(b=>{const row=document.createElement('div');row.append(...b.map(card));return row;}));$('error').textContent='';$('title').textContent=s.room?.name||labels[game]||'Poker';
  $('details').textContent=(s.room?.supervised?'Supervised · ':'')+s.clubName+' · Blinds '+(s.room?.blinds??5)+'/'+((s.room?.blinds??5)*2);
  $('wallet-detail').textContent=s.balance==null?'':'Club wallet · '+s.balance.toLocaleString('en-US');
@@ -243,6 +272,7 @@ function paint(s){
  $('seats').replaceChildren(...s.seats.map(p=>{
   const count=Math.max(2,s.room?.maxPlayers||6),index=(p.seat-anchor+count)%count,theta=2*Math.PI*index/count;
   const pos=count===6?points[index]:[50-37*Math.sin(theta+.48),50+35*Math.cos(theta+.48)],el=document.createElement('div');
+  el.dataset.seat=p.seat;
   el.className='live-seat'+(p.seat===s.turn?' turn':'')+(p.seat===s.own?' me':'')+(p.status==='folded'?' folded':'');el.style.left=pos[0]+'%';el.style.top=pos[1]+'%';
   const img=document.createElement('img');img.alt='';img.src=p.portrait||'../assets/avatars/portraits/portrait-'+String(p.seat+1).padStart(2,'0')+'.webp';
   const name=document.createElement('strong');name.textContent=p.name+(p.staffOperated?' · Staff':'')+(p.sittingOut?' · Sit out':'');
@@ -268,6 +298,15 @@ function paint(s){
  function choice(label,op,extra,parent=opts){const b=document.createElement('button');b.className='action';b.textContent=label;b.onclick=()=>send(op,{stamp:s.stamp,...extra});parent.append(b);}
  if(s.runOffer){choice('Run '+s.runOffer+' boards','vote',{agree:true});choice('One board','vote',{agree:false});}
  if(s.canChoose){for(const variant of ['NLH','Pineapple','Omaha 4','Omaha 5','Omaha 6','Omaha 7'])if((s.room.maxPlayers||6)<=({ 'Omaha 5':8,'Omaha 6':7,'Omaha 7':5}[variant]||9))choice(variant,'choose',{variant});}
+ const pause=$('pause-seat');
+ pause.hidden=!me||me.leaving||me.stack<=0;
+ const returning=me?.sittingOut||s.sitOutQueued;
+ pause.textContent=me?.sittingOut?'Back in':s.sitOutQueued?'Cancel sit out':'Sit out';
+ pause.dataset.icon=returning?'resume':'pause';
+ pause.onclick=()=>{ $('tools-panel').close();send(returning?'resume':'sitOut'); };
+ $('chips-tile').hidden=!s.topup;
+ $('history-tile').hidden=!approved;
+ $('requests-tile').hidden=!s.isOwner;
  if(me?.sittingOut&&!me.leaving&&me.stack>0)choice('I’m back','resume',{});
  if(s.straddle&&me)choice(s.straddleNext?'Cancel straddle':'Straddle next UTG','straddle',{enabled:!s.straddleNext},settings);
  if(s.eventId)$('leave').hidden=!me;
@@ -287,7 +326,7 @@ function paint(s){
  if(!turn||boundsChanged||raiseStamp!==s.stamp){toggleRaise(false);setRaise(minRaise);raiseStamp=s.stamp;}
  $('discard').replaceChildren();
  if(s.phase==='discard'&&me?.cards.length===3)me.cards.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Discard '+c.val+c.suit;b.onclick=()=>send('discard',{index:i,stamp:s.stamp});$('discard').append(b)});
- $('open-chat').hidden=!approved;$('social').hidden=!approved;$('topup').hidden=!s.topup;
+ $('open-chat').hidden=!approved;$('social').hidden=!approved;if(!s.topup)$('topup').hidden=true;
  const lines=(node,rows)=>node.replaceChildren(...rows.map(text=>Object.assign(document.createElement('p'),{textContent:text})));
  paintWagers(s);
  paintChatBubbles(s);
@@ -337,7 +376,7 @@ $('buyin').onsubmit=async e=>{
  try{await send('seat',{amount:Number($('amount').value),supervisionSeen:state?.room?.supervised===true});if($('entry-panel').open&&$('error').textContent)$('seat-message').textContent=$('error').textContent;}
  finally{seating=false;if(state&&$('entry-panel').open)updateEntry(state,state.membership==='approved',state.seats.find(p=>p.seat===state.own));}
 };
-$('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>{if(state?.eventId){location.assign($('back-club').href);return;}if(confirm('Leave the table after this hand and return your stack to the club wallet?'))send('leave');};
+$('join').onclick=()=>location.assign('../?'+new URLSearchParams({find:clubId}));$('leave').onclick=()=>{if(state?.eventId){location.assign($('back-club').href);return;}if(confirm('Stand up and return chips to the club wallet after the hand and any notice period?')){$('tools-panel').close();send('leave');}};
 $('call').onclick=()=>send('act',{action:'call',stamp:state.stamp});$('fold').onclick=()=>send('act',{action:'fold',stamp:state.stamp});
 $('raise-form').onsubmit=e=>{e.preventDefault();send('act',{action:'raise',amount:Number($('raise').value),stamp:state.stamp})};
 async function requests(){
