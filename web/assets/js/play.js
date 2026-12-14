@@ -95,7 +95,9 @@ $('open-tools').onclick=async()=>{
  const current=user;
  $('private-link').hidden=true;
  if(current)window.fb.fx('psClubPlay',{op:'accessView'}).then(v=>{
-  if(user===current)$('private-link').hidden=v.available!==true;
+  if(user!==current)return;
+  $('private-link').hidden=v.available!==true;
+  if(!v.available)window.tableDesk.auth(null);
  }).catch(()=>{});
  if(state?.isOwner||state?.membership!=='approved')return;
  const viewer=user;
@@ -388,7 +390,7 @@ async function requests(){
  if(!requests.length)$('requests').textContent='No pending requests.';}catch(e){$('error').textContent=e.message}
 }
 const refreshRequests=requests;$('manager').ontoggle=refreshRequests;
-function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);window.tableFeedback.reset();state=null;++chatOpening;if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;window.tableDesk.auth(u);$('login').hidden=!!u;if(u)send();else $('notice').textContent='Continue with Google or play as a guest to take a seat.'})}
+function start(){window.fb.onAuthStateChanged(window.fb.auth,u=>{clearTimeout(timer);window.tableFeedback.reset();state=null;++chatOpening;if($('tools-panel').open)$('tools-panel').close();if($('chat-panel').open)$('chat-panel').close();$('chat-voice').replaceChildren();$('voice-label').hidden=true;$('private-link').hidden=true;user=u;window.tableDesk.auth(u);$('login').hidden=!!u;if(u)send();else $('notice').textContent='Continue with Google or play as a guest to take a seat.'})}
 if(window.fb)start();else window.addEventListener('firebase-ready',start,{once:true});
 
 new ResizeObserver(()=>{if(state)paintWagers(state);}).observe($('felt-wagers').parentElement);

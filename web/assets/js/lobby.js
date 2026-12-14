@@ -325,7 +325,12 @@ function showPlayer(user) {
   if(el('info-panel').open)el('info-panel').close();
   el('info-body').replaceChildren();
   hasPrivateAccess=false;canDelegate=false;extraFields=[];eventCommands=[];
-  document.querySelectorAll('.private-settings').forEach(b=>b.hidden=true);
+  document.querySelectorAll('.private-settings').forEach(button=>{
+    button.hidden=true;
+    button.textContent='';
+  });
+  el('info-title').textContent='';
+  el('events').replaceChildren();
   el('extra-cash').replaceChildren();el('extra-event').replaceChildren();
   if (!user) return;
   window.fb.fx('psClubPlay',{op:'accessView'}).then(v=>{
