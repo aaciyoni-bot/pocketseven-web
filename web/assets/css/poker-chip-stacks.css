@@ -1,0 +1,114 @@
+.poker-room .pt-chip-stack, .poker-room .pt-chip-rack {
+    display: inline-flex;
+    position: relative;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    pointer-events: none;
+    vertical-align: middle;
+}
+.poker-room .pt-chip-column {
+    position: absolute;
+    width: var(--disc-size);
+    height: 100%;
+}
+.poker-room .pt-chip-column > .poker-chip-seven.pt-chip-disc {
+    position: absolute;
+    display: block;
+    left: 0;
+    bottom: var(--chip-lift) !important;
+    width: var(--disc-size);
+    height: calc(var(--disc-size) * .61);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: repeating-linear-gradient(94deg,var(--disc-color) 0 19%,#efe2cb 19% 28%,var(--disc-color) 28% 47%);
+    box-shadow: inset 0 -1px 0 #16141b7a, 0 1px 1px #1219248a;
+}
+.poker-room .pt-chip-disc::before {
+    content: "";
+    position: absolute;
+    inset: -1.6px 0 1.6px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse closest-side,var(--disc-color) 0 47%,#ffe9bd99 50% 54%,var(--disc-color) 59% 68%,transparent 72%),
+        repeating-conic-gradient(from var(--disc-angle),var(--disc-color) 0deg 42deg,#ffefcf 42deg 60deg);
+    box-shadow: inset 0 1px 0 #fff8;
+}
+/* The clay body and foil are painted within the existing chip silhouette. */
+.poker-room .pt-chip-column > .poker-chip-seven.pt-chip-disc {
+    --pt-chip-grain: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASWSDLAAAAMFBMVEUAAAD///8AAAD///8AAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUgxwoAAAABnRSTlMAAA0LGBQIWHyJAAABPElEQVR42gXB20vCUBwA4HPOT2x5ydTsIujQhppGmglJZkoUvfQU9WfWW88GRZAGRkEIOqdCWeg8c1t4mdvp+/CN2Q3dH+OeG9kGZHhnodTYMtfewzrowcnQIaaaH1dIgbwojw891dIPowZEZ9Ev7tcejHQaFhB/PY363CDQ5Eqg/k2djUR8oiBDgbJziSZRZyhldQETRLx8mxfQ7X4deyOScsB3R71MKwOXlcI4VM0uqVTTyIi10k/q4oEhlwV6fNk+SqzOuOCeDRPYlc5FVbJylAcIGVsuLMUccxNDOPup4ZdCFQeMGBE6Z0UWRmaR0R542yutvqM73+CSIhxt1wIeQ+jKxjyBfTxCNvaaQ5hKxPJrPk/7lL3VFgTylfLk8eLZxuflE3xNRd0tyIxCz4LZSGF9P93ZXP+e/gMLPJK516meGQAAAABJRU5ErkJggg==");
+    background:
+        linear-gradient(90deg, #110c1185, transparent 21%, #ffffff12 38%, transparent 54%, #100d1375),
+        linear-gradient(0deg, #100c155c, transparent 36%, #ffffff18 56%, transparent 71%),
+        repeating-conic-gradient(from var(--disc-angle), #c59a5a 0deg 13deg, var(--disc-color) 13deg 60deg);
+    box-shadow: inset 0 -1px 0 #19101494, 0 1px 1px #1219248a;
+}
+.poker-room .pt-chip-disc::before {
+    content: "";
+    position: absolute;
+    inset: -1.6px 0 auto;
+    width: var(--disc-size);
+    height: var(--disc-size);
+    transform: scaleY(.61);
+    transform-origin: top center;
+    border-radius: 50%;
+    background:
+        var(--pt-chip-grain) 0 0 / 13px 13px,
+        linear-gradient(135deg, #fff3d51c 0%, transparent 40%, #140e172e 83%, #100b133d),
+        radial-gradient(circle closest-side, #120b1661 0% 61%, #2816168a 62% 64%, #f1ce87 65% 68%, #845d36 69% 70%, transparent 71%),
+        radial-gradient(circle closest-side, var(--disc-color) 0% 72%, transparent 73%),
+        repeating-conic-gradient(from var(--disc-angle), #e8c58b 0deg, #f6d6a0 4deg, #c59a60 13deg, var(--disc-color) 14deg 60deg);
+    box-shadow: inset 0 1px 0 #fff1cc54, inset 0 -1px 0 #34233585;
+}
+.poker-room .pt-chip-disc::after {
+    content: attr(data-chip-face);
+    position: absolute;
+    inset: -1.6px 0 1.6px;
+    display: grid;
+    place-items: center;
+    color: #ffe1a1;
+    font: italic 700 calc(var(--disc-size) * var(--chip-type-size))/.87 Georgia, 'Times New Roman', serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -.03em;
+    text-align: center;
+    white-space: pre;
+    text-shadow: 0 .5px .35px #281509;
+    pointer-events: none;
+}
+.poker-room .pt-chip-sum {
+    display: inline-block;
+    background: #101824ed;
+    border-radius: 4px;
+    padding: 1px 4px;
+    color: #f9e4b7;
+    font: 750 clamp(10px,2.6cqw,14px)/1.15 system-ui,sans-serif;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.poker-room[data-table-finish] .poker-collected-pot {transform: translateX(-50%)}
+.poker-room .poker-collected-pot > .pt-chip-stack {position: relative; inset: auto; display: inline-flex; transform: none; padding: 0; background: none}
+.poker-room .pt-chip-transfer {
+    position: absolute;
+    inset: 0;
+    z-index: 36;
+    pointer-events: none;
+    opacity: .95;
+    transform: translate(0,0);
+}
+.poker-room .pt-chip-transfer[data-css-travel] {
+    animation: ptChipTransfer .66s cubic-bezier(.32,.05,.45,.98) both;
+}
+@keyframes ptChipTransfer {
+    from {transform: translate(0,0)}
+    to {transform: translate(var(--chip-dx),var(--chip-dy))}
+}
+.poker-room .pt-chip-packet {
+    position: absolute;
+    left: var(--chip-from-x);
+    top: var(--chip-from-y);
+    transform: translate(-50%,-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+    .poker-room .pt-chip-transfer {display: none}
+}

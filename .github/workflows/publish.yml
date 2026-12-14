@@ -17,8 +17,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: web
+          sparse-checkout: |
+            web
+            release
           persist-credentials: false
+      - name: Fetch pinned public media
+        uses: actions/checkout@v4
+        with:
+          repository: aaciyoni-bot/pokerten
+          ref: a3c18f66ff28802f8b7c29418e11ffe6b344f773
+          sparse-checkout: assets
+          path: media
+          persist-credentials: false
+      - name: Copy only the reviewed and verified media
+        run: |
+          python3 - <<'PY'
+          import hashlib, shutil
+          from pathlib import Path
+          entries=Path('release/media.sha256').read_text().splitlines()
+          assert len(entries)==225
+          for line in entries:
+              expected, relative=line.split('  ',1)
+              assert relative.startswith('assets/') and '..' not in Path(relative).parts
+              src=Path('media')/relative
+              assert src.resolve().is_relative_to(Path('media/assets').resolve())
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==expected
+              dst=Path('web')/relative
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src,dst)
+          PY
+          test "$(git hash-object web/index.html)" = "42903392906fbbb06b30954fd883b5991093fb84"
       - uses: actions/configure-pages@v5
         id: pages
       - name: Set public asset paths for this Pages site

@@ -1,0 +1,567 @@
+/* Small, neutral pot marker. The centre pot keeps its own anchor for the
+   board layout even after the last share has reached its recipient. */
+.poker-room[data-table-finish] .poker-total-pot[data-settled] {
+    background: transparent !important;
+    box-shadow: none;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.15;
+}
+.poker-room[data-table-finish] .poker-total-pot[data-settled="paid"] { visibility: hidden; }
+.poker-room[data-table-finish] .poker-total-pot[data-settled] .poker-pot-amount {
+    color: #f2f4f6;
+    font: 650 clamp(15px,4.2cqw,20px)/1.12 system-ui,sans-serif;
+}
+.poker-room[data-table-finish] .poker-award-flight {
+    position: absolute;
+    inset: 0;
+    z-index: 120;
+    pointer-events: none;
+    opacity: 0;
+}
+/* The translucent strip sits in a narrow channel traced on the actual rail. */
+.poker-room[data-table-finish] .approved-poker-material.poker-rail-light {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    filter: none !important;
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-material {
+    filter: none !important;
+}
+.poker-room[data-table-finish] .poker-seat .poker-hole-cards:not([data-hand-layout="rows"]) {
+    translate: var(--poker-fan-x,0px) 0 !important;
+}
+.poker-room[data-table-finish] .poker-seat[data-active-turn="true"] .poker-player-info {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    column-gap: 2px;
+    direction: ltr;
+    outline: 1px solid var(--poker-turn-color);
+    outline-offset: 0;
+    border-radius: 6px !important;
+}
+.poker-room[data-table-finish] .poker-player-info > * {grid-column: 1 / -1}
+.poker-room[data-table-finish] .poker-player-info > .poker-player-name,
+.poker-room[data-table-finish] .poker-player-info > .poker-stack-amount {grid-column: 1;min-width: 0}
+.poker-room[data-table-finish] .poker-player-info > .poker-turn-clock {
+    grid-area: 1 / 2 / 3 / 3;
+    justify-content: center;
+    align-self: stretch;
+    border-left: 1px solid #9debe131 !important;
+    margin: 0;
+    padding: 0 2px 5px 3px !important;
+}
+/* A full-width second line also fits long tournament and cash balances. */
+.poker-room[data-table-finish] .poker-player-info > .poker-stack-amount[data-wide-stack] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+.poker-room[data-table-finish] .poker-player-info:has(> .poker-stack-amount[data-wide-stack]) > .poker-turn-clock {
+    grid-row: 1;
+    min-height: 16px;
+}
+.poker-room[data-table-finish] .poker-turn-label {display: none}
+.poker-room[data-table-finish] .poker-turn-seconds {font: 650 clamp(10px,3cqw,14px)/1 system-ui,sans-serif}
+.poker-room[data-table-finish] .poker-turn-track {bottom: 2px; left: 3px; right: 2px; height: 2px}
+.poker-room[data-table-finish] .poker-award-marker {
+    position: absolute;
+    transform: translate(-50%,-50%);
+    display: inline-flex;
+    align-items: flex-end;
+    gap: clamp(4px,1.2cqw,7px);
+    color: #eee0bd;
+    font: 650 clamp(12px,3.8cqw,17px)/1.1 system-ui,sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px #10151c;
+    white-space: nowrap;
+}
+.poker-room[data-table-finish] .poker-award-value {padding-bottom: 1px}
+.poker-room[data-table-finish] .poker-award-chips {
+    position: relative;
+    flex: none;
+    width: clamp(27px,9.1cqw,41px);
+    aspect-ratio: 66 / 53;
+}
+.poker-award-chips > i {
+    position: absolute;
+    left: 0;
+    bottom: 2px;
+    width: 67%;
+    height: 53%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse,#c1c5c6 0 10%,#34383e 13% 54%,transparent 58%),
+        repeating-conic-gradient(from -25deg,#32363b 0deg 54deg,#cbc9c2 54deg 77deg,#43474b 77deg 90deg);
+    box-shadow: inset 0 .65px .6px #e8e7df7a, 0 1px #17191e, 0 2px #16171d, 0 3px 2px #050811ad;
+}
+.poker-award-chips > i:nth-child(2) {left: 16%; bottom: 23%}
+.poker-award-chips > i:nth-child(3) {left: 33%; bottom: 45%}
+/* A chip casts a contact shadow, including when a turquoise felt is selected. */
+.poker-room[data-table-finish] .poker-table .poker-chip-seven {
+    box-shadow: 0 2px 3px #04060aaa, inset 0 1px 1px #fff6;
+}
+
+.poker-room[data-table-finish] .poker-player-info .poker-seat-action.badge-win { display: none; }
+
+/* Printed ivory stock picks up soft light from the upper left. The fine
+   neutral grain is a static, tiled image shared by the felt and cards. */
+.poker-room[data-table-finish] {
+    --poker-stock-grain: url("data:image/png;base64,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");
+}
+.poker-room[data-table-finish] .approved-poker-table::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--poker-stock-grain) 0 0 / 47px 43px repeat;
+    mix-blend-mode: soft-light;
+    opacity: .12;
+}
+.poker-room[data-table-finish] :is(.poker-board,.poker-hole-cards) .card-face {
+    --paper-depth: inset 0 .7px .4px #fff9efb3, inset 0 0 0 .65px #725f4f55,
+        inset 0 -1.15px .75px #735c4166, 0 .6px 0 #746551, 0 2px 2px #07090e4d, 1px 4px 6px #02060c60;
+    border: 0;
+    border-radius: 9% / 6.5%;
+    background: linear-gradient(127deg,#faf5ea 0%,#f3ece1 30%,#ece3d6 73%,#e3d6c4 100%) !important;
+    box-shadow: var(--paper-depth) !important;
+}
+.poker-room[data-table-finish] :is(.poker-board,.poker-hole-cards) .card-face::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--poker-stock-grain) 0 0 / 33px 31px repeat;
+    mix-blend-mode: multiply;
+    opacity: .048;
+}
+.poker-room[data-table-finish] .poker-hole-cards .card-face {
+    --paper-depth: inset 0 .8px .5px #fff9eee6, inset 0 0 0 .6px #82715e66,
+        inset 0 -1px .7px #826f527d, -.9px 0 1.4px #21170e52, -1.5px 2px 2.6px #100c0b57, 1px 4px 5px #02060b54;
+}
+.poker-room[data-table-finish] :is(.poker-board,.poker-hole-cards) .card-face[data-winning-card="true"] {
+    outline: 1.5px solid #ddb266;
+    outline-offset: -1px;
+    box-shadow: var(--paper-depth), 0 0 0 .65px #ac762d !important;
+    transform: translateY(-2px) !important;
+}
+.poker-room[data-table-finish] .poker-board .poker-card-index {
+    top: 7% !important;
+    left: 9% !important;
+}
+.poker-room[data-table-finish] .poker-board .poker-card-index > span:first-child {
+    font-size: 44cqw !important;
+    font-family: 'Arial Narrow','Helvetica Neue',Arial,sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: -.045em !important;
+}
+.poker-room[data-table-finish] .poker-board .poker-card-index svg {width: 28cqw !important; height: 28cqw !important}
+.poker-room[data-table-finish] :is(.poker-board,.poker-hole-cards) .poker-card-symbol {
+    right: 7%;
+    bottom: 7%;
+}
+.poker-room[data-table-finish] :is(.poker-board,.poker-hole-cards) .poker-card-symbol svg {
+    width: 56cqw !important;
+    height: 56cqw !important;
+}
+.poker-room[data-table-finish] .poker-hole-cards .card-back {
+    box-shadow: inset 0 0 0 1px #fff8e6ba, inset 0 -1.5px .6px #6f635768,
+        -1px 1px 1px #19141152, 1px 3px 4px #02060c70;
+}
+
+.poker-room[data-table-finish] .poker-seat-hero:is([data-hole-count="4"],[data-hole-count="5"],[data-hole-count="6"],[data-hole-count="7"]:not([data-hand-layout="rows"])) {
+    --poker-fan-step: .55;
+}
+.poker-room[data-table-finish] .poker-hole-cards:not([data-hand-layout="rows"]) .card-face[data-card-rank="10"] .poker-card-index {
+    left: 3% !important;
+    align-items: flex-start;
+}
+.poker-room[data-table-finish] .poker-hole-cards:not([data-hand-layout="rows"]) .card-face[data-card-rank="10"] .poker-card-index > span:first-child {
+    font-size: 40cqw !important;
+    letter-spacing: -.065em !important;
+    transform: scaleX(.76);
+    transform-origin: left;
+}
+@media (max-width: 360px) {
+    .poker-room[data-table-finish] .poker-table[data-seat-count="4"] .poker-seat:not(.poker-seat-hero)[data-seat-side="center"] .poker-revealed-hand {
+        margin-top: -10px !important;
+    }
+}
+
+.poker-room[data-table-finish][data-desktop-client] .poker-award-chips {width: clamp(36px,4.6cqw,66px)}
+.poker-room[data-table-finish][data-desktop-client] .poker-award-marker {font-size: clamp(15px,1.6cqw,21px)}
+
+/* Slip the printed sheet over the text fallback only on a poker table.
+   Each tile contains a whole face, so the print and paper rotate together. */
+.poker-room[data-table-finish] .card-face[data-printed-face] {
+    border-radius: 12% / 8.6%;
+    box-shadow: inset 0 1px #fff4df, 0 1.4px #ad987c, 0 3px 2px #110d0a77, 1px 5px 7px #02040999 !important;
+}
+.poker-room[data-table-finish] .card-face[data-printed-face]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: url("../design/poker-deck-ivory.webp");
+    background-size: 1300% 600%;
+    background-position: var(--face-x) var(--face-y);
+    background-repeat: no-repeat;
+    box-shadow: inset .6px .7px 1px #fffae6bf, inset -.5px -1px 1px #866c515e;
+}
+.poker-room[data-table-finish] .card-face[data-winning-card="true"]::after {
+    box-shadow: inset 0 0 0 clamp(1.4px,4cqw,3px) #eaba65, inset 0 0 0 clamp(2px,5.5cqw,4px) #a87834;
+}
+
+/* A single plaque owns the portrait, rank-independent player info and clock. */
+.poker-room[data-table-finish] .poker-seat {
+    --portrait-size: clamp(23px,6.1cqw,34px);
+    --plaque-width: clamp(94px,25.8cqw,146px);
+    --plaque-offset: var(--poker-pod-size,var(--gg-pod,44px));
+}
+.poker-room[data-table-finish] .poker-seat-hero {
+    --portrait-size: clamp(27px,7.3cqw,38px);
+    --plaque-width: clamp(114px,31cqw,158px);
+    --plaque-offset: var(--poker-hero-size,64px);
+}
+.poker-room[data-table-finish] .poker-seat .poker-player-info.poker-seat-plaque {
+    display: grid;
+    grid-template-columns: var(--portrait-size) minmax(0,1fr) auto;
+    align-items: center;
+    direction: ltr;
+    column-gap: 4px;
+    width: var(--plaque-width) !important;
+    margin-top: var(--plaque-offset) !important;
+    padding: 3px 5px !important;
+    min-height: calc(var(--portrait-size) + 8px);
+    background: linear-gradient(155deg,#1a2632,#0c1520 48%,#060c13) !important;
+    border: 1px solid #61707a !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px #ffffff18,0 3px 5px #0008 !important;
+    outline: none;
+    overflow: visible;
+    text-align: left;
+    translate: var(--plaque-shift,0px) var(--plaque-lift,0px) !important;
+}
+.poker-room[data-table-finish] .poker-seat .poker-seat-plaque > .player-pod {
+    grid-area: 1 / 1 / 3 / 2;
+    min-width: 0 !important;
+    max-width: var(--portrait-size) !important;
+    width: var(--portrait-size) !important;
+    height: var(--portrait-size) !important;
+    margin: 0;
+    align-self: center;
+    border: 1px solid #798790 !important;
+    border-radius: 50%;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 1px 2px #0009 !important;
+}
+.poker-room[data-table-finish] .poker-seat-plaque > .player-pod.active-glow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg,var(--poker-turn-color) var(--turn-arc),#61707860 0);
+    -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+    pointer-events: none;
+}
+.poker-room[data-table-finish] .poker-seat-plaque > .poker-player-name {
+    grid-area: 1 / 2 / 2 / -1;
+    justify-content: flex-start;
+    align-self: end;
+    font: 600 clamp(10px,2.7cqw,15px)/1.12 system-ui,sans-serif !important;
+}
+.poker-room[data-table-finish] .poker-seat-plaque > .poker-stack-amount {
+    grid-area: 2 / 2 / 3 / -1;
+    align-self: start;
+    color: #65e4e9 !important;
+    font: 700 clamp(11px,3cqw,17px)/1.12 system-ui,sans-serif !important;
+    font-variant-numeric: tabular-nums !important;
+}
+.poker-room[data-table-finish] .poker-seat[data-active-turn] .poker-seat-plaque > :is(.poker-player-name,.poker-stack-amount) {grid-column-end:3}
+.poker-room[data-table-finish] .poker-seat-plaque > .poker-turn-clock {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+    min-height: 0;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0;
+    color: #eff6f9 !important;
+}
+.poker-room[data-table-finish] .poker-seat-plaque .poker-turn-track {display:none}
+.poker-room[data-table-finish] .poker-seat-plaque:has(.poker-stack-amount[data-wide-stack]) > .poker-turn-clock {grid-row:1}
+.poker-room[data-table-finish] .poker-seat[data-active-turn] .poker-seat-plaque > .poker-stack-amount[data-wide-stack] {grid-column:2 / -1}
+
+.poker-room[data-table-finish]:not([data-iphone]):not([data-desktop-client]) .poker-seat-hero {translate: 0 -34px}
+/* Enlarge the photo within its seat grid, keeping the clock and balance in
+   their own columns. Compact vertical padding keeps the fan close to the rail. */
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat {
+    --portrait-size: clamp(30px,8cqw,32px);
+    --plaque-width: clamp(96px,26.2cqw,146px);
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat-hero {
+    --portrait-size: 36px;
+    --plaque-width: clamp(121px,33cqw,158px);
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat .poker-seat-plaque {
+    min-height: calc(var(--portrait-size) + 4px);
+    padding-block: 1px !important;
+}
+/* A rotated fan extends below its box. Leave room for the outer card corners. */
+.poker-room[data-table-finish][data-desktop-client] .poker-seat-hero .poker-own-fan {
+    left: 50% !important;
+    right: auto !important;
+    top: calc(var(--plaque-offset) - 9px - var(--poker-fan-width) * .36) !important;
+    transform: translate(-50%,-100%) !important;
+}
+.poker-room[data-table-finish][data-desktop-client] .poker-seat-hero .poker-own-fan[data-hand-layout="rows"] {
+    top: calc(var(--plaque-offset) - 9px) !important;
+}
+@media (max-width: 520px) {
+    .poker-room[data-table-finish] .poker-table:is([data-seat-count="8"],[data-seat-count="9"]) .poker-seat:not(.poker-seat-hero) {
+        --portrait-size: 30px;
+        --plaque-width: clamp(80px,23.6cqw,102px);
+    }
+    .poker-room[data-table-finish]:not([data-desktop-client]) .poker-table:is([data-seat-count="8"],[data-seat-count="9"]) .poker-seat:not(.poker-seat-hero) .poker-seat-plaque {
+        min-height: 32px;
+        padding-block: 0 !important;
+    }
+    .poker-room[data-table-finish] .poker-table:is([data-seat-count="8"],[data-seat-count="9"]) .poker-community {max-width: 42%}
+}
+@media (max-width: 520px) and (max-height: 710px) {
+    .poker-room[data-table-finish] .poker-table[data-seat-count="5"] .poker-community,
+    .poker-room[data-table-finish] .poker-table .poker-community.has-second-board {max-width: 45%}
+}
+
+@media (max-width: 520px) and (max-height: 710px) {
+    .poker-room[data-table-finish] .poker-table:is([data-seat-count="8"],[data-seat-count="9"]) .poker-seat-hero {
+        left: max(72px,22cqw) !important;
+    }
+}
+
+/* Start secondary labels after the portrait, stack and active clock. */
+.poker-room[data-table-finish] .poker-seat-hero :is(.poker-hand-status,.poker-bet-hero,.poker-result-meta) {
+    translate: var(--seat-detail-shift,0px) 0;
+}
+
+/* The lettering stays on the felt, in the same measured lane as the board. */
+.poker-room[data-desktop-client="true"] .poker-community .poker-table-caption:has(.poker-felt-table-line) {
+    display:flex;
+    top:calc(100% + 4px);
+    width:clamp(180px,37cqw,440px);
+    max-width:78cqw;
+    height:auto;
+    min-height:0;
+    gap:2px;
+    opacity:1;
+    color:#eee6d5b8;
+    text-shadow:0 1px 1px #080b0d,0 -1px 0 #ffffff18;
+    line-height:1.1;
+}
+.poker-room[data-desktop-client="true"] .poker-table-caption:has(.poker-felt-table-line) > :is(.poker-felt-wordmark,.poker-felt-club-name,.poker-felt-details){display:none}
+.poker-room .poker-felt-table-line,.poker-room .poker-felt-game-line {
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font:600 clamp(11px,1.5cqh,15px)/1.12 system-ui,sans-serif;
+    letter-spacing:.025em;
+}
+.poker-room .poker-felt-game-line {font-size:clamp(10px,1.28cqh,13px);font-weight:500;color:#eee6d5aa}
+
+@supports (background-clip: text) {
+    .poker-room[data-desktop-client="true"] .poker-felt-table-line {
+        background:repeating-linear-gradient(115deg,#d6cdbd 0 1px,#b8ae9e 1px 2px);
+        background-clip:text;
+        color:transparent;
+        text-shadow:none;
+        filter:drop-shadow(0 1px 0 #11181c);
+    }
+}
+@media (max-height: 720px) {
+    .poker-room[data-desktop-client="true"] .poker-community.has-second-board {
+        width:min(34%,30cqh,260px);
+        gap:4px;
+    }
+}
+
+/* Keep all three runouts in the clear horizontal space between the seats. */
+.poker-room[data-desktop-client="true"] .poker-community.has-third-board {
+    display:grid;
+    width:min(59%,77cqh,730px);
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:clamp(6px,1cqw,15px);
+}
+.poker-room[data-desktop-client="true"] .poker-community.has-third-board .poker-board {
+    align-self:start;
+    padding-bottom:12px;
+}
+.poker-room[data-desktop-client="true"] .poker-community.has-third-board .poker-board-secondary > span:first-child {
+    left:50%;
+    right:auto;
+    top:auto;
+    bottom:0;
+    transform:translateX(-50%);
+    line-height:10px;
+    padding:0 3px;
+}
+
+
+/* Keep a portrait hand attached to its own plaque. The row layout and
+   individually selectable discard cards have their own hit areas. */
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat-hero:not([data-cards-spread="true"]):not([data-hand-layout="rows"]) {
+    --poker-fan-width: clamp(30px, 9.9cqw, 50px);
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-table[data-omaha-fan] .poker-seat-hero:not([data-hand-layout="rows"]) {
+    --poker-fan-step: .46;
+}
+
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat-hero:not([data-cards-spread="true"]) .poker-own-fan:not([data-hand-layout="rows"]) {
+    left: 50% !important;
+    top: calc(var(--plaque-offset) - var(--poker-fan-width) * .28 - 4px) !important;
+    transform: translate(-50%,-100%) !important;
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat:not(.poker-seat-hero) .poker-opponent-fan.is-hidden {
+    --poker-fan-width: clamp(21px, 6.4cqw, 34px);
+    top: calc(var(--plaque-offset) - var(--poker-fan-width) * 1.52 - 3px) !important;
+}
+
+/* The active seat already has an avatar countdown and a numeric clock. */
+.poker-room[data-table-finish] .poker-seat .player-spotlight {display: none}
+
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-table:is([data-seat-count="2"],[data-seat-count="3"]) .poker-seat-hero:not([data-cards-spread="true"]):not([data-hand-layout="rows"]) {
+    left: calc(26.3cqw - var(--poker-hero-size,64px) / 2) !important;
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-seat-hero .poker-bet-hero {
+    left: calc(50% + var(--poker-fan-span) / 2 + var(--poker-fan-width) * .65 + 30px);
+    top: calc(var(--plaque-offset) - 12px);
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-action-meta.flex {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    background: #0c1018;
+    box-shadow: 15px 0 #0c1018, -15px 0 #0c1018;
+}
+.poker-room[data-table-finish]:not([data-desktop-client]) .poker-action-dock:not(:has(.poker-action-buttons)) .poker-action-meta [role="status"]:not(.poker-showdown-summary) {
+    position: static !important;
+    transform: none !important;
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+    padding: 2px;
+    background: transparent;
+    line-height: 1.2;
+}
+
+/* The Android waiting row has no betting buttons above it. Size the dock
+   to its content so a short viewport cannot push the status past the edge. */
+.poker-room[data-table-finish]:not([data-iphone]):not([data-desktop-client]).is-seated > .poker-action-dock:not(:has(.poker-action-buttons)):has(.poker-action-meta [role="status"]:not(.poker-showdown-summary)) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    gap: 0;
+    padding-block: 0 max(6px, env(safe-area-inset-bottom, 0px));
+}
+
+
+/* The voluntary reveal shares the footer with table chat. Only a published
+   reveal becomes SHOWN. Keep the result readable on a narrow display. */
+.poker-room .poker-action-dock .poker-action-meta:has(.poker-footer-show,.poker-footer-shown) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 46px;
+    background: #0c1018;
+}
+.poker-room .poker-action-dock .poker-action-meta:has(.poker-footer-show,.poker-footer-shown) [role="status"] {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    max-height: 56px;
+    padding: 2px 4px;
+    overflow: auto;
+    pointer-events: auto;
+    white-space: normal;
+}
+.poker-room .poker-action-meta:has(.poker-footer-show,.poker-footer-shown) > .w-9:last-child {display: none}
+.poker-footer-show,.poker-footer-shown {
+    flex: none;
+    color: #eafffc;
+    background: #153b41;
+    border: 1px solid #6caeb1;
+    border-radius: 9px;
+    text-align: center;
+    font: 650 11px/1.15 system-ui,sans-serif;
+}
+.poker-footer-show {min-height: 44px; padding: 3px 7px; touch-action: manipulation}
+.poker-footer-show strong,.poker-footer-show small {display: block}
+.poker-footer-show small {margin-top: 2px; font-size: 10px; color: #bfe4de}
+.poker-footer-show:disabled {opacity: .75}
+.poker-footer-show:focus-visible {outline: 2px solid white; outline-offset: 1px}
+.poker-footer-shown {padding: 6px; background: #162b28; border-color: #50766b}
+
+/* At showdown the reserved betting-button grid is empty. Size the dock
+   to the reveal row on short Android screens as well as tall ones. */
+.poker-room[data-table-finish]:not([data-iphone]):not([data-desktop-client]) > .poker-action-dock:has(.poker-footer-show,.poker-footer-shown) {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    padding-block: 0 max(4px,env(safe-area-inset-bottom,0px));
+}
+
+/* Fill the installed iPhone window behind its home indicator. Reserve the
+   bottom inset once, inside the dock, so the controls stay above gestures. */
+#root:has(.poker-room[data-iphone-home]) {
+    padding-bottom: 0 !important;
+    background: linear-gradient(#071322,#0c1018) !important;
+}
+.poker-room[data-iphone-home] > .poker-action-dock {
+    padding-bottom: env(safe-area-inset-bottom,0px) !important;
+    background: #0c1018 !important;
+}
+.poker-room[data-iphone-home] > .pt-stage {
+    bottom: calc(clamp(52px,150px - 11dvh,84px) + env(safe-area-inset-bottom,0px));
+}
+
+
+/* Omaha cards radiate from one pivot. Their lower edges tuck behind the
+   plaque while the printed ranks and suits remain above it. */
+.poker-room[data-table-finish] .poker-table[data-omaha-fan]:not(:has(.poker-own-fan[data-hand-layout="rows"])) .poker-hole-cards[data-omaha-count]:not([data-hand-layout="rows"]) {
+    width: var(--poker-fan-width);
+    gap: 0 !important;
+}
+.poker-room[data-table-finish] .poker-table[data-omaha-fan]:not(:has(.poker-own-fan[data-hand-layout="rows"])) .poker-hole-cards[data-omaha-count]:not([data-hand-layout="rows"]) > span.inline-block {
+    transform: rotate(var(--omaha-card-angle)) !important;
+    transform-origin: 50% 220% !important;
+}
+.poker-room[data-table-finish] .poker-table[data-omaha-fan]:not(:has(.poker-own-fan[data-hand-layout="rows"])) .poker-hole-cards[data-omaha-count]:not([data-hand-layout="rows"]) > span.inline-block + span.inline-block {
+    margin-left: calc(0px - var(--poker-fan-width)) !important;
+}
+.poker-room[data-table-finish] .poker-table[data-omaha-fan]:not(:has(.poker-own-fan[data-hand-layout="rows"])) .poker-seat-hero:not([data-cards-spread="true"]) .poker-own-fan[data-omaha-count]:not([data-hand-layout="rows"]) {
+    left: 50% !important;
+    right: auto !important;
+    top: calc(var(--plaque-offset) - 2px) !important;
+    transform: translate(-50%,-100%) !important;
+}
+.poker-room[data-table-finish] .poker-table[data-omaha-fan]:not(:has(.poker-own-fan[data-hand-layout="rows"])) .poker-seat:not(.poker-seat-hero) .poker-opponent-fan[data-omaha-count] {
+    left: 50% !important;
+    right: auto !important;
+    top: calc(var(--plaque-offset) - var(--poker-fan-width) * 1.4 - 4px) !important;
+    translate: var(--poker-fan-x,0px) var(--omaha-seat-lift,0px) !important;
+    transform: translateX(-50%) !important;
+}

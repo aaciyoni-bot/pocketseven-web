@@ -1,0 +1,12 @@
+:root{--seven:#78dbd5;--panel:#10232b;--edge:#374c53;--muted:#abc0c6}
+body.poker-theme #root .login-screen,body.poker-theme #root .login-page,body.poker-theme #root .reference-lobby,body.poker-theme #root .blue-club-screen{background:linear-gradient(#06101699,#061016f5),url('./club-room.webp') center/cover!important;font-family:Inter,"Segoe UI",sans-serif}
+body.poker-theme #root .login-content{min-height:100svh;padding-top:max(5vh,20px);justify-content:center}
+body.poker-theme #root .login-hero{width:100%;height:48px;margin:12px auto}
+body.poker-theme #root .login-orb,.login-screen .login-button:before{display:none!important}
+body.poker-theme #root .login-tagline{top:8px}
+body.poker-theme #root .login-button{background:var(--panel)!important;color:#f3f7f7!important;border:1px solid #48747a;border-radius:14px}
+body.poker-theme #root .login-button--code{background:var(--seven)!important;color:#071319!important;text-shadow:none}
+body.poker-theme #root .poker-menu-overlay:before{background:url('./table-menu.webp') center/cover}
+body.poker-theme #root .poker-room{background:#071319 url('./game-table.webp') center/cover!important}
+@media(orientation:landscape){body.poker-theme #root .poker-room{background-image:url('./game-table-wide.webp')!important}}
+body.poker-theme #root .club-lobby .blue-game-picker{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}

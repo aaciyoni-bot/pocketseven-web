@@ -1,0 +1,40 @@
+/* Real club cards occupy the same glass face as the existing Create club card. */
+body.poker-theme #root .blue-club-stage .pu-picker-card{
+  position:relative;width:100%;height:100%;box-sizing:border-box;
+  display:grid;grid-template-columns:minmax(0,73%);grid-template-rows:none;grid-auto-rows:max-content;
+  justify-content:center;align-content:center;justify-items:center;align-items:center;gap:4px;padding:4% 0;
+  border:0;border-radius:50%;box-shadow:none;overflow:visible;
+  background:transparent url("../brand/club-glass-v333.webp") center/contain no-repeat;
+}
+body.poker-theme #root .blue-club-stage .pu-picker-art{
+  display:contents;
+}
+body.poker-theme #root .blue-club-stage .pu-picker-art>img,
+body.poker-theme #root .blue-club-stage .pu-picker-monogram{
+  display:grid;grid-row:1;place-items:center;box-sizing:border-box;width:60px;height:60px;
+  padding:3px;border-radius:10px;background:#080d13;object-fit:contain;
+}
+body.poker-theme #root .blue-club-stage .pu-picker-identity{grid-row:2;width:100%;text-align:center;gap:2px}
+body.poker-theme #root .blue-club-stage .pu-picker-identity>strong{
+  color:#f5f9ff;font:800 clamp(19px,5.55vw,23px)/1.05 system-ui,sans-serif;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;
+  letter-spacing:-.025em;text-shadow:0 1px 3px #0009;
+}
+body.poker-theme #root .blue-club-stage .pu-picker-identity>span{color:#a7c8de;font-size:11px}
+body.poker-theme #root .blue-club-stage .pu-counts{grid-row:3;width:100%;text-align:center;}
+body.poker-theme #root .blue-club-stage .pu-live-counts{
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 8px;
+  padding:2px 0 0;border:0;border-radius:0;background:none;
+}
+body.poker-theme #root .blue-club-stage .pu-stat{
+  display:flex;flex-direction:row;align-items:center;gap:3px;padding:0;border:0;
+}
+body.poker-theme #root .blue-club-stage .pu-stat-value{gap:3px}
+body.poker-theme #root .blue-club-stage .pu-stat-value b{font:750 13px/1.1 system-ui,sans-serif}
+body.poker-theme #root .blue-club-stage .pu-stat-value .pu-mark{width:12px;height:12px}
+body.poker-theme #root .blue-club-stage .pu-stat-label{font:600 10px/1.2 system-ui,sans-serif;color:#d7e4ef}
+body.poker-theme #root .blue-club-stage .pu-total{padding-top:4px;line-height:1.15;color:#b5c5d2}
+body.poker-theme #root .blue-club-stage .pu-picker-art .pu-corner-badge{
+  position:static;grid-row:4;transform:none;
+  border-radius:20px;padding:2px 7px;line-height:1.15;
+}
