@@ -5,19 +5,19 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="465">
-    <script src="assets/js/app-update.js?v=465" defer></script>
+    <meta name="app-version" content="466">
+    <script src="assets/js/app-update.js?v=466" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
     <title>POCKETSEVEN</title>
-    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="manifest" href="manifest.webmanifest?v=466">
     <meta name="theme-color" content="#06111c">
     <!-- dark color-scheme: Android paints the system-bar / keyboard / overscroll
          areas DARK in the installed app instead of a light strip -->
     <meta name="color-scheme" content="dark">
-    <link rel="icon" type="image/png" sizes="192x192" href="assets/seven.svg">
-    <link rel="apple-touch-icon" href="assets/seven.svg">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="mark.svg?v=466">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=466">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1182,7 +1182,7 @@ body{font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}.aurora-bg{
 </script>
 <link rel="stylesheet" href="assets/css/poker-iphone.css?v=7">
 <link rel="stylesheet" href="assets/css/poker-table-finish.css?v=8">
-<link rel="stylesheet" href="assets/css/clubculation.css?v=summary-row-edits-1"><link rel="preload" as="image" href="assets/ps-logo.svg"><style id="pocketseven-launch-style">
+<link rel="stylesheet" href="assets/css/clubculation.css?v=summary-row-edits-1"><link rel="preload" as="image" href="assets/ps-logo.svg?v=466"><style id="pocketseven-launch-style">
 .pocketseven-launch {position:fixed;inset:0;z-index:1;display:grid;place-items:center;background:#020815;color:#e5edfa;direction:ltr;text-align:center}
 .pocketseven-launch .launch-brand {width:min(69vw,390px);display:grid;justify-items:center}
 .pocketseven-launch .launch-brand img {display:block;width:100%;height:auto}
@@ -1761,7 +1761,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-clubs.css?v=464">
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
-<link rel="stylesheet" href="assets/ps-table.css?v=464">
+<link rel="stylesheet" href="assets/ps-table.css?v=466">
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -1770,7 +1770,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
   <linearGradient id="pcGBlk" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#6f6f6f"/><stop offset="0.5" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0e0e0e"/></linearGradient>
 </defs></svg>
 
-    <div id="root" class="h-full w-full"><main class="pocketseven-launch" aria-label="Opening POCKETSEVEN"><div class="launch-brand"><img src="assets/ps-logo.svg" width="312" height="150" alt="POCKETSEVEN" fetchpriority="high"><p>BY Orizis Technology</p></div></main></div>
+    <div id="root" class="h-full w-full"><main class="pocketseven-launch" aria-label="Opening POCKETSEVEN"><div class="launch-brand"><img src="assets/ps-logo.svg?v=466" width="312" height="150" alt="POCKETSEVEN" fetchpriority="high"><p>BY Orizis Technology</p></div></main></div>
     <script>
         // assets/js/app-update.js owns service-worker and foreground update checks.
         // Agent invitation link: keep the referral until sign-in completes
@@ -2385,9 +2385,9 @@ try {
 }
 try {
   // classic two-color deck by default (owner preference); 4-color stays opt-in
-  window.__pkDeck4 = localStorage.getItem('pkDeck4') !== '0';
+  window.__pkDeck4 = localStorage.getItem('pkDeck4') === '1';
 } catch (e) {
-  window.__pkDeck4 = true;
+  window.__pkDeck4 = false;
 }
 const playSnd = (type, times = 1, gapSec = 0) => {
   // A brief haptic cue accompanies the optional turn sound.
@@ -5063,7 +5063,8 @@ function tournamentBoardShift(rows, blockers, field, limit, low = -limit, high =
 
 function positionTournamentBets(field, room = field.closest('[data-tournament-table]')) {
   if (!room) return;
-  const nodes = [...field.querySelectorAll('.poker-bet[data-player-uid]')];
+  const classic = !room.hasAttribute('data-tournament-table') && getComputedStyle(field).getPropertyValue('--classic-bets').trim() === '1';
+  const nodes = [...field.querySelectorAll('.poker-bet[data-player-uid]')].filter(node=>!classic || !node.classList.contains('poker-bet-hero'));
   if (!nodes.length) return;
   const rect = element => element.getBoundingClientRect();
   const bounds = rect(field), gap = 6;
@@ -5077,6 +5078,9 @@ function positionTournamentBets(field, room = field.closest('[data-tournament-ta
   if (field.hasAttribute('data-iphone-seat-layout')) {
     const chips = field.querySelector('.poker-collected-pot');
     if (chips && chips.offsetWidth) obstacles.push(rect(chips));
+  }
+  if (classic) {
+    for (const part of field.querySelectorAll('.player-pod,.poker-bet-hero,.poker-collected-pot,.poker-turn-clock')) obstacles.push(rect(part));
   }
   const owners = new Map([...field.querySelectorAll('.poker-seat[data-player-uid]')].map(seat =>
     [seat.dataset.playerUid, seat.querySelector('.poker-seat-plaque')]));
@@ -5354,11 +5358,14 @@ function positionPokerCommunity(field) {
   positionPokerBoardAndSeats(field, () => {
     const plaque = heroFan?.closest('.poker-seat').querySelector('.poker-seat-plaque');
     const parts = Array.from(heroFan?.children || []).filter(el => el.tagName === 'SPAN' && el.offsetWidth && el.offsetHeight);
-    heroFit = plaque && parts.length ? pinPokerHeroFan(box(plaque), bounds(parts), surface) : null;
+    const lowerHand = heroFan && getComputedStyle(heroFan).getPropertyValue('--classic-lower-hand').trim() === '1';
+    heroFit = plaque && parts.length ? (lowerHand ? bounds(parts) : pinPokerHeroFan(box(plaque), bounds(parts), surface)) : null;
     // Keep an opponent's plaque visibly separate from the local pair.
     const protectedLane = mobilePair && heroFit ? {...heroFit, top: heroFit.top - 18} : heroFit;
     clearPokerHeroLane(field, surface, protectedLane);
-    return heroFit;
+    // Account for the portrait above the plaque when measuring board clearance.
+    const portrait = lowerHand && plaque?.querySelector('.player-pod');
+    return portrait && heroFit ? {...heroFit, top:Math.min(heroFit.top,box(portrait).top - 4)} : heroFit;
   });
   const betsPlacedAfterHands = room.matches('[data-desktop-client][data-tournament-table]');
   const obstacles = Array.from(room.querySelectorAll('.poker-seat-plaque,.poker-hand-status,.poker-result-meta:not(:empty),.poker-bet,.poker-board,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-action-dock'))
@@ -5416,7 +5423,8 @@ function positionPokerCommunity(field) {
     else delete community.dataset.captionObscured;
   }
   placeTournamentPot(field);
-  positionTournamentBets(field);
+  const classicBets = getComputedStyle(field).getPropertyValue('--classic-bets').trim() === '1';
+  positionTournamentBets(field, classicBets ? room : undefined);
 }
 const usePokerFlightPoints = (ref, from, to, options = {}) => {
   const [points, setPoints] = React.useState({from, to});
@@ -6846,7 +6854,7 @@ function AuthView({error = '', loading = false, onRetry} = {}) {
   return h('section', {className:'login-screen', dir:'ltr', 'aria-label':'Sign in to PocketSeven'},
     h('div', {className:'login-page' + (step !== 'idle' ? ' login-page--code' : '')},
       h('div', {className:'login-content'},
-        h('img', {className:'login-brand', src:'assets/ps-logo.svg', width:312, height:150, alt:'POCKETSEVEN', fetchpriority:'high'}),
+        h('img', {className:'login-brand', src:'assets/ps-logo.svg?v=466', width:312, height:150, alt:'POCKETSEVEN', fetchpriority:'high'}),
         h('div', {className:'login-hero', 'aria-hidden':true}),
         h('h1', {className:'login-title'}, step==='idle'?'Your seat is waiting.':'Play as a guest'),
         h('p', {className:'login-intro'}, step==='idle'?'Sign in and join the game.':'Your guest profile is saved on this device.'),
@@ -7553,7 +7561,7 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
   }, React.createElement('header',{className:'ps-club-head',ref:toolsRef},
     React.createElement('button',{type:'button',className:'ps-club-avatar','aria-label':'Player menu for '+(user.username||'Player'),'aria-controls':'ps-club-profile','aria-expanded':toolsOpen,onClick:()=>setToolsOpen(v=>!v)},
       React.createElement('img',{src:avatarUrl(user),alt:'',width:46,height:46})),
-    React.createElement('img',{className:'ps-head-logo',src:'assets/ps-logo.svg',alt:'PocketSeven',width:148,height:74}),
+    React.createElement('img',{className:'ps-head-logo',src:'assets/ps-logo.svg?v=466',alt:'PocketSeven',width:148,height:74}),
     React.createElement('button',{type:'button',ref:toolsToggle,className:'ps-club-hamburger','aria-label':'Club picker menu','aria-expanded':toolsOpen,'aria-controls':'ps-club-profile',onClick:()=>setToolsOpen(v=>!v)},
       React.createElement('span',{'aria-hidden':true})),
     React.createElement('div',{className:'ps-club-profile',id:'ps-club-profile',hidden:!toolsOpen},
@@ -8522,7 +8530,7 @@ function AdditionalTableLobby({origin,tables,tournaments,user,ready,error,onRetr
   }
   return h('section',{className:'additional-table-lobby',dir:'ltr','aria-label':'Table lobby'},
     h('header',null,
-      h('img',{className:'table-picker-brand',src:'assets/ps-logo.svg',width:90,height:44,alt:'POCKETSEVEN'}),
+      h('img',{className:'table-picker-brand',src:'assets/ps-logo.svg?v=466',width:90,height:44,alt:'POCKETSEVEN'}),
       h('button',{type:'button',onClick:onBack},'‹ Back to table'),h('h1',null,'Add a table')),
     seats.length>0 && h('div',{className:'multi-picker-seats',role:'navigation','aria-label':'Your tables'},
       seats.map(t=>h(AdditionalSeat,{key:t.docId,table:t,preview:miniPreviews[t.docId],focus:onOpen}))),
@@ -8642,7 +8650,7 @@ function ReferenceLobbyHeader({club, tables, user, balance, onOfficeCashier, onC
     h('div',{className:'ps-scene'},
       h('div',{className:'ps-top'},
         h('button',{type:'button',className:'ps-face',onClick:onProfile,'aria-label':'Open your profile',title:user.username},h('img',{src:avatarUrl(user),alt:'',width:48,height:48})),
-        h('img',{className:'ps-mark',src:'assets/ps-logo.svg',alt:'PocketSeven',width:144,height:70}),
+        h('img',{className:'ps-mark',src:'assets/ps-logo.svg?v=466',alt:'PocketSeven',width:144,height:70}),
         h('details',{ref:menu,className:'ps-hamburger'},h('summary',{'aria-label':'Club menu'},icon('fa-bars')),h('div',{className:'ps-pop'},
           h('strong',{dir:'auto'},user.username||'Player'),h(window.PokerAuthUI.PlayerId,{user}),
           action('fa-building-columns','My clubs',onClubs),action('fa-users-gear','Manage',canOpenBackoffice(user)&&onManage),
@@ -14057,7 +14065,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   showSideTables && React.createElement('aside',{className:'multi-side','aria-label':'Other tables'},
     otherPokerSeats.map(t=>React.createElement(AdditionalSeat,{key:t.docId,table:t,preview:miniPreviews[t.docId],desktop:true,focus:onSwitchSeat}))),
   desktopTable && !desktopTournament && React.createElement('div',{className:'poker-desktop-heading',dir:'ltr'},
-    React.createElement('img',{src:'assets/seven.svg',width:1100,height:367,alt:'POCKETSEVEN',draggable:false}),
+    React.createElement('img',{src:'assets/ps-logo.svg?v=466',width:1100,height:367,alt:'POCKETSEVEN',draggable:false}),
     React.createElement('span',null,tableState.tournament?.name||tableVariant,' · ',tableStakes)),
   tableInfoOpen && ReactDOM.createPortal(React.createElement('div', {className:'poker-info-overlay', onClick:closeTableInfo},
     React.createElement('section', {role:'dialog', 'aria-modal':true, 'aria-label':'Table details', className:'poker-info-dialog', onClick:e=>e.stopPropagation(), onKeyDown:e=>{if(e.key==='Escape'){e.stopPropagation();closeTableInfo();}else if(e.key==='Tab'){e.preventDefault();e.currentTarget.querySelector('button').focus();}}},
@@ -14304,7 +14312,10 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     src: "assets/design/table-blue-v333.webp",
     alt: "",
     draggable: false
-  }), React.createElement('img', {className:'approved-poker-material poker-rail-light',src:desktopTable?'assets/design/rail-led-landscape.svg':'assets/design/rail-led-portrait.svg',alt:'','aria-hidden':true,draggable:false})), tableState.tournament && tableState.tournament.final && React.createElement("div", {
+  }), React.createElement('img', {className:'approved-poker-material poker-rail-light',src:desktopTable?'assets/design/rail-led-landscape.svg':'assets/design/rail-led-portrait.svg',alt:'','aria-hidden':true,draggable:false})), !desktopTable && React.createElement('div',{className:'ps-felt-brand',dir:'ltr'},
+    React.createElement('img',{src:'assets/ps-logo.svg?v=466',alt:'PocketSeven',width:122,height:59,draggable:false}),
+    tableClubName && React.createElement('span',{className:'ps-felt-club',dir:'auto',title:tableClubName},tableClubName),
+    React.createElement('span',{className:'ps-felt-stakes'},[tableVariant,tableStakes].filter(Boolean).join(' · '))), tableState.tournament && tableState.tournament.final && React.createElement("div", {
     className: "ft-silver-halo absolute inset-0 pointer-events-none z-[6]",
     style: {
       borderRadius: 'inherit',
@@ -15257,7 +15268,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     onClick: closeTableMenu
   }, React.createElement("div", {
     className: "poker-menu-backdrop absolute inset-0 bg-black/70 backdrop-blur-[3px]"
-  }), React.createElement('div',{className:'poker-menu-brand','aria-hidden':true},React.createElement('img',{src:'assets/seven.svg',width:84,height:84,alt:'',draggable:false}),React.createElement('span',null,'POCKETSEVEN')), React.createElement("div", {
+  }), React.createElement('div',{className:'poker-menu-brand','aria-hidden':true},React.createElement('img',{src:'assets/ps-logo.svg?v=466',width:84,height:84,alt:'',draggable:false}),React.createElement('span',null,'POCKETSEVEN')), React.createElement("div", {
     className: "poker-menu-panel absolute inset-x-3 bottom-[max(18px,env(safe-area-inset-bottom))] animate-pop-in",
     role: 'dialog', 'aria-modal':true, 'aria-label':desktopControls?'Table controls':'Table menu',
     onClick: e => e.stopPropagation(),
@@ -18338,7 +18349,7 @@ function TourDrivers({
 const root = ReactDOM.createRoot(document.getElementById('root'));
 function PokerLaunchBrand({notice}){
     return React.createElement('main',{className:'pocketseven-launch','aria-label':'Opening POCKETSEVEN'},
-      React.createElement('div',{className:'launch-brand',dangerouslySetInnerHTML:{__html:"<img src=\"assets/ps-logo.svg\" width=\"312\" height=\"150\" alt=\"POCKETSEVEN\" fetchpriority=\"high\"><p>BY Orizis Technology</p>"}}),
+      React.createElement('div',{className:'launch-brand',dangerouslySetInnerHTML:{__html:"<img src=\"assets/ps-logo.svg?v=466\" width=\"312\" height=\"150\" alt=\"POCKETSEVEN\" fetchpriority=\"high\"><p>BY Orizis Technology</p>"}}),
       notice && React.createElement('p',{className:'launch-notice',role:'status'},notice));
   }
 function PokerLaunch(){

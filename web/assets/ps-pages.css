@@ -8,7 +8,7 @@ html body #root:has(>main>nav button[aria-pressed]){
 }
 #root>main>header{border-color:var(--ps-line);padding-top:max(10px,env(safe-area-inset-top))}
 #root>main>header span{min-width:0;text-align:center}
-#root>main>header a:first-child img{content:url('./ps-logo.svg');object-fit:contain;width:clamp(85px,24vw,132px);height:auto;aspect-ratio:2}
+#root>main>header a:first-child img{content:url('./ps-logo.svg?v=466');object-fit:contain;width:clamp(85px,24vw,132px);height:auto;aspect-ratio:2}
 #root>main>header a:last-child{color:var(--ps-accent);min-height:44px;display:flex;align-items:center}
 #root>main>nav{justify-content:center}
 #root>main>nav button,#root>main .panel>nav button,#root>main .tabs button{

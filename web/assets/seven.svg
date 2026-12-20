@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 180"><g font-family="Arial,sans-serif" text-anchor="middle" fill="#f3f7f7"><text x="280" y="43" font-size="37" font-weight="600" letter-spacing="20">POCKET</text><text x="270" y="142" font-size="116" font-weight="900" letter-spacing="3">SE<tspan fill="#78dbd5">7</tspan>EN</text><text x="274" y="176" font-size="20" letter-spacing="9" fill="#98e3e7">THE POKER CLUB</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 150" role="img" aria-label="Pocket Seven, The Poker Club">
+ <defs>
+ <linearGradient id="silver" x2="0%" y2="100%"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f6fbfc"/><stop offset="1" stop-color="#adc6cd"/></linearGradient>
+ <linearGradient id="sea" x2="0%" y2="100%"><stop stop-color="#89ffed"/><stop offset=".65" stop-color="#24efd4"/><stop offset="1" stop-color="#04d6bd"/></linearGradient>
+<path id="e" d="M0 0H51V16H18V27H48V42H18V55H51V71H0Z"/>
+ </defs>
+ <g text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="bold" fill="#f8ffff">
+  <text x="162" y="20" font-size="21" letter-spacing="13">POCKET</text>
+  <text x="159" y="144" font-size="15" letter-spacing="5">THE POKER CLUB</text>
+ </g>
+ <path d="M5 138H43M269 138H307" stroke="#71e5d4" stroke-width="1.7"/>
+ <g transform="translate(17 41) scale(.888 .94) skewX(-10)" fill="url(#silver)">
+  <path d="M55 22H37C36 16 32 14 26 14C21 14 18 16 18 20C18 31 56 23 56 49 Q56 73 27 73Q-2 73 -2 48H16Q17 57 28 57 C35 57 38 55 38 51C38 40 0 49 0 21Q0 -2 27 -2Q54 -2 55 22Z"/>
+  <use href="#e" x="60"/>
+  <g transform="skewX(10) translate(116 0)"><path fill="url(#silver)" d="M0 0H18L42.5 43.8 33.5 59.6Z"/><path fill="url(#sea)" d="M33.5 0H90L43.6 78 35.4 63.2 63.8 14.6H28.6Z"/></g>
+  <use href="#e" x="212"/>
+  <path transform="translate(34)" d="M235 71V0H253L278 41V0H295V71H277L252 30V71Z"/>
+ </g>
+</svg>

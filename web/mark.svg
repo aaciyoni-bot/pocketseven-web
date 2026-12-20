@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect x="11" y="11" width="170" height="170" rx="35" fill="#071319" stroke="#78dbd5" stroke-width="2"/>
-  <path fill="#78dbd5" d="M66 50H126V67L94 134H74L106 67H66Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PocketSeven"><defs>
+ <linearGradient id="silver" x2="0%" y2="100%"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f6fbfc"/><stop offset="1" stop-color="#adc6cd"/></linearGradient>
+ <linearGradient id="sea" x2="0%" y2="100%"><stop stop-color="#89ffed"/><stop offset=".65" stop-color="#24efd4"/><stop offset="1" stop-color="#04d6bd"/></linearGradient>
+</defs><rect width="128" height="128" rx="26" fill="#021319"/><g transform="translate(15 28) scale(1.09)"><path fill="url(#silver)" d="M0 0H18L42.5 43.8 33.5 59.6Z"/><path fill="url(#sea)" d="M33.5 0H90L43.6 78 35.4 63.2 63.8 14.6H28.6Z"/></g></svg>

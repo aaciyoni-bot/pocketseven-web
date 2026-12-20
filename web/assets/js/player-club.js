@@ -312,7 +312,7 @@ function Portal() {
   return React.createElement("main", null, React.createElement("header", null, React.createElement("a", {
     href: club?"/?club="+encodeURIComponent(club):"/"
   }, React.createElement("img", {
-    src: "/logo-wordmark.png?v=teal7",
+    src: "/assets/ps-logo.svg?v=466",
     alt: "Pocket Seven"
   })), React.createElement("span", null, viewer ? profile?.username || viewer.displayName || 'Player' : 'Pocket Seven Club'), React.createElement("a", {
     href: club?"/?club="+encodeURIComponent(club):"/"
