@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="468">
-    <script src="assets/js/app-update.js?v=468" defer></script>
+    <meta name="app-version" content="469">
+    <script src="assets/js/app-update.js?v=469" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1104,10 +1104,24 @@
         window.fb.signInCode = async token => { await _persist; return signInWithCustomToken(_auth, token); };
         const _fx = getFunctions(app);
         const _eu = getFunctions(app, 'europe-west1');
-        const _call = (client, name, data) => httpsCallable(client, 'seven'+name[0].toUpperCase()+name.slice(1),{timeout:(name === 'pkSettlementReport' || name === 'pkSettlementTerms') ? 125000 : 20000})(data).then(r => r.data);
-        const _action = (window.PokerRuntime?.actionTransport || ((primary, fallback) => fallback))(data => _call(_eu,'pkActEurope',data), data => _call(_fx,'pkAct',data));
-        window.fb.fx = (name, data) => {
-            const run = () => name === 'pkAct' ? _action(data) : _call(_fx,name,data);
+        const _call = (client, name, data) => httpsCallable(client, 'seven'+name[0].toUpperCase()+name.slice(1),{timeout:name==='pkActEurope' ? 4500 : (name === 'pkSettlementReport' || name === 'pkSettlementTerms') ? 125000 : 20000})(data).then(r => r.data);
+        // Warm DNS/TLS without sending a game command or credentials. The
+        // callable still verifies the user, the turn and the receipt in Firestore.
+        window.fb.prepareAction = () => {
+            const link=document.createElement('link');
+            link.rel='preconnect';
+            link.href='https://europe-west1-'+firebaseConfig.projectId+'.cloudfunctions.net';
+            link.crossOrigin='anonymous';
+            document.head.appendChild(link);
+            return () => link.remove();
+        };
+        // Limit the wait for a stalled regional connection. Only the original
+        // payload reaches either endpoint. The guard stays local to this tab.
+        const _action = (window.PokerRuntime?.actionTransport || ((primary, fallback) => fallback))(
+            ticket => _call(_eu,'pkActEurope',ticket.data),
+            ticket => ticket.current() ? _call(_fx,'pkAct',ticket.data) : null);
+        window.fb.fx = (name, data, current=()=>true) => {
+            const run = () => name === 'pkAct' ? _action({requestId:data.requestId,data,current}) : _call(_fx,name,data);
             const result = window.PokerRuntime?.timings?.measure ? window.PokerRuntime.timings.measure(name, run) : run();
             return result.catch(error => {
                 if (['godPeek','godLobbyCounts','pkBotChat','pkBotTurn'].includes(name) && /permission-denied|unauthenticated/.test(error?.code || ''))
@@ -1125,6 +1139,13 @@
         getRedirectResult(_auth).catch(() => {});
         window.dispatchEvent(new Event('firebase-ready'));
     </script>
+<style id="ps-move-styles">
+/* Updates can only run in the lobby. Keep the notice off the action row. */
+body:has(.poker-room[data-ps-foreground]) > .app-update-notice{display:none!important}
+.poker-action-buttons button,.poker-action-meta button,.multi-actions button{touch-action:manipulation}
+.poker-action-meta .ps-move-feedback{color:#c1d8d7;font-size:13px;font-variant-numeric:tabular-nums}
+.poker-action-meta .ps-move-feedback strong{font-weight:850;letter-spacing:.025em;color:#6af2db}
+</style>
 <style id="table-chat-design">
 .table-chat__sent{padding:8px 12px;font-size:12px;text-align:center;color:#93e0cd;background:#133e36;flex-shrink:0}
 /* Responsive chat drawer: preserve the game geometry and mobile action area. */
@@ -1764,7 +1785,8 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-clubs.css?v=464">
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
-<link rel="stylesheet" href="assets/ps-table.css?v=468">
+<link rel="preload" href="assets/ps-card-v7.webp?v=469" as="image" fetchpriority="low">
+<link rel="stylesheet" href="assets/ps-table.css?v=469">
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -1804,7 +1826,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
     <script src="assets/js/poker-range-model.js?v=356"></script>
 <script>
 
-const pokerCommand=async(name,data,scope='')=>{
+const pokerCommand=async(name,data,scope='',currentTurn=()=>true)=>{
   // A dialog opened before sign-out or grant expiry must not submit a privileged operation.
   const operatorOnly=name==='pkTableCreate'||name==='pkBotLobbyConfigure'||name==='pkBotChat'||name==='pkBotTurn'||
     name==='pkClubSettings'&&Object.prototype.hasOwnProperty.call(data?.patch||{},'botsAuto')||
@@ -1814,7 +1836,10 @@ const pokerCommand=async(name,data,scope='')=>{
   const identity=window.fb?.auth?.currentUser;
   const checkAccess=()=>{if(operatorOnly&&!isGodUser(identity)) throw new Error('This action is unavailable.');};
   checkAccess();
-  const clean=JSON.parse(JSON.stringify(data));const key=String(window.fb.auth?.currentUser?.uid||'')+':'+scope+':'+name+':'+JSON.stringify(clean),pending=window.__pkPending||(window.__pkPending=new Map());if(pending.has(key))return pending.get(key);const payload={...clean,requestId:clean.requestId||crypto.randomUUID()};const task=(async()=>{for(let attempt=0;;attempt++){try{checkAccess();const result=await window.fb.fx(name,payload);if(['pkClubMember','pkProfile'].includes(name)&&window.dispatchEvent&&window.Event)window.dispatchEvent(new window.Event('pk-club-changed'));return result;}catch(e){if(attempt>=1||!['functions/unavailable','functions/deadline-exceeded'].includes(e.code))throw e;}}})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}};
+  const current=()=>identity?.uid===window.fb.auth?.currentUser?.uid && currentTurn();
+  const clean=JSON.parse(JSON.stringify(data));const key=String(window.fb.auth?.currentUser?.uid||'')+':'+scope+':'+name+':'+JSON.stringify(clean),pending=window.__pkPending||(window.__pkPending=new Map());if(pending.has(key))return pending.get(key);const payload={...clean,requestId:clean.requestId||crypto.randomUUID()};const task=(async()=>{for(let attempt=0;;attempt++){try{checkAccess();
+    if(name==='pkAct' && !current())return null;
+    const result=await (name==='pkAct'?window.fb.fx(name,payload,current):window.fb.fx(name,payload));if(['pkClubMember','pkProfile'].includes(name)&&window.dispatchEvent&&window.Event)window.dispatchEvent(new window.Event('pk-club-changed'));return result;}catch(e){if(attempt>=1||!['functions/unavailable','functions/deadline-exceeded'].includes(e.code))throw e;}}})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}};
 // Assemble every page before exposing totals or exports. A failed page must never
 // turn a partial report into a successful-looking settlement.
 const loadClubDirectoryReport = async (options, scope='') => {
@@ -4212,7 +4237,7 @@ function pokerPayoutPoints(table, marker, seat) {
     [plaque.left-halfW-gap,ay],[plaque.right+halfW+gap,ay]
   ];
   const room=table.closest('.poker-room');
-  const obstacles=[...room.querySelectorAll('.poker-seat-plaque,.poker-hole-cards > span,.poker-board,.poker-total-pot,.poker-hand-status,.poker-bet,.poker-action-dock,.poker-table-tools button')]
+  const obstacles=[...room.querySelectorAll('.poker-seat-plaque,.player-pod,.poker-seat-action,.poker-collected-pot,.poker-hole-cards > span,.poker-tour-banner,.ft-banner,.ps-felt-brand span,.ps-felt-brand img,.poker-board,.poker-god-future-card>small,.poker-total-pot,.poker-hand-status,.poker-bet,.poker-action-dock,.poker-table-tools button')]
     .map(rect).filter(r=>r.width && r.height);
   let best=null;
   for (const [cx,cy] of destinations) {
@@ -4700,7 +4725,7 @@ const positionPokerBoardAndSeats = (field, reserveHero) => {
     // The rotated outside cards extend beyond the flex box. Measure both ends
     // before placing the board or the bets, including after a viewport resize.
     const adjustments = [];
-    for (const fan of field.querySelectorAll('.poker-hole-cards:not([data-hand-layout="rows"])')) {
+    for (const fan of field.querySelectorAll('.poker-hole-cards:not(.poker-opponent-fan):not([data-hand-layout="rows"])')) {
       const first = fan.firstElementChild, last = fan.querySelector(':scope > span.inline-block:last-of-type');
       if (!first?.classList.contains('inline-block') || !last) continue;
       const offset = parseFloat(fan.style.getPropertyValue('--poker-fan-x')) || 0;
@@ -4715,7 +4740,7 @@ const positionPokerBoardAndSeats = (field, reserveHero) => {
   const compact = base.height < 730 && Number(field.dataset.seatCount) >= 5 &&
     !field.closest('[data-desktop-client]');
   const sharedPivot = field.hasAttribute('data-omaha-fan') && !field.querySelector('.poker-own-fan[data-hand-layout="rows"]');
-  const hands = compact ? Array.from(field.querySelectorAll('.poker-hole-cards'), fan => {
+  const hands = compact ? Array.from(field.querySelectorAll('.poker-hole-cards:not(.poker-opponent-fan)'), fan => {
     const rectangles = [fan, ...fan.querySelectorAll('.card-face,.card-back')].map(n => n.getBoundingClientRect());
     return {owner:fan.closest('.poker-seat'),tucked:fan.hasAttribute('data-omaha-count') && sharedPivot,
       left:Math.min(...rectangles.map(r=>r.left)), right:Math.max(...rectangles.map(r=>r.right)),
@@ -4840,7 +4865,7 @@ const positionPokerBoardAndSeats = (field, reserveHero) => {
   // Reset before measuring so repeated renders/resizes never accumulate a shift.
   community.style.setProperty('--poker-board-shift','0px');
   community.removeAttribute('data-caption-obscured');
-  const rows = [...community.querySelectorAll('.poker-board,.poker-total-pot,.poker-table-caption:has(.poker-felt-table-line)')].map(node => node.getBoundingClientRect()).filter(r => r.width && r.height);
+  const rows = [...community.querySelectorAll('.poker-board,.poker-god-future-card>small,.poker-total-pot,.poker-table-caption:has(.poker-felt-table-line)')].map(node => node.getBoundingClientRect()).filter(r => r.width && r.height);
   if (!rows.length) return;
   const rect = r => ({left:r.left-base.left,right:r.right-base.left,top:r.top-base.top,bottom:r.bottom-base.top,height:r.height});
   const board = {left:Math.min(...rows.map(r=>r.left))-base.left,right:Math.max(...rows.map(r=>r.right))-base.left,top:Math.min(...rows.map(r=>r.top))-base.top,bottom:Math.max(...rows.map(r=>r.bottom))-base.top};
@@ -4850,7 +4875,7 @@ const positionPokerBoardAndSeats = (field, reserveHero) => {
   const upperLimit = Math.max(8, base.height*.23);
   const heroEdge = reservedHero && !community.classList.contains("has-second-board") ? reservedHero.top-base.top-7 : Infinity;
   const lowerLimit = Math.min(base.height*.76,heroEdge,...controls.map(r=>r.top-8));
-  const panels=[...field.querySelectorAll('.poker-player-info,.poker-result-meta,.poker-bet')].map(n=>({...rect(n.getBoundingClientRect()),gap:1})).filter(r=>r.right>r.left&&r.height>0);
+  const panels=[...field.querySelectorAll('.poker-player-info,.poker-result-meta,.poker-bet-hero')].map(n=>({...rect(n.getBoundingClientRect()),gap:1})).filter(r=>r.right>r.left&&r.height>0);
   const next = pokerBoardLane({board,rows:rows.map(rect),obstacles:field.closest('.poker-room[data-table-finish]') ? (reservedHero ? [...panels,{...rect(reservedHero),priority:8}] : panels) : [...holes,...panels],top:upperLimit,bottom:lowerLimit,gap:7});
   const shift = Math.round((next.top-board.top)*10)/10;
   community.style.setProperty('--poker-board-shift',shift+'px');
@@ -5008,7 +5033,7 @@ function placeTournamentPot(field) {
     return [...scope.querySelectorAll(selector)].filter(node => node.offsetWidth && node.offsetHeight &&
       getComputedStyle(node).visibility !== 'hidden').map(box);
   }
-  const seats = visibleRects(field, '.poker-seat-plaque,.poker-seat-action,.poker-hole-cards > span,.poker-result-meta:not(:empty),.poker-hand-status,.poker-empty-seat,.poker-leave-status');
+  const seats = visibleRects(field, '.poker-seat-plaque,.player-pod,.poker-seat-action,.poker-own-fan > span,.poker-result-meta:not(:empty),.poker-hand-status,.poker-empty-seat,.poker-leave-status');
   const controls = visibleRects(room, '.poker-table-tools button,.poker-action-buttons,.poker-action-meta');
   const blockers = seats.concat(controls), bounds = box(field), r = box(pot);
   const boards = visibleRects(field, '.poker-board');
@@ -5064,61 +5089,62 @@ function tournamentBoardShift(rows, blockers, field, limit, low = -limit, high =
     .find(y => excluded.every(([a,b])=>y <= a || y >= b)) ?? null;
 }
 
-function positionTournamentBets(field, room = field.closest('[data-tournament-table]')) {
-  if (!room) return;
-  const classic = !room.hasAttribute('data-tournament-table') && getComputedStyle(field).getPropertyValue('--classic-bets').trim() === '1';
-  const nodes = [...field.querySelectorAll('.poker-bet[data-player-uid]')].filter(node=>!classic || !node.classList.contains('poker-bet-hero'));
-  if (!nodes.length) return;
-  const rect = element => element.getBoundingClientRect();
-  const bounds = rect(field), gap = 6;
-  const obstacles = [...room.querySelectorAll('.poker-seat-plaque,.poker-hole-cards > span,.poker-board,.poker-hand-status,.poker-result-meta:not(:empty),.poker-table-tools button,.poker-action-dock')]
-    .map(rect).filter(r => r.width && r.height);
-  const pot = field.querySelector('.poker-total-pot');
-  if (pot && !(room.hasAttribute('data-iphone-rail') && field.hasAttribute('data-pot-in-header'))) {
-    const p = rect(pot);
-    if (p.width && p.height) obstacles.push({left:p.left-8, right:p.right+8, top:p.top-8, bottom:p.bottom+8});
-  }
-  if (field.hasAttribute('data-iphone-seat-layout')) {
-    const chips = field.querySelector('.poker-collected-pot');
-    if (chips && chips.offsetWidth) obstacles.push(rect(chips));
-  }
-  if (classic) {
-    for (const part of field.querySelectorAll('.player-pod,.poker-bet-hero,.poker-collected-pot,.poker-turn-clock')) obstacles.push(rect(part));
-  }
-  const owners = new Map([...field.querySelectorAll('.poker-seat[data-player-uid]')].map(seat =>
-    [seat.dataset.playerUid, seat.querySelector('.poker-seat-plaque')]));
-  for (const node of nodes) {
-    const owner = owners.get(node.dataset.playerUid);
-    if (!owner) continue;
-    const plaque = rect(owner), bet = rect(node), w = bet.width, h = bet.height;
-    const cx = (plaque.left + plaque.right) / 2, cy = (plaque.top + plaque.bottom) / 2;
-    const inward = cx < bounds.left + bounds.width / 2 ? plaque.right + gap : plaque.left - gap - w;
-    const xs = [inward, bet.left, cx - w/2, plaque.left, plaque.right-w];
-    const ys = [cy-h/2, bet.top, plaque.top-gap-h, plaque.bottom+gap];
-    // Add nearby obstacle edges when cards or the central pot occupy an ideal slot.
-    for (const r of obstacles) {
-      if (r.left > plaque.right+w+gap || r.right < plaque.left-w-gap ||
-          r.top > plaque.bottom+h+gap || r.bottom < plaque.top-h-gap) continue;
-      xs.push(r.right+gap, r.left-gap-w);
-      ys.push(r.bottom+gap, r.top-gap-h);
-    }
-    let best;
-    for (const x0 of xs) for (const y0 of ys) {
-      const x = Math.max(bounds.left+3, Math.min(x0, bounds.right-w-3));
-      const y = Math.max(bounds.top+3, Math.min(y0, bounds.bottom-h-3));
-      const distance = (cx-x-w/2)**2 + (cy-y-h/2)**2;
-      const preference = distance + 0.3*((x-inward)**2 + (y+h/2-cy)**2);
-      if (best && best.area === 0 && preference >= best.preference) continue;
-      let area = 0;
-      for (const r of obstacles) area += Math.max(0,Math.min(x+w+gap,r.right)-Math.max(x-gap,r.left)) *
-        Math.max(0,Math.min(y+h+gap,r.bottom)-Math.max(y-gap,r.top));
-      if (!best || area < best.area || (area === best.area && preference < best.preference)) {
-        best = {x,y,area,preference};
+// Each wager owns a rectangle (all its chips plus its amount). Project
+// exclusions onto the Y axis for each candidate X. The nearest point in
+// the remaining intervals is a legal position, even between tight stacks.
+function positionTournamentBets(field,room) {
+  const nodes=[...field.querySelectorAll('.poker-bet[data-player-uid]:not(.poker-bet-hero)')];
+  if(!nodes.length)return;
+  const rect=el=>el.getBoundingClientRect(), bounds=rect(field);
+  const obstacles=[...room.querySelectorAll(
+    '.poker-seat-plaque,.player-pod,.poker-turn-clock,.poker-seat-action,.poker-bet-hero,.poker-collected-pot,.poker-hole-cards > span,.poker-board,.poker-god-future-card>small,.poker-total-pot,.poker-result-meta:not(:empty),.poker-hand-status,.poker-table-tools button,.poker-action-dock,.ps-felt-brand img,.ps-felt-brand span,.poker-tour-banner,.ft-banner,.poker-empty-seat,.poker-table-caption'
+  )].map(el=>{const r=rect(el);return r.width && r.height && getComputedStyle(el).visibility!=='hidden'?
+    {left:r.left,right:r.right,top:r.top,bottom:r.bottom}:null;}).filter(Boolean);
+  const owners=new Map([...field.querySelectorAll('.poker-seat[data-player-uid]')].map(el=>
+    [el.dataset.playerUid,rect(el.querySelector('.poker-seat-plaque'))]));
+  const moves=[];
+  for(const node of nodes) {
+    const owner=owners.get(node.dataset.playerUid),bet=rect(node);
+    if(!owner||!bet.width||!bet.height)continue;
+    const w=bet.width,h=bet.height, cx=owner.left+owner.width/2,cy=owner.top+owner.height/2;
+    const goalY=cy-h/2, lo=bounds.top+3, hi=bounds.bottom-h-3;
+    const inward=cx<bounds.left+bounds.width/2?owner.right+4:owner.left-w-4;
+    let best,cost=Infinity;
+    for(const gap of [4,2,1]){
+      const xs=new Set([inward,bet.left,cx-w/2,owner.left,owner.right-w,bounds.left+3,bounds.right-w-3]);
+      for(const r of obstacles){xs.add(r.right+gap);xs.add(r.left-gap-w);}
+      for(const x of xs){
+        if(x<bounds.left+2||x+w>bounds.right-2)continue;
+        const horizontal=(cx-x-w/2)**2+.3*(x-inward)**2;
+        if(horizontal>=cost)continue;
+        const cuts=[];
+        for(const r of obstacles)if(x+w+gap>r.left+.01&&x-gap<r.right-.01)
+          cuts.push([r.top-gap-h,r.bottom+gap]);
+        cuts.sort((a,b)=>a[0]-b[0]);
+        let low=lo;
+        function consider(high){
+          if(low>high)return;
+          const y=Math.max(low,Math.min(goalY,high));
+          const score=horizontal+1.3*(goalY-y)**2;
+          if(score<cost){best={x,y};cost=score;}
+        }
+        for(const [start,end] of cuts){
+          if(end<=low)continue;
+          consider(Math.min(hi,start));
+          low=end;
+          if(low>hi)break;
+        }
+        consider(hi);
       }
+      if(best)break;
     }
-    node.style.setProperty('--tournament-bet-x',(best.x-bet.left)+'px');
-    node.style.setProperty('--tournament-bet-y',(best.y-bet.top)+'px');
-    obstacles.push({left:best.x, right:best.x+w, top:best.y, bottom:best.y+h});
+    if(!best)continue;
+    moves.push([node,best.x-bet.left,best.y-bet.top]);
+    obstacles.push({left:best.x,right:best.x+w,top:best.y,bottom:best.y+h});
+  }
+  for(const [node,x,y] of moves){
+    node.style.setProperty('--tournament-bet-x',x.toFixed(2)+'px');
+    node.style.setProperty('--tournament-bet-y',y.toFixed(2)+'px');
   }
   field.setAttribute('data-tournament-bets-placed','');
 }
@@ -5137,7 +5163,7 @@ function placeIPhoneTournamentRows(field) {
     for (const seat of field.querySelectorAll('.poker-seat[data-iphone-row]')) {
       const row = rows[Number(seat.dataset.iphoneRow)];
       const plaque = seat.querySelector('.poker-seat-plaque').getBoundingClientRect();
-      for (const part of seat.querySelectorAll('.poker-hole-cards > span.inline-block, .poker-result-meta:not(:empty)')) {
+      for (const part of seat.querySelectorAll('.poker-hole-cards:not(.poker-opponent-fan) > span.inline-block, .poker-result-meta:not(:empty)')) {
         const rect = part.getBoundingClientRect();
         if (!rect.width || !rect.height) continue;
         row.above = Math.max(row.above, plaque.top - rect.top);
@@ -5228,7 +5254,7 @@ function anchorIPhoneSeatHands(field, surface) {
     seat.style.setProperty('--omaha-plaque', width.toFixed(2)+'px');
     seat.style.setProperty('--omaha-x', x.toFixed(2)+'px');
     const plaque = rect(seat.querySelector('.poker-seat-plaque'));
-    const fan = seat.querySelector('.poker-hole-cards');
+    const fan = seat.querySelector('.poker-hole-cards:not(.poker-opponent-fan)');
     const cards = fan ? [...fan.querySelectorAll(':scope > span.inline-block')].map(rect) : [];
     if (cards.length) {
       const top = Math.min(...cards.map(c => c.top)), bottom = Math.max(...cards.map(c => c.bottom));
@@ -5320,69 +5346,156 @@ function anchorIPhoneSeatHands(field, surface) {
   field.toggleAttribute('data-room-for-caption',!!caption && rect(caption).bottom<=surface.top+lower-3);
 }
 
-// The closed hand occupies its own rectangle beside the portrait. Try the
-// inward side first, then the other free edges when the board or chips move.
-function placePocketBacks(field, room, surface) {
-  const fans = [...field.querySelectorAll('.poker-opponent-fan.is-hidden')];
+// On a full portrait rail reserve an equal-height band for each player.
+// A bet or a new action label must not push a neighbour into the local hand.
+function balancePocketRail(field,room,surface) {
+  const seats=[...field.querySelectorAll('.poker-seat:not(.poker-seat-hero) > .relative.flex-col')];
+  const hero=field.querySelector('.poker-seat-hero .player-pod');
+  const dense=Number(field.dataset.seatCount)>=8 && hero && !room.hasAttribute('data-desktop-client') && matchMedia('(orientation:portrait)').matches;
+  if(!dense){
+    const edge=hero && !room.hasAttribute('data-desktop-client') && matchMedia('(orientation:portrait)').matches
+      ? hero.getBoundingClientRect().top-9 : Infinity;
+    const offsets=seats.map(seat=>{
+      const bottom=seat.querySelector('.poker-seat-plaque').getBoundingClientRect().bottom-(parseFloat(seat.style.top)||0);
+      return seat.parentElement.dataset.seatRow==='lower' ? Math.min(0,edge-bottom) : 0;
+    });
+    seats.forEach((seat,i)=>seat.style.top=offsets[i]?offsets[i].toFixed(2)+'px':'');
+    return;
+  }
+  const top=Math.max(surface.top+2,...[...room.querySelectorAll('.poker-table-tools button,.poker-tour-banner,.ft-banner,.ps-felt-brand span')].map(el=>el.getBoundingClientRect().bottom+4));
+  const step=(hero.getBoundingClientRect().top-top-3)/4;
+  const updates=[];
+  for(const seat of seats){
+    const row=['top','upper','middle','lower'].indexOf(seat.parentElement.dataset.seatRow);
+    const plaque=seat.querySelector('.poker-seat-plaque');
+    if(!plaque||row<0)continue;
+    const panel=plaque.getBoundingClientRect();
+    const reserve=Math.min(16,step*.125);
+    const y=top+step*(row+1)-Math.max(panel.height,parseFloat(getComputedStyle(plaque).minHeight)+reserve)-3;
+    updates.push([seat,(parseFloat(seat.style.top)||0)+y-panel.top]);
+  }
+  for(const [seat,dy] of updates)seat.style.top=dy.toFixed(2)+'px';
+}
+
+// Fit exposed cards into a separate clear area. In a wide hand we can
+// use two rows to keep all ranks and suits readable on the narrow rail.
+function exposedPocketHand(n,d,pod,cx,inward,surface,nearby) {
+  const ideal=Math.min(40,Math.max(20,d*(n<=2?.68:.56)));
+  let best,cost=Infinity;
+  for(const cols of n>3?[n,Math.ceil(n/2)]:[n]){
+    const rows=Math.ceil(n/cols),sep=cols===2?1.2:1.08;
+    const shape=Array.from({length:n},(_,i)=>{
+      const row=Math.floor(i/cols), count=Math.min(cols,n-row*cols);
+      const x=i%cols-(count-1)*.5, angle=cols===2?x*10:0;
+      return {x:x*sep,y:(row-(rows-1)*.5)*1.48,angle};
+    });
+    const width=(cols-1)*sep+(cols===2?1.13:1);
+    const height=(rows-1)*1.48+(cols===2?1.5:1.4);
+    for(const size of [1,.94,.88,.82,.76,.70,.64,.58,.52,.46,.40]){
+      const w=ideal*size,hw=w*width*.5,hh=w*height*.5;
+      const base=(1-size)*15+(rows-1)*1.6;
+      if(base>=cost)continue;
+      const above=pod.top-5-hh;
+      const options=[[cx,above,0]];
+      for(const dir of [inward,-inward]){
+        const side=cx+dir*(d/2+hw+4);
+        options.push([cx+dir*d*.33,above,1],[side,pod.top+d*.5-hh,2],[side,pod.bottom-hh-1,2.5],[side,pod.top-hh+3,3],[side,pod.top+d*.5,4]);
+      }
+      for(const [x0,y0,pen] of options){
+        const x=Math.max(surface.left+hw+3,Math.min(surface.right-hw-3,x0));
+        const y=Math.max(surface.top+hh+2,Math.min(surface.bottom-hh-2,y0));
+        const r={left:x-hw,right:x+hw,top:y-hh,bottom:y+hh};
+        let score=base+pen+Math.abs(x-x0)/d;
+        if(score>=cost)continue;
+        for(const {r:o} of nearby){
+          const dx=Math.min(r.right,o.right+2)-Math.max(r.left,o.left-2);
+          const dy=Math.min(r.bottom,o.bottom+2)-Math.max(r.top,o.top-2);
+          if(dx>0&&dy>0)score+=dx*dy*20;
+        }
+        if(score<cost){best={x,y,w,shape,boxes:[{r}]};cost=score;}
+        if(!cost)return best;
+      }
+    }
+  }
+  return best;
+}
+// Place a single arc of face-down cards on the same anchor as the avatar.
+// Coordinates below are in card widths. Fit the actual rotated extents, not
+// the unrotated parent, and paint only after every seat has been measured.
+function placePocketHands(field, room, surface) {
+  if(field.classList.contains('final-table') && room.hasAttribute('data-tournament-table')){
+    const tool=room.querySelector('.poker-table-tools button'), banner=field.querySelector('.ft-banner');
+    if(tool && banner){
+      const t=tool.getBoundingClientRect();
+      banner.style.setProperty('--ps-final-y', (t.top-surface.top+(t.height-banner.offsetHeight)/2).toFixed(2)+'px');
+    }
+  }
+  balancePocketRail(field,room,surface);
+  const fans = [...field.querySelectorAll('.poker-opponent-fan')];
   if (!fans.length) return;
-  const rect = el => el.getBoundingClientRect();
+  const rect = el => el.getBoundingClientRect().toJSON();
   const obstacles = [...room.querySelectorAll(
-    '.poker-seat-plaque,.player-pod,.poker-turn-clock,.poker-bet,.poker-board,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-action-dock,.poker-hand-status,.poker-own-fan,.poker-revealed-hand,.ps-felt-brand img,.ps-felt-brand span,.poker-dealer-button'
-  )].map(rect).filter(r=>r.width && r.height);
+    '.poker-seat-plaque,.player-pod,.poker-turn-clock,.poker-bet-hero,.poker-board,.poker-god-future-card>small,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-tour-banner,.ft-banner,.poker-action-dock,.poker-hand-status,.poker-own-fan > span,.ps-felt-brand img,.ps-felt-brand span,.poker-dealer-marker,.poker-seat-action,.poker-result-meta:not(:empty),.poker-empty-seat'
+  )].map(el=>({el,r:rect(el)})).filter(({r})=>r.width && r.height);
   const moves = [];
   for (const fan of fans) {
-    const seat = fan.closest('.poker-seat');
-    const avatar = seat?.querySelector('.player-pod');
-    if (!avatar) continue;
-    const pod = rect(avatar), panel = rect(seat.querySelector('.poker-seat-plaque'));
-    const box = rect(fan), w = box.width, h = box.height;
-    if (!w || !h) continue;
-    const cx = (pod.left+pod.right)/2, cy = (pod.top+pod.bottom)/2;
-    const upper = seat.dataset.seatRow === 'top' || Number(field.dataset.seatCount) <= 5;
-    const inside = cx < surface.left+surface.width/2 ? 1 : -1;
-    const side = sign => sign>0 ? Math.max(panel.right,pod.right)+4 : Math.min(panel.left,pod.left)-w-4;
-    const above = [cx-w/2, pod.top-h-6];
-    const beside = [side(inside), cy-h/2-2];
-    const choices = upper ? [above,beside] : [beside,above];
-    choices.push([side(-inside),cy-h/2-2], [cx-w/2,panel.bottom+4]);
-    for (const sign of [inside,-inside]) {
-      const x = side(sign);
-      for (const y of [pod.top-3,pod.top-h-4, panel.top-h-3, panel.top+1, panel.bottom+4]) choices.push([x,y]);
-      choices.push([cx-w/2+sign*w*.5,above[1]],[cx-w/2+sign*w*.5,panel.bottom+4]);
-    }
-    // At compact tables a nearby stack can occupy the preferred slot.
-    // Slide along the same edge before sacrificing space to the next seat.
-    for (const sign of [inside,-inside]) {
-      const x = sign > 0 ? pod.right + 4 : pod.left - w - 4;
-      for (const dy of [-.5,-1,0,-1.5,.5,-2]) choices.push([x,cy+dy*h]);
-    }
-    for (const shift of [0,.45,-.45,.85,-.85]) {
-      for (const y of [pod.top-h-3,panel.bottom+3]) choices.push([cx-w/2+inside*shift*w,y]);
-    }
-    let best, cost = Infinity;
-    for (const [x,y] of choices) {
-      const left = Math.min(Math.max(surface.left+3,x),surface.right-w-3);
-      const top = Math.min(Math.max(surface.top+3,y),surface.bottom-h-3);
-      const right=left+w, bottom=top+h;
-      let penalty=0;
-      for (const r of obstacles) {
-        const dx = Math.min(right,r.right+3)-Math.max(left,r.left-3);
-        const dy = Math.min(bottom,r.bottom+3)-Math.max(top,r.top-3);
-        if (dx>0 && dy>0) penalty+=dx*dy;
+    const avatar = fan.closest('.poker-seat')?.querySelector('.player-pod');
+    const parts = [...fan.children].filter(el=>el.tagName==='SPAN');
+    const n=parts.length, box=rect(fan);
+    if (!avatar || !n || !box.width || !box.height) continue;
+    const pod=rect(avatar), d=pod.width, cx=pod.left+d/2;
+    const unit=box.width/parseFloat(getComputedStyle(fan).width) || 1;
+    const inward=cx < (surface.left+surface.right)/2 ? 1 : -1;
+    const base=d*(n<=2?.79:n===3?.68:n===4?.60:.55);
+    const shape=parts.map((el,i)=>{
+      const t=n>1 ? 2*i/(n-1)-1 : 0;
+      const angle=t*(n<=2?15:n===3?22:Math.min(34,18+n*2.5));
+      const rad=angle*Math.PI/180, a=Math.cos(rad), b=Math.abs(Math.sin(rad));
+      const x=t*(n<=2?.385:n===3?.565:.72+(n-4)*.065);
+      const y=n<=2?0:t*t*.18;
+      return {el,x,y,angle,rx:a*.5+b*.7,ry:a*.7+b*.5};
+    });
+    const half=Math.max(...shape.map(p=>Math.abs(p.x)+p.rx));
+    const closed=fan.classList.contains('is-hidden');
+    const nearby=obstacles.filter(({el,r})=>(!closed||el!==avatar) && r.bottom>pod.top-d*3.5 && r.top<pod.bottom+d && r.right>cx-d*4 && r.left<cx+d*4);
+    let best, cost=Infinity;
+    if(!closed) best=exposedPocketHand(n,d,pod,cx,inward,surface,nearby);
+    else {
+    // Lower the fan a little, then tuck it to the side on short, busy rails.
+    fit: for(const size of [1,.93,.86,.79,.72,.65,.58]) {
+      const w=base*size;
+      for(const [side,lift] of [[0,.33],[0,.23],[0,.125],[.23,.26],[-.23,.26],[.44,.18],[-.44,.18],[.61,.055],[-.61,.055],[.75,-.15],[-.75,-.15],[.86,-.36],[-.86,-.36],[.96,-.49],[-.96,-.49]]){
+        const x=Math.min(surface.right-half*w-3,Math.max(surface.left+half*w+3,cx+side*d*inward));
+        const y=pod.top-lift*w;
+        let penalty=(1-size)*14+Math.abs(x-cx)/d*7+Math.abs(lift-.33)*5+(lift<0&&Math.abs(x-cx)<d*.50?11:0);
+        if (penalty>=cost) continue;
+        const boxes=[];
+        for (const p of shape) {
+          const left=x+(p.x-p.rx)*w,right=x+(p.x+p.rx)*w;
+          const top=y+(p.y-p.ry)*w,bottom=y+(p.y+p.ry)*w;
+          penalty+=Math.max(0,surface.top+2-top,bottom-surface.bottom+2)*200;
+          for (const {r} of nearby) {
+            const dx=Math.min(right,r.right+2)-Math.max(left,r.left-2);
+            const dy=Math.min(bottom,r.bottom+2)-Math.max(top,r.top-2);
+            if(dx>0 && dy>0) penalty+=dx*dy*20;
+          }
+          boxes.push({r:{left,right,top,bottom}});
+          if (penalty>=cost) break;
+        }
+        if (penalty<cost) {best={x,y,w,boxes};cost=penalty;}
+        if (cost<.001) break fit;
       }
-      if (penalty < cost) { cost=penalty; best={left,right,top,bottom}; }
-      if (!cost) break;
     }
-    obstacles.push(best);
-    const scale = box.width/parseFloat(getComputedStyle(fan).width) || 1;
-    const dx = (parseFloat(fan.style.getPropertyValue('--ps-back-x'))||0)+(best.left-box.left)/scale;
-    const dy = (parseFloat(fan.style.getPropertyValue('--ps-back-y'))||0)+(best.top-box.top)/scale;
-    moves.push({fan,dx,dy});
+    }
+    obstacles.push(...best.boxes);
+    for(const [i,p] of (best.shape||shape).entries()){
+      const dx=(best.x+p.x*best.w-box.left-box.width/2)/unit;
+      const dy=(best.y+p.y*best.w-box.top-box.height/2)/unit;
+      const value='translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px) rotate('+p.angle+'deg) scale('+(best.w/box.width).toFixed(4)+')';
+      moves.push([parts[i],value]);
+    }
   }
-  for (const {fan,dx,dy} of moves) {
-    fan.style.setProperty('--ps-back-x',dx.toFixed(2)+'px');
-    fan.style.setProperty('--ps-back-y',dy.toFixed(2)+'px');
-  }
+  for(const [el,value] of moves) if(el.style.getPropertyValue('--ps-arc')!==value) el.style.setProperty('--ps-arc',value);
 }
 function positionPokerCommunity(field) {
   if (!field) return;
@@ -5408,15 +5521,15 @@ function positionPokerCommunity(field) {
     const before = field.hasAttribute('data-pot-in-header');
     placeIPhoneTournamentRows(field);
     if (before !== field.hasAttribute('data-pot-in-header')) placeIPhoneTournamentRows(field);
-    positionTournamentBets(field);
-    placePocketBacks(field, room, surface);
+    placePocketHands(field, room, surface);
+    positionTournamentBets(field,room);
     return;
   }
   if (field.hasAttribute('data-iphone-seat-layout') && window.matchMedia('(orientation: portrait)').matches) {
     anchorIPhoneSeatHands(field, surface);
     positionCollectedChips(field, field.querySelector('.poker-community'), surface);
-    positionTournamentBets(field, room);
-    placePocketBacks(field, room, surface);
+    placePocketHands(field, room, surface);
+    positionTournamentBets(field,room);
     return;
   }
   const mobilePair = (!room.hasAttribute('data-desktop-client') || room.hasAttribute('data-tournament-table')) && !field.hasAttribute('data-omaha-fan');
@@ -5437,13 +5550,13 @@ function positionPokerCommunity(field) {
     return portrait && heroFit ? {...heroFit, top:Math.min(heroFit.top,box(portrait).top - 4)} : heroFit;
   });
   const betsPlacedAfterHands = room.matches('[data-desktop-client][data-tournament-table]');
-  const obstacles = Array.from(room.querySelectorAll('.poker-seat-plaque,.poker-hand-status,.poker-result-meta:not(:empty),.poker-bet,.poker-board,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-action-dock'))
+  const obstacles = Array.from(room.querySelectorAll('.poker-seat-plaque,.poker-hand-status,.poker-result-meta:not(:empty),.poker-bet,.poker-board,.poker-god-future-card>small,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-action-dock'))
     .filter(el => getComputedStyle(el).visibility !== 'hidden')
     .filter(el => !betsPlacedAfterHands || !el.matches('.poker-bet'))
     .map(el => ({...box(el).toJSON(), priority: el.matches('.poker-board,.poker-seat-plaque,.poker-action-dock') ? 5 : 1}))
     .filter(r => r.width && r.height);
   const hands = [];
-  for (const fan of field.querySelectorAll('.poker-hole-cards')) {
+  for (const fan of field.querySelectorAll('.poker-hole-cards:not(.poker-opponent-fan)')) {
     const seat = fan.closest('.poker-seat'), plaque = seat?.querySelector('.poker-seat-plaque');
     const parts = Array.from(fan.children).filter(el=>(fan !== heroFan || el.tagName === 'SPAN') && el.offsetWidth && el.offsetHeight);
     if (!plaque || !parts.length) continue;
@@ -5492,9 +5605,8 @@ function positionPokerCommunity(field) {
     else delete community.dataset.captionObscured;
   }
   placeTournamentPot(field);
-  const classicBets = getComputedStyle(field).getPropertyValue('--classic-bets').trim() === '1';
-  positionTournamentBets(field, classicBets ? room : undefined);
-  placePocketBacks(field, room, surface);
+  placePocketHands(field, room, surface);
+  positionTournamentBets(field,room);
 }
 const usePokerFlightPoints = (ref, from, to, options = {}) => {
   const [points, setPoints] = React.useState({from, to});
@@ -8648,6 +8760,11 @@ function AdditionalSeat({table,preview,desktop,focus}){
   const h=React.createElement,[sent,setSent]=useState(''),[error,setError]=useState(''),lock=useRef('');
   const label=additionalTableName(table),cards=preview?.cards||[],stamp=JSON.stringify([preview?.handN,preview?.phase,preview?.turnStartedAt,preview?.highestBet]);
   const callAmount=Math.min(preview?.stack||0,Math.max(0,(preview?.highestBet||0)-(preview?.bet||0)));
+  const liveStamp=useRef('');
+  React.useLayoutEffect(()=>{
+    liveStamp.current=preview?.turn?stamp:'';
+    return ()=>{liveStamp.current='';};
+  },[stamp,preview?.turn,table.docId]);
   useEffect(()=>{setError('');},[stamp]);
   const [raise,setRaise]=useState(null);
   async function act(action,amount){
@@ -8655,8 +8772,8 @@ function AdditionalSeat({table,preview,desktop,focus}){
     lock.current=stamp;setSent(stamp);setError('');
     try{
       await pokerCommand('pkAct',{tableId:table.docId,action,...(action==='raise'?{amount}:{}),expectedTurn:{handN:preview.handN,phase:preview.phase,
-        turnStartedAt:preview.turnStartedAt,highestBet:preview.highestBet}});
-    }catch(_){lock.current='';setSent('');setError('Move not confirmed. Open table to check.');}
+        turnStartedAt:preview.turnStartedAt,highestBet:preview.highestBet}},'',()=>liveStamp.current===stamp);
+    }catch(_){if(liveStamp.current===stamp){lock.current='';setSent('');setError('Move not confirmed. Open table to check.');}}
   }
   const clockId='multi-clock-'+(desktop?'side-':'strip-')+table.docId;
   const hasClock=preview?.turn && Number.isFinite(preview.deadline);
@@ -12122,14 +12239,11 @@ function PokerTable({
   // Synchronous measurement prevents a one-frame board/rank overlap on reveal.
   // ResizeObserver watches the table only; moving its absolutely positioned
   // community cannot resize the observer target or create feedback.
-  React.useLayoutEffect(() => { positionPokerCommunity(tableVisualRef.current); });
   React.useLayoutEffect(() => {
-    const field=tableVisualRef.current;if(!field || field.closest('.poker-room[data-iphone]'))return;
-    const update=()=>positionPokerCommunity(field);
-    const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;
-    observer?.observe(field);window.addEventListener('resize',update);
-    return()=>{observer?.disconnect();window.removeEventListener('resize',update);};
-  }, [!!tableState, tableDocId]);
+    // Posting an action changes only the controls. Leave the current table in
+    // place until the receipt or snapshot. ResizeObserver still handles reflow.
+    if (!awaitingMove) positionPokerCommunity(tableVisualRef.current);
+  });
   React.useLayoutEffect(() => {
     if (!tableElement) return;
     const room = tableElement.closest('.poker-room');
@@ -12494,6 +12608,7 @@ function PokerTable({
   const tableRef = useRef(null);
   const tableSessionRef = useRef(null);
   const actedTurnRef = useRef(null);
+  const submittedMove = useRef('');
   const selectedCheckFold = useRef(null);
   const [preCF, setPreCF] = useState(false);
   const confirmedCheckFoldTable = useRef(null);
@@ -12625,6 +12740,12 @@ function PokerTable({
   const BETTING = ['preflop', 'flop', 'turn', 'river'];
   const inBetting = BETTING.includes(gs.phase);
   const isMyTurn = gs.activeTurnUid === user.uid && inBetting && actedTurnRef.current !== gs.turnStartedAt;
+  const awaitingMove = inBetting && gs.activeTurnUid === user.uid && gs.turnStartedAt != null &&
+    actedTurnRef.current === gs.turnStartedAt && !!submittedMove.current;
+  useEffect(() => {
+    if (!isSeated || headless || document.hidden || navigator.onLine===false) return;
+    return window.fb.prepareAction?.();
+  }, [tableDocId,gs.handN,isSeated,headless]);
   const lastSoundTurnRef = useRef(null);
   useEffect(() => {
     const key = `${gs.activeTurnUid}|${gs.turnStartedAt}`;
@@ -12747,6 +12868,7 @@ throw new Error('Game state is managed by the server');
     if (actedTurnRef.current === g.turnStartedAt || !Number.isFinite(g.turnStartedAt) ||
         !Number.isFinite(g.highestBet) || !Number.isFinite(seat.bet ?? 0)) return;
     actedTurnRef.current = g.turnStartedAt;
+    submittedMove.current = g.highestBet > (seat.bet ?? 0) ? 'FOLD' : 'CHECK';
     setActing(true);
     performAction(user.uid, g.highestBet > (seat.bet ?? 0) ? 'fold' : 'call');
   }
@@ -12842,16 +12964,18 @@ throw new Error('Game state is managed by the server');
         live.handN !== gs.handN || live.phase !== gs.phase || live.turnStartedAt !== gs.turnStartedAt ||
         live.highestBet !== gs.highestBet) return;
     clearSelectedCheckFold();
-    // instant local feedback — the sound fires on the press itself, not after the
-    // Firestore round-trip (the sync effect skips our own echo to avoid doubling)
+    // Lock the exact turn and dispatch before audio work. Show only intent
+    // until a server receipt or a new live snapshot arrives.
+    actedTurnRef.current = gs.turnStartedAt;
+    submittedMove.current = type==='raise' ? 'RAISE '+formatShort(amt) : type==='fold' ? 'FOLD' :
+      toCallMe>0 ? 'CALL '+formatShort(Math.min(toCallMe,myPlayer?.stack||0)) : 'CHECK';
+    setActing(true);
+    performAction(user.uid, type, amt);
     try {
       let cue=type==='fold'?'fold':type==='raise'?'raise':type==='call'?(toCallMe>0?'chip':'check'):null;
       if(window.PokerSoundPack?.active && myPlayer?.stack>0 && (type==='raise' && Number(amt)>=(myPlayer.bet||0)+myPlayer.stack || type==='call' && toCallMe>=myPlayer.stack))cue='allin';
       if(cue)playSnd(cue);
     } catch (e) {}
-    setActing(true);
-    actedTurnRef.current = gs.turnStartedAt;
-    performAction(user.uid, type, amt);
   };
   const firstAfterDealer = (g, pl) => {
     const actives = Object.values(pl).filter(p => p.status === 'active').sort((a, b) => a.seatIndex - b.seatIndex);
@@ -13178,13 +13302,27 @@ throw new Error('Game state is managed by the server');
     const g=tableRef.current?.gameState,session=tableSessionRef.current;
     if(!g)return;
     try {
-      const result=await pokerCommand('pkAct',{tableId:tableDocId,action:type,amount:targetBet,expectedTurn:{handN:g.handN,phase:g.phase,turnStartedAt:g.turnStartedAt,highestBet:g.highestBet}});
-      if(tableSessionRef.current!==session||result?.tableId!==tableDocId||!result.tableUpdate)return;
-      const next=window.PokerRuntime.acceptTableUpdate(tableRef.current,{...result.tableUpdate,id:result.tableId},true);
+      const expectedTurn={handN:g.handN,phase:g.phase,turnStartedAt:g.turnStartedAt,highestBet:g.highestBet};
+      const sameTurn=()=>{
+        const table=tableRef.current,live=table?.gameState;
+        return tableSessionRef.current===session && table?.id===tableDocId && live?.activeTurnUid===actorUid &&
+          live.handN===g.handN && live.phase===g.phase && live.turnStartedAt===g.turnStartedAt && live.highestBet===g.highestBet;
+      };
+      const result=await pokerCommand('pkAct',{tableId:tableDocId,action:type,amount:targetBet,expectedTurn},'',sameTurn);
+      if(!sameTurn())return;
+      if(result?.ok!==true || result.tableId!==tableDocId || !result.tableUpdate)throw Error('Move not confirmed. Check the table.');
+      const current=tableRef.current;
+      const next=window.PokerRuntime.acceptTableUpdate(current,{...result.tableUpdate,id:result.tableId},true);
+      // The public receipt uses masked seat IDs and omits operator metadata.
+      // Keep the coherent full view until its listener supplies the next turn.
+      if(tableViewerIsGod && Object.entries(current.players||{}).some(([id,p])=>
+          p?.isBot===true && next.players?.[id]?.isBot!==true))return;
       if(next?.tournamentId && next.gameState?.phase==='showdown' && !next.gameState.lastAwards?.length)return;
       if(next!==tableRef.current)receiveTable(next);
     } catch(e) {
-      if(tableSessionRef.current!==session)return;
+      const live=tableRef.current?.gameState;
+      if(tableSessionRef.current!==session || live?.activeTurnUid!==actorUid ||
+          live.turnStartedAt!==g.turnStartedAt || live.handN!==g.handN || live.phase!==g.phase)return;
       if(actedTurnRef.current===g.turnStartedAt)actedTurnRef.current=null;
       showToast(e.message||'Action failed','error');
     } finally {
@@ -13990,12 +14128,9 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   const compactVacancy = !railSeated && displayList.length < capN;
   const layoutN = !railSeated ? capN : Math.max(2, displayList.length);
   const gameForLayout = gs.currentGameType || setts.baseGameType;
-  const tournamentPairs = !!tableState.tournament && gameForLayout === 'NLH' && layoutN !== 8 && layoutN !== 9;
-  // The legacy dense grid occupies the entire bottom row. Reserve it for the local hand.
-  const iphoneSeatLayout = onIPhone && !desktopTable && railSeated && !!iPhoneOmahaSeats[layoutN] &&
-    tournamentPairs && layoutN < 7;
-  const iphoneRail = onIPhone && !desktopTable && railSeated && !!tableState.tournament &&
-    (layoutN === 8 || layoutN === 9) && (gs.currentGameType || setts.baseGameType) === 'NLH';
+  // The shared rail uses measured player heights and standalone chip stacks on
+  // all portrait devices. Do not apply a second, conflicting iPhone row map.
+  const iphoneSeatLayout = false, iphoneRail = false;
   const slotXY = s => {
     if(desktopTable)return desktopPokerRail[desktopPokerSlots[Math.max(2,Math.min(10,layoutN))][s]??0];
     const ring = SEAT_LAYOUTS[Math.min(9, Math.max(2, layoutN))] || SEAT_LAYOUTS[6];
@@ -14168,6 +14303,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   })();
   return React.createElement("div", {
     className: "poker-room h-full w-full flex flex-col bg-slate-950 font-sans overflow-hidden select-none relative" + (railSeated ? " is-seated" : " is-spectating") + (godView ? " is-god-view" : ""),
+    'data-ps-foreground':headless ? undefined : 'true',
     'data-iphone-rail': iphoneRail || undefined,
     'data-iphone': onIPhone ? 'true' : undefined,
     'data-iphone-home': onIPhone && !window.__POCKETSEVEN_NATIVE__ && (navigator.standalone === true || isInstalledAppDisplay()) || undefined,
@@ -15097,11 +15233,14 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     }), React.createElement("div", {
     role:'status',
     className: "flex-1 text-center text-slate-400 font-bold text-xs truncate" + (gs.phase === 'showdown' ? " poker-showdown-summary" : "")
-  }, !actionBot && lastAction && bettingLabel(lastAction) && React.createElement('span', {
+  }, !actionBot && !awaitingMove && lastAction && bettingLabel(lastAction) && React.createElement('span', {
     className:'poker-action-recap', dir:'ltr'
   }, lastAction.name && React.createElement('bdi', {className:'poker-action-actor'}, lastAction.name),
     lastAction.name ? ' · ' : '', bettingLabel(lastAction)), ' ',
-    tournamentEnded ? 'Tournament complete' : tourCoordinatorIssue ? 'Tournament synchronization: '+tourCoordinatorIssue : tableOnBreak ? 'Tournament break' : ['waiting','showdown'].includes(gs.phase) && tour?.balanceHoldUntil > Date.now() ? 'Balancing tables — waiting for the other hand to finish' : actionBot ? 'BOT · '+actionBot.name : acting ? 'Sending move…' : tableState.closeRequested ? 'Closing after this hand; cash balances will be returned.' : tableState.pendingSettings ? 'Table settings will change after this hand.' : playersCount === 0 ? 'Waiting for players to sit down...' : isMyTurn ? 'Your turn ⚡' : inBetting ? `Waiting for ${players[gs.activeTurnUid]?.name || '...'}` : gs.phase === 'showdown' ? !resultPresentation.winnerReady ? 'Revealing hands…' : React.createElement('span',null,React.createElement('strong',null,'🏆 ',Array.isArray(gs.lastAwards) && gs.lastAwards.length ? gs.lastAwards.map(a=>(players[a.uid]?.name || a.name || 'Winner')+' +'+formatHandAward(a.amount)).join(' · ') : (gs.lastWinners || 'Hand complete')+' · '+formatHandAward(gs.lastWinAmount || 0)),React.createElement('small',null,gs.earlyWin ? 'Won by fold' : 'Showdown')) : spectate && !isSeated ? '' : 'A quiet moment at the table...'), inBetting && isSeated && myPlayer?.status === 'active' && !actionBot && !isMyTurn && !acting ? React.createElement("button", {
+    tournamentEnded ? 'Tournament complete' : tourCoordinatorIssue ? 'Tournament synchronization: '+tourCoordinatorIssue : tableOnBreak ? 'Tournament break' : ['waiting','showdown'].includes(gs.phase) && tour?.balanceHoldUntil > Date.now() ? 'Balancing tables — waiting for the other hand to finish' : actionBot ? 'BOT · '+actionBot.name : awaitingMove ?
+      React.createElement('span',{className:'ps-move-feedback',dir:'ltr'},
+        React.createElement('strong',null,submittedMove.current),acting?' · Sending…':' · Confirmed')
+      : tableState.closeRequested ? 'Closing after this hand; cash balances will be returned.' : tableState.pendingSettings ? 'Table settings will change after this hand.' : playersCount === 0 ? 'Waiting for players to sit down...' : isMyTurn ? 'Your turn ⚡' : inBetting ? `Waiting for ${players[gs.activeTurnUid]?.name || '...'}` : gs.phase === 'showdown' ? !resultPresentation.winnerReady ? 'Revealing hands…' : React.createElement('span',null,React.createElement('strong',null,'🏆 ',Array.isArray(gs.lastAwards) && gs.lastAwards.length ? gs.lastAwards.map(a=>(players[a.uid]?.name || a.name || 'Winner')+' +'+formatHandAward(a.amount)).join(' · ') : (gs.lastWinners || 'Hand complete')+' · '+formatHandAward(gs.lastWinAmount || 0)),React.createElement('small',null,gs.earlyWin ? 'Won by fold' : 'Showdown')) : spectate && !isSeated ? '' : 'A quiet moment at the table...'), inBetting && isSeated && myPlayer?.status === 'active' && !actionBot && !isMyTurn && !acting && !awaitingMove ? React.createElement("button", {
     onClick: toggleSelectedCheckFold, 'aria-pressed':preCF,
     // reads as a real pressable button: raised gradient, visible border
     className: `shrink-0 px-4 py-2 rounded-xl font-black text-xs border transition-all active:scale-95 shadow-[0_4px_14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] ${preCF ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-900 border-amber-300 ring-2 ring-amber-300/60' : 'bg-gradient-to-b from-slate-700 to-slate-800 text-slate-100 border-white/20 hover:border-gold-400/50 hover:text-white'}`
