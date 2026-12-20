@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="463">
-    <script src="assets/js/app-update.js?v=463" defer></script>
+    <meta name="app-version" content="464">
+    <script src="assets/js/app-update.js?v=464" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1182,7 +1182,7 @@ body{font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}.aurora-bg{
 </script>
 <link rel="stylesheet" href="assets/css/poker-iphone.css?v=7">
 <link rel="stylesheet" href="assets/css/poker-table-finish.css?v=8">
-<link rel="stylesheet" href="assets/css/clubculation.css?v=summary-row-edits-1"><link rel="preload" as="image" href="assets/seven.svg"><style id="pocketseven-launch-style">
+<link rel="stylesheet" href="assets/css/clubculation.css?v=summary-row-edits-1"><link rel="preload" as="image" href="assets/ps-logo.svg"><style id="pocketseven-launch-style">
 .pocketseven-launch {position:fixed;inset:0;z-index:1;display:grid;place-items:center;background:#020815;color:#e5edfa;direction:ltr;text-align:center}
 .pocketseven-launch .launch-brand {width:min(69vw,390px);display:grid;justify-items:center}
 .pocketseven-launch .launch-brand img {display:block;width:100%;height:auto}
@@ -1755,7 +1755,14 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
   content: none;
 }
 </style>
-<link rel="stylesheet" href="assets/seven.css"></head>
+<link rel="stylesheet" href="assets/seven.css">
+<link rel="stylesheet" href="assets/ps-common.css?v=464">
+<link rel="stylesheet" href="assets/ps-entry.css?v=464">
+<link rel="stylesheet" href="assets/ps-clubs.css?v=464">
+<link rel="stylesheet" href="assets/ps-lobby.css?v=464">
+<link rel="stylesheet" href="assets/ps-admin.css?v=464">
+<link rel="stylesheet" href="assets/ps-table.css?v=464">
+</head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1763,7 +1770,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
   <linearGradient id="pcGBlk" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#6f6f6f"/><stop offset="0.5" stop-color="#2b2b2b"/><stop offset="1" stop-color="#0e0e0e"/></linearGradient>
 </defs></svg>
 
-    <div id="root" class="h-full w-full"><main class="pocketseven-launch" aria-label="Opening POCKETSEVEN"><div class="launch-brand"><img src="assets/seven.svg" width="666" height="185" alt="POCKETSEVEN" fetchpriority="high"><p>BY Orizis Technology</p></div></main></div>
+    <div id="root" class="h-full w-full"><main class="pocketseven-launch" aria-label="Opening POCKETSEVEN"><div class="launch-brand"><img src="assets/ps-logo.svg" width="312" height="150" alt="POCKETSEVEN" fetchpriority="high"><p>BY Orizis Technology</p></div></main></div>
     <script>
         // assets/js/app-update.js owns service-worker and foreground update checks.
         // Agent invitation link: keep the referral until sign-in completes
@@ -6477,7 +6484,7 @@ function App() {
     setTab: setLobbyTab,
     onJoinPoker: t => changeView('poker-table', t),
     onCreatePoker: () => changeView('poker-create'),
-    onCashier: () => changeView('wallet'),
+    onCashier: () => changeView('wallet'), onOfficeCashier: () => changeView('cashier'),
     onSettlement: () => changeView('settlement'),
     onClubs: leaveToClubs, onRanks:()=>changeView('leaders'), onManage:()=>changeView('backoffice'), onProfile:()=>changeView('profile'), onInstall:triggerInstall, showInstall:!isStandaloneApp,
     showToast: showToast
@@ -6553,14 +6560,14 @@ function App() {
     showToast: showToast
   })), showInstall && !isStandaloneApp && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr",
-    className: "fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4",
+    className: "ps-install-sheet fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4",
     onClick: () => setShowInstall(false)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(),
     className: "bg-gradient-to-b from-slate-900 to-slate-950 border border-white/10 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl animate-pop-in mb-4"
   }, React.createElement("div", {
     className: "text-3xl mb-1"
-  }, "📲"), React.createElement("h3", {
+  }, React.createElement("i", {className:"fa-solid fa-mobile-screen-button", "aria-hidden":true})), React.createElement("h3", {
     className: "text-lg font-black text-white mb-1"
   }, "Install PocketSeven"), React.createElement("p", {
     className: "text-slate-400 text-xs font-bold mb-4"
@@ -6721,14 +6728,14 @@ function InstallBanner({
     } : {}
   }), React.createElement("span", null, stillInstalled ? 'App already installed — details' : 'Install the app')), showGuide && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr",
-    className: "fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4",
+    className: "ps-install-sheet fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4",
     onClick: () => setShowGuide(false)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(),
     className: "bg-gradient-to-b from-slate-900 to-slate-950 border border-white/10 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl animate-pop-in mb-4"
   }, React.createElement("div", {
     className: "text-3xl mb-1"
-  }, "📲"), React.createElement("h3", {
+  }, React.createElement("i", {className:"fa-solid fa-mobile-screen-button", "aria-hidden":true})), React.createElement("h3", {
     className: "text-lg font-black text-white mb-1"
   }, "Install PocketSeven"), React.createElement("p", {
     className: "text-slate-400 text-xs font-bold mb-4"
@@ -6823,12 +6830,10 @@ function AuthView({error = '', loading = false, onRetry} = {}) {
   return h('section', {className:'login-screen', dir:'ltr', 'aria-label':'Sign in to PocketSeven'},
     h('div', {className:'login-page' + (step !== 'idle' ? ' login-page--code' : '')},
       h('div', {className:'login-content'},
-        h('img', {className:'login-brand', src:'assets/seven.svg', width:2172, height:724, alt:'POCKETSEVEN', fetchpriority:'high'}),
-        h('div', {className:'login-hero'},
-          h('img', {className:'login-orb', src:'assets/brand/club-glass-v333.webp', width:1024, height:1024, alt:'', 'aria-hidden':true}),
-          h('p', {className:'login-tagline'}, 'Your club. Your table.')),
-        h('h1', {className:'login-title'}, 'Your seat is waiting.'),
-        h('p', {className:'login-intro'}, 'Sign in and join the game.'),
+        h('img', {className:'login-brand', src:'assets/ps-logo.svg', width:312, height:150, alt:'POCKETSEVEN', fetchpriority:'high'}),
+        h('div', {className:'login-hero', 'aria-hidden':true}),
+        h('h1', {className:'login-title'}, step==='idle'?'Your seat is waiting.':'Play as a guest'),
+        h('p', {className:'login-intro'}, step==='idle'?'Sign in and join the game.':'Your guest profile is saved on this device.'),
         h('section', {className:'login-actions', 'aria-label':'Sign-in options'},
           step === 'idle' && h('button', {type:'button', onClick:googleLogin, disabled:googleBusy||loading, className:'login-button login-button--google', 'aria-busy':googleBusy||loading},
             h('img', {className:'login-google-icon', src:'assets/brand/google-g.png', alt:'', width:48, height:48, 'aria-hidden':true}),
@@ -6840,7 +6845,7 @@ function AuthView({error = '', loading = false, onRetry} = {}) {
             h('span',null,'Play as a Guest')) :
             h(window.PokerAuthUI.GuestLogin,{loading:loading||googleBusy,onBack:()=>setStep('idle')})),
         h('footer', {className:'login-footer'},
-          h('div', {className:'login-club-badge'}, h('i', {className:'fa-solid fa-shield-halved', 'aria-hidden':true}), h('span',null,'POCKETSEVEN · CLUB POKER')),
+          h('div', {className:'login-club-badge'}, h('i', {className:'fa-solid fa-shield-halved', 'aria-hidden':true}), h('span',null,'Virtual chips only')),
           h('p', {className:'login-powered'}, 'POWERED BY ORIZIS TECHNOLOGY')))));
 }
 
@@ -7053,7 +7058,7 @@ function PendingView({
   }, " \"", clubName, "\"") : '', "...")), onBack && React.createElement("button", {
     onClick: onBack,
     className: "bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-sm font-bold px-6 py-2.5 rounded-xl"
-  }, "🏛️ Back to clubs list"), React.createElement("button", {
+  }, "Back to clubs"), React.createElement("button", {
     onClick: () => {window.PokerAuthUI.pauseResume();return window.fb.signOut(window.fb.auth);},
     className: "text-sm text-slate-500 underline font-normal"
   }, "Log out"));
@@ -7297,6 +7302,21 @@ function ClubsView({
     });
   }, [clubs, archiveOverrides]);
   const deckRef = useRef(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef(null), toolsToggle = useRef(null), joinBox = useRef(null);
+  useEffect(() => {
+    if(!toolsOpen)return;
+    const outside = e => {if(!toolsRef.current?.contains(e.target))setToolsOpen(false)};
+    const escape = e => {if(e.key==='Escape'){setToolsOpen(false);toolsToggle.current?.focus();}};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    document.addEventListener('keydown',escape);
+    return () => {
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('focusin',outside);
+      document.removeEventListener('keydown',escape);
+    };
+  }, [toolsOpen]);
   const [lastClubId] = useState(() => {
     try { return localStorage.getItem('pkLastClub_' + user.uid) || ''; } catch (_) { return ''; }
   });
@@ -7362,6 +7382,13 @@ function ClubsView({
   const [searchCode, setSearchCode] = useState('');
   const [foundClub, setFoundClub] = useState(null);
   const deckClubs=[...myClubs,...pendingClubs,null],deckLength=deckClubs.length;
+  const showJoin = () => {
+    const details=joinBox.current;
+    if(!details)return;
+    details.open=true;
+    details.querySelector('input')?.focus();
+    details.scrollIntoView({block:'nearest'});
+  };
   const visibleClubs=desktopClubs?deckClubs:[-2,-1,0,1,2].map(n=>deckClubs[((slide+n)%deckLength+deckLength)%deckLength]);
   const countClubs=[...new Map([...visibleClubs,foundClub].filter(Boolean).map(c=>[c.id,c])).values()];
   const unionDirectory=window.PokerUnions.useCards(countClubs,user.uid,pokerCommand);
@@ -7504,27 +7531,18 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
     },
     onLoadCapture: markPickerLogo,
     onErrorCapture: markPickerLogo,
-    className: "clubs-picker club-surface scrollable-content cl-page aurora-bg p-4 sm:p-8" + (desktopClubs?" desktop-clubs":"")
+    className: "clubs-picker ps-selector club-surface scrollable-content cl-page aurora-bg p-4 sm:p-8" + (desktopClubs?" desktop-clubs":"")
   }, React.createElement("div", {
-    className: "max-w-2xl mx-auto animate-fade-in relative z-10 flex flex-col"
-  }, React.createElement("div", {
-    className: "text-center mb-3 mt-0 shrink-0"
-  }, React.createElement("h1", {className:"blue-wordmark", 'aria-label':'POCKETSEVEN'}, "POCKET", React.createElement('span',null,'SE7EN')), React.createElement("p", {
-    className: "hidden sm:block text-[11px] tracking-[0.3em] uppercase mt-2",
-    style: {
-      color: 'var(--pt-text-2)',
-      fontWeight: 500
-    }
-  }, "Private club games & tournaments"), React.createElement("p", {
-    className: "text-[13px] mt-2",
-    style: {
-      color: 'var(--pt-text-2)',
-      fontWeight: 500
-    }
-  }, React.createElement('span',{className:'pt-clubs-player'},
-    React.createElement('img',{src:avatarUrl(user),alt:'',width:32,height:32}),
-    React.createElement('strong',{dir:'auto',title:user.username},user.username||'Player'))),
-  React.createElement(window.PokerAuthUI.PlayerId,{user,chips:directoryReady?myMems.filter(m=>m.status==='approved').reduce((sum,m)=>sum+(Number(m.balance)||0),0):undefined}), React.createElement("button", {
+    className:'ps-club-wrap', dir:'ltr'
+  }, React.createElement('header',{className:'ps-club-head',ref:toolsRef},
+    React.createElement('button',{type:'button',className:'ps-club-avatar','aria-label':'Player menu for '+(user.username||'Player'),'aria-controls':'ps-club-profile','aria-expanded':toolsOpen,onClick:()=>setToolsOpen(v=>!v)},
+      React.createElement('img',{src:avatarUrl(user),alt:'',width:46,height:46})),
+    React.createElement('img',{className:'ps-head-logo',src:'assets/ps-logo.svg',alt:'PocketSeven',width:148,height:74}),
+    React.createElement('button',{type:'button',ref:toolsToggle,className:'ps-club-hamburger','aria-label':'Club picker menu','aria-expanded':toolsOpen,'aria-controls':'ps-club-profile',onClick:()=>setToolsOpen(v=>!v)},
+      React.createElement('span',{'aria-hidden':true})),
+    React.createElement('div',{className:'ps-club-profile',id:'ps-club-profile',hidden:!toolsOpen},
+      React.createElement('strong',{dir:'auto'},user.username||'Player'),
+      React.createElement(window.PokerAuthUI.PlayerId,{user,chips:directoryReady?myMems.filter(m=>m.status==='approved').reduce((sum,m)=>sum+(Number(m.balance)||0),0):undefined}), React.createElement("button", {
     onClick: () => {window.PokerAuthUI.pauseResume();return window.fb.signOut(window.fb.auth);},
     className: "text-[11px] text-slate-500 underline font-bold mt-0.5"
   }, "Log out"), React.createElement(AppReleaseControls), !isStandalone && (canInstall || isIOS || isAndroidMob) && React.createElement("div", {
@@ -7541,14 +7559,14 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
     }
   }), "Install as app")), iosGuide && !isStandalone && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr",
-    className: "fixed inset-0 z-[300] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4",
+    className: "ps-install-sheet fixed inset-0 z-[300] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4",
     onClick: () => setIosGuide(false)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(),
     className: "glass-panel rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl"
   }, React.createElement("div", {
     className: "text-4xl mb-2"
-  }, "📲"), React.createElement("h3", {
+  }, React.createElement("i", {className:"fa-solid fa-mobile-screen-button", "aria-hidden":true})), React.createElement("h3", {
     className: "text-xl font-black text-white mb-4"
   }, isIOS ? 'Install on iPhone' : 'Install on Android'), !isIOS && stillInstalled && React.createElement("div", {
     className: "text-left space-y-2.5 mb-4"
@@ -7644,17 +7662,18 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
     }
   }, React.createElement("span", {
     className: "drop-shadow-[0_0_15px_rgba(56,189,248,0.9)]"
-  }, "\u2b07\ufe0f"))), document.body)), React.createElement("div", {
-    // GG-style: one search bar, then a swipeable deck of club cards with
-    // "Create" as the last card. No walls of inputs for a first-time player.
-    className: "mb-4 shrink-0"
-  }, React.createElement("div", {
+  }, "\u2b07\ufe0f"))), document.body))),
+    !desktopClubs&&React.createElement('h1',{className:'ps-my-clubs'}, 'My clubs'),
+    React.createElement('details', {
+      ref:joinBox,className:'ps-club-join'+(deckLength===1?' ps-first-club':''),
+      open:desktopClubs||deckLength===1
+    }, React.createElement('summary',null,'Join a club'), React.createElement("div", {
     className: "cl-code-wrap"
   }, React.createElement("div", {
     className: "cl-code-title"
   }, React.createElement("i", {
     className: "fa-solid fa-magnifying-glass"
-  }), "Join a club \u2014 enter its 6-digit code"), React.createElement("div", {
+  }), "Enter the 6-digit club code"), React.createElement("div", {
     className: "cl-code",
     dir: "ltr",
     onClick: () => {
@@ -7709,9 +7728,9 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
           canArchiveClub(c)&&React.createElement('button',{type:'button',className:'desktop-club-manage',disabled:!!archiveBusy,onClick:()=>deleteClub(c),'aria-label':'Remove club '+c.name,title:'Remove club'},React.createElement('i',{className:'fa-solid fa-trash','aria-hidden':true})));
       })),!deck.some(d=>d.c)&&React.createElement('p',null,'Enter a club code to join your first club.'),
       React.createElement(window.PokerUnions.CountHelp,{error:unionDirectory.error,onRetry:unionDirectory.retry}),archivedClubs.length>0&&React.createElement('button',{type:'button',className:'blue-archived-clubs',onClick:()=>{setArchiveError('');setArchivedOpen(true);}},'Archived clubs (',archivedClubs.length,')'));
-    return React.createElement('section',{className:'blue-club-selection','aria-label':'Choose a club'},
+    return React.createElement('section',{className:'blue-club-selection'+(deck.length===1?' ps-no-clubs':''),'aria-label':'Choose a club'},
       React.createElement('div',{className:'blue-club-stage'},React.createElement(ClubRotaryCarousel,{ref:deckRef,items:deck,activeIndex:slide,onChange:setSlide,onMovingChange:setCarouselBusy,onActivate:d=>{if(d.kind==='mine')onEnter(d.c);else if(d.kind==='create')setCreateOpen(true);},describeItem:d=>d.c?window.PokerUnions.countSummary(unionCards[d.c.id]):undefined,renderCard:d=>React.createElement(React.Fragment,null,
-        React.createElement('img',{className:'blue-orb-skin',src:'assets/brand/club-glass-v333.webp?v=461',alt:'',draggable:false,
+        React.createElement('img',{className:'blue-orb-skin',src:'assets/ps-chip.webp',alt:'',draggable:false,
           onLoad:e=>e.currentTarget.setAttribute('data-glass-ready',''),
           onError:e=>e.currentTarget.removeAttribute('data-glass-ready')}),
         d.c?React.createElement(window.PokerUnions.PickerCard,{club:d.c,card:unionCards[d.c.id],code:clubCode(d.c.id),owner:d.c.ownerUid===user.uid}):React.createElement('div',{className:'blue-orb-content'},
@@ -7720,14 +7739,25 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
           React.createElement('strong',{className:'cl-name'},d.c?.name||'Your own club'),
           React.createElement('span',{className:'cl-id'},d.c?'ID '+clubCode(d.c.id):'Create. Invite. Play.'),
           d.c?.ownerUid===user.uid && React.createElement('span',{className:'cl-owner'},'YOURS')))}),
+        deck.length>1&&[-1,1].map(step=>React.createElement('button',{type:'button',disabled:carouselBusy,key:step,
+          className:'ps-deck-arrow '+(step===1?'ps-forward':'ps-back'),
+          'aria-label':step===1?'Next club':'Previous club',onClick:()=>moveTo((slide+step+deck.length)%deck.length)},
+          React.createElement('span',{'aria-hidden':true}))),
         canArchiveClub(selected.c) && React.createElement('button',{type:'button',className:'blue-club-remove',disabled:carouselBusy||!!archiveBusy,'aria-label':'Remove club '+selected.c.name,title:'Remove club',onClick:e=>{e.stopPropagation();deleteClub(selected.c);}},React.createElement('i',{className:'fa-solid fa-trash','aria-hidden':true}))),
       React.createElement('div',{className:'blue-club-details','aria-live':'polite','aria-atomic':true},
         React.createElement('span',{className:'sr-only'},selected.c?.name || 'Create club'),
         selected.c&&React.createElement(window.PokerUnions.Badge,{club:selected.c,card:unionCards[selected.c.id]}),
-        selected.kind==='create' ? React.createElement('p',{className:'blue-create-description'},'Bring your players together in your own club.') : React.createElement('div',{className:'cl-balance'},React.createElement('span',{className:'cl-balance-label'},'YOUR BALANCE'),React.createElement('strong',{className:'cl-balance-amount',dir:'ltr'},selectedMem && Number.isFinite(selectedMem.balance)?formatMoney(selectedMem.balance):'—')),
+        selected.kind==='create' ? React.createElement('p',{className:'blue-create-description'},'Bring your players together in your own club.') : React.createElement('div',{className:'cl-balance'},React.createElement('span',{className:'cl-balance-label'},'Club balance'),React.createElement('strong',{className:'cl-balance-amount',dir:'ltr'},selectedMem && Number.isFinite(selectedMem.balance)?formatMoney(selectedMem.balance):'—')),
+        selected.c && React.createElement(window.PokerUnions.Counts,{club:selected.c,card:unionCards[selected.c.id]}),
         selected.kind==='pending' && React.createElement('div',{className:'cl-cta cl-cta-wait'},React.createElement('i',{className:'fa-solid fa-hourglass-half','aria-hidden':true}),selectedMem?.status==='banned'?' Access suspended':' Pending approval')),
       selected.c&&React.createElement(window.PokerUnions.CountHelp,{error:unionDirectory.error,onRetry:unionDirectory.retry}),React.createElement('div',{className:'cl-dots'},deck.map((d,ix)=>React.createElement('button',{key:ix,type:'button',onClick:()=>moveTo(ix),'aria-label':d.kind==='create'?'Show Create Club':'Show '+d.c.name,'aria-current':ix===slide?'true':undefined,className:'cl-dot'+(ix===slide?' cl-dot-on':'')},d.kind==='create'?React.createElement('i',{className:'fa-solid fa-plus','aria-hidden':true}):null))),
-      React.createElement('button',{className:'blue-create-club',type:'button',style:{visibility:selected.kind==='create'?'hidden':undefined},'aria-hidden':selected.kind==='create'?true:undefined,tabIndex:selected.kind==='create'?-1:undefined,onClick:()=>setCreateOpen(true)},React.createElement('i',{className:'fa-solid fa-circle-plus','aria-hidden':true}), 'Create club'),
+      selected.kind!=='pending' && React.createElement('button',{
+        type:'button',className:'ps-club-go',disabled:carouselBusy,
+        onClick:()=>{if(!carouselBusy){if(selected.kind==='mine')onEnter(selected.c);else if(selected.kind==='create')setCreateOpen(true);}}
+      },selected.kind==='create'?'Create club':'Enter club',React.createElement('span',{'aria-hidden':true},'→')),
+      deck.length>1 && React.createElement('div',{className:'ps-pick-actions'},
+        React.createElement('button',{type:'button',onClick:showJoin},React.createElement('i',{className:'fa-solid fa-key','aria-hidden':true}), 'Join a club'),
+        selected.kind!=='create'&&React.createElement('button',{type:'button',onClick:()=>setCreateOpen(true)},React.createElement('i',{className:'fa-solid fa-plus','aria-hidden':true}),'Create club')),
       archivedClubs.length > 0 && React.createElement('button',{type:'button',className:'blue-archived-clubs',onClick:()=>{setArchivedOpen(true);setArchiveError('');}},React.createElement('i',{className:'fa-solid fa-box-archive','aria-hidden':true}), 'Archived clubs (',archivedClubs.length,')'));
   })(), directoryReady&&React.createElement(window.PokerUnions.Discovery,{clubs:otherClubs,uid:user.uid,call:pokerCommand,onSelect:c=>{if(memOf(c.id)?.status==='approved')onEnter(c);else requestJoin(c);}}), archiveFor && React.createElement(ClubArchiveDialog,{title:'Remove club',busy:!!archiveBusy,onClose:closeArchive},
     React.createElement('p',{className:'blue-club-dialog-name'},archiveFor.name),
@@ -7748,7 +7778,7 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
       React.createElement('button',{type:'button',className:'blue-club-dialog-close',disabled:!!archiveBusy,onClick:()=>{setArchivedOpen(false);setArchiveError('');}},'Close')),
     joinFor && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr",
-    className: "fixed inset-0 z-[300] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4",
+    className: "ps-club-modal fixed inset-0 z-[300] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4",
     onClick: () => setJoinFor(null)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(),
@@ -7791,7 +7821,7 @@ setCreating(true);try{const c=await pokerCommand('pkClubCreate',{name:newName.tr
     className: "text-slate-500 hover:text-white underline text-xs font-bold"
   }, "Cancel"))), document.body), createOpen && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr",
-    className: "fixed inset-0 z-[300] bg-slate-950/92 backdrop-blur-sm flex items-center justify-center p-4",
+    className: "ps-club-modal fixed inset-0 z-[300] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4",
     onClick: () => setCreateOpen(false)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(),
@@ -8476,7 +8506,7 @@ function AdditionalTableLobby({origin,tables,tournaments,user,ready,error,onRetr
   }
   return h('section',{className:'additional-table-lobby',dir:'ltr','aria-label':'Table lobby'},
     h('header',null,
-      h('img',{className:'table-picker-brand',src:'assets/seven.svg',width:44,height:44,alt:'POCKETSEVEN'}),
+      h('img',{className:'table-picker-brand',src:'assets/ps-logo.svg',width:90,height:44,alt:'POCKETSEVEN'}),
       h('button',{type:'button',onClick:onBack},'‹ Back to table'),h('h1',null,'Add a table')),
     seats.length>0 && h('div',{className:'multi-picker-seats',role:'navigation','aria-label':'Your tables'},
       seats.map(t=>h(AdditionalSeat,{key:t.docId,table:t,preview:miniPreviews[t.docId],focus:onOpen}))),
@@ -8576,28 +8606,43 @@ function myClubTables(tables,tournaments,user) {
       return true;
     });
 }
-function ReferenceLobbyHeader({club, tables, user, balance, onCashier, onSettlement, onClubs, onRanks, onManage, onProfile, onInstall, showInstall}) {
+function ReferenceLobbyHeader({club, tables, user, balance, onOfficeCashier, onCashier, onSettlement, onClubs, onRanks, onManage, onProfile, onInstall, showInstall}) {
   const h=React.createElement;
   const [noticeOpen,setNoticeOpen]=useState(false);
   const counts=window.PokerUnions.useCards([club],user.uid,pokerCommand);
   const notice=typeof club.notice==='string'?club.notice:typeof club.description==='string'?club.description:'';
   const icon=name=>h('i',{className:'fa-solid '+name,'aria-hidden':true});
-  const action=(name,label,click)=>click&&h('button',{type:'button',onClick:click,'aria-label':label},icon(name),h('span',null,label),icon('fa-chevron-right'));
-  return h('header',{className:'reference-lobby-header',dir:'ltr'},
-    h('div',{className:'reference-lobby-masthead'},action('fa-chevron-left','Clubs',onClubs),h('img',{src:'assets/seven.svg',alt:'POCKETSEVEN',width:38,height:38}),
-      h('details',{className:'reference-lobby-menu'},h('summary',{'aria-label':'Club menu'},icon('fa-bars')),h('div',null,
-        action('fa-users-gear','Manage',canOpenBackoffice(user)&&onManage),action('fa-wallet','Wallet',onCashier),action('fa-chart-simple',canOpenBackoffice(user)?'Club settlement':'My results',onSettlement),action('fa-user','Profile',onProfile),showInstall&&action('fa-download','Install app',onInstall),h(AppReleaseControls)))),
-    h('button',{type:'button',className:'pt-lobby-player',onClick:onProfile,'aria-label':'Open your profile'},
-      h('img',{src:avatarUrl(user),alt:'',width:32,height:32}),
-      h('strong',{dir:'auto',title:user.username},user.username||'Player')),
-    h(window.PokerAuthUI.PlayerId,{user}),h('section',{className:'reference-club-card','aria-label':'Club overview'},
-      h('div',{className:'reference-club-identity'},club.logo?h('img',{src:club.logo,alt:'',className:'reference-club-logo'}):h('div',{className:'reference-club-logo'},String(club.name||'P').slice(0,1)),
-        h('div',{className:'reference-club-name'},h('h1',null,club.name||'POCKETSEVEN'),h('span',null,'ID: '+clubCode(club.id||CLUB_ID))),
-        h('div',{className:'reference-club-shortcuts'},action('fa-trophy','Rank',onRanks),action('fa-chart-simple','Results',onSettlement))),
-      h('div',{className:'pu-lobby-counts'},h(window.PokerUnions.Counts,{club,card:counts.data?.[club.id]}),h(window.PokerUnions.CountHelp,{error:counts.error,onRetry:counts.retry})),
-      h('button',{type:'button',className:'reference-club-balance',onClick:onCashier,'aria-label':'Your balance and cashier'},h('span',{className:'reference-blue-chip','aria-hidden':true},'C'),balance),
-      h('button',{type:'button',className:'reference-club-notice','aria-expanded':noticeOpen,onClick:()=>setNoticeOpen(v=>!v)},icon('fa-clipboard-list'),h('strong',null,'Notice'),h('span',null,notice||'Club information'),icon('fa-chevron-right')),
-      noticeOpen&&h('p',{className:'reference-notice-body'},notice||'No club notice has been posted. Open the club menu for your account and club services.')));
+  const card=counts.data?.[club.id], menu=useRef(null);
+  useEffect(()=>{
+    const close=e=>{if(menu.current && !menu.current.contains(e.target)) menu.current.open=false;};
+    const key=e=>{if(e.key==='Escape'&&menu.current?.open){menu.current.open=false;menu.current.querySelector('summary')?.focus();}};
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('focusin',close);
+    document.addEventListener('keydown',key);
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('focusin',close);document.removeEventListener('keydown',key);};
+  },[]);
+  const action=(name,label,click)=>click&&h('button',{type:'button',onClick:()=>{if(menu.current)menu.current.open=false;click();}},icon(name),label);
+  return h('header',{className:'ps-head',dir:'ltr'},
+    h('div',{className:'ps-scene'},
+      h('div',{className:'ps-top'},
+        h('button',{type:'button',className:'ps-face',onClick:onProfile,'aria-label':'Open your profile',title:user.username},h('img',{src:avatarUrl(user),alt:'',width:48,height:48})),
+        h('img',{className:'ps-mark',src:'assets/ps-logo.svg',alt:'PocketSeven',width:144,height:70}),
+        h('details',{ref:menu,className:'ps-hamburger'},h('summary',{'aria-label':'Club menu'},icon('fa-bars')),h('div',{className:'ps-pop'},
+          h('strong',{dir:'auto'},user.username||'Player'),h(window.PokerAuthUI.PlayerId,{user}),
+          action('fa-building-columns','My clubs',onClubs),action('fa-users-gear','Manage',canOpenBackoffice(user)&&onManage),
+          action('fa-wallet','Wallet',onCashier),action('fa-cash-register','Cashier',canOpenBackoffice(user)&&onOfficeCashier),action('fa-chart-simple',canOpenBackoffice(user)?'Club settlement':'My results',onSettlement),
+          action('fa-user','Profile',onProfile),showInstall&&action('fa-download','Install app',onInstall),
+          h(window.PokerUnions.Counts,{club,card}),h(window.PokerUnions.CountHelp,{error:counts.error,onRetry:counts.retry}),h(AppReleaseControls)))),
+      h('div',{className:'ps-overview','aria-label':'Club overview'},
+        h('button',{type:'button',className:'ps-choose',onClick:onClubs,title:'My clubs'},
+          h('span',null,club.logo&&h('img',{src:club.logo,alt:'',width:26,height:26}),h('b',{dir:'auto'},club.name||'PocketSeven'),icon('fa-chevron-down')),
+          h('small',null,'ID ',clubCode(club.id||CLUB_ID))),
+        h('button',{type:'button',className:'ps-money',onClick:onCashier,'aria-label':'Your balance and cashier'},h('span',{className:'ps-chip-mark','aria-hidden':true}),balance),
+        h('div',{className:'ps-stats'},(card?.id||club.unionBadge?.id)?'Union · ':'',card?.playingNow??'—',' playing  •  ',card?.openTables??'—',card?.openTables===1?' open table':' open tables'))),
+    h('nav',{className:'ps-shortcuts','aria-label':'Club shortcuts'},
+      action('fa-trophy','Rank',onRanks),action('fa-chart-simple','Results',onSettlement),
+      h('button',{type:'button','aria-expanded':noticeOpen,onClick:()=>setNoticeOpen(v=>!v)},icon('fa-bullhorn'),'Notice')),
+    noticeOpen&&h('p',{className:'ps-news',dir:'auto'},notice||'No club notice has been posted.'));
 }
 function LobbyView({
   tablesLoaded,
@@ -8613,7 +8658,7 @@ function LobbyView({
   onCreatePoker,
   onCashier,
   onSettlement,
-  onClubs, onRanks, onManage, onProfile, onInstall, showInstall,
+  onClubs, onRanks, onManage, onProfile, onInstall, showInstall, onOfficeCashier,
   showToast
 }) {
   const unionMemberHostBlocked=unionClubContext(clubSettings).unionBadge?.role==='member';
@@ -8639,6 +8684,7 @@ function LobbyView({
   };
   const pokerTables = tables.filter(t => t.type === 'poker' && !t.tournamentId && !t.spinDone && (t.clubId || 'main') === CLUB_ID).sort((a, b) => (b.settings?.spinMode ? 1 : 0) - (a.settings?.spinMode ? 1 : 0) || gtRank(a) - gtRank(b) || (a.createdAt || 0) - (b.createdAt || 0));
   const [pokFilter, setPokFilter] = useState('all');
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [runningOnly,setRunningOnly]=useState(false);
   const [hideFull,setHideFull]=useState(false);
   const [tableSort,setTableSort]=useState('default');
@@ -8931,7 +8977,7 @@ function LobbyView({
     style: {
       overflowX: "hidden"
     },
-    className: "club-lobby scrollable-content aurora-bg p-4 sm:p-6"
+    className: "club-lobby ps-lobby scrollable-content"
   }, tablesError && React.createElement('div',{role:'alert',className:'lobby-connection-error'},tablesError,
     onRetryTables&&React.createElement('button',{type:'button',onClick:onRetryTables},'Retry connection')),
     fillTable&&canManageGame(user,'poker')&&React.createElement(BotBuyInDialog,{key:fillTableId,settings:fillTable.settings||{},fill:true,
@@ -8976,7 +9022,7 @@ function LobbyView({
     className: "w-full bg-slate-800 hover:bg-slate-700 text-slate-300 py-3 rounded-2xl font-black border border-white/10"
   }, "Close"))), document.body), React.createElement("div", {
     className: "max-w-6xl mx-auto animate-fade-in relative z-10"
-  }, React.createElement(ReferenceLobbyHeader,{club:{...window.__club,...clubSettings,id:CLUB_ID},tables:pokerTables,user,balance:React.createElement(OwnBalanceNumbers,{user,compact:true}),onCashier:()=>onCashier?onCashier():setCashierOpen(true),onSettlement,onClubs,onRanks,onManage,onProfile,onInstall,showInstall}), React.createElement(window.PokerUnions.Hub,{key:user.uid+':'+CLUB_ID,user,club:unionClubContext(clubSettings),call:pokerCommand,Dialog:ClubArchiveDialog,showToast}), window.ClubUI && React.createElement(window.ClubUI.LobbyOverview,{user,brand:"POCKETSEVEN",locale:"en",tables:pokerTables,onResume:t=>onJoinPoker(t)}), React.createElement("div", {
+  }, React.createElement(ReferenceLobbyHeader,{club:{...window.__club,...clubSettings,id:CLUB_ID},tables:pokerTables,user,balance:React.createElement(OwnBalanceNumbers,{user,compact:true}),onOfficeCashier,onCashier:()=>onCashier?onCashier():setCashierOpen(true),onSettlement,onClubs,onRanks,onManage,onProfile,onInstall,showInstall}), React.createElement(window.PokerUnions.Hub,{key:user.uid+':'+CLUB_ID,user,club:unionClubContext(clubSettings),call:pokerCommand,Dialog:ClubArchiveDialog,showToast}), React.createElement("div", {
     className: "reference-legacy-wallet flex items-center justify-end gap-3 mb-5"
   }, React.createElement("div", {
     className: "flex items-center gap-1.5 lobby-bonus-mini"
@@ -8988,35 +9034,19 @@ function LobbyView({
     className: "absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border border-slate-900"
   }, "!")), false)), React.createElement(InstallBanner, {
     variant: "lobby"
-  }), React.createElement("div", {
-    className: "blue-game-picker flex items-center gap-1.5 mb-7"
-  }, [{
-    id: 'poker',
-    label: 'Cash games',
-    suit: '♠',
-    n: pokerTables.length
-  }, {
-    id: 'tours', label: 'Tournaments', icon:'fa-calendar', n:tournaments.filter(t=>!['done','cancelled'].includes(t.status)).length
-  }].map(g => React.createElement("button", {
-    key: g.id,
-    onClick: () => setTab(g.id),
-    "aria-pressed": tab === g.id,
-    "data-club-game":g.id,
-    "aria-label": `${g.label}${g.n > 0 ? ` — ${g.n} open` : ''}`,
-    className: `game-seg ${tab === g.id ? 'active' : ''}`
-  }, React.createElement("span", {
-    className: "gs-ico"
-  }, g.suit ? React.createElement(SuitGlyph, {
-    s: g.suit,
-    color: "currentColor",
-    size: "1em"
-  }) : React.createElement("i", {
-    className: `fa-solid ${g.icon}`
-  })), React.createElement("span", {
-    className: "gs-label"
-  }, g.label), g.n > 0 && React.createElement("span", {
-    className: "gs-count"
-  }, g.n)))), giftOpen && bonusEnabled && ReactDOM.createPortal(React.createElement("div", {
+  }), myClubTables(tables,tournaments,user).map(t=>{
+    const s=t.settings||{}, me=t.players?.[user.uid]||{};
+    const label=s.tableName||variantLabel(s.baseGameType||'NLH',s);
+    return React.createElement('div',{key:t.docId||t.id,className:'ps-resume','data-resume-table':t.docId||t.id},
+      React.createElement('button',{type:'button',onClick:()=>onJoinPoker(t),'aria-label':'Return to table '+label},
+        React.createElement('i',{className:'fa-solid fa-rotate-left','aria-hidden':true}),
+        React.createElement('span',null,'Return to my table',
+          React.createElement('small',null,label,' · ',t.tournamentId?'Tournament':'Stack '+formatShort(me.stack||0),me.sitOut?' · Sitting out':''))),
+      !t.tournamentId&&React.createElement('button',{type:'button',onClick:()=>leaveFromLobby(t),title:'Leave table','aria-label':'Leave table '+label},React.createElement('i',{className:'fa-solid fa-arrow-right-from-bracket','aria-hidden':true})));
+  }), React.createElement('nav',{className:'ps-modes','aria-label':'Club games'},[
+    {id:'poker',label:'Cash games',n:pokerTables.length},
+    {id:'tours',label:'Tournaments',n:tournaments.filter(t=>!['done','cancelled'].includes(t.status)).length}
+  ].map(g=>React.createElement('button',{key:g.id,type:'button',onClick:()=>setTab(g.id),'aria-pressed':tab===g.id,'data-club-game':g.id,'aria-label':g.label+(g.n?' — '+g.n+' open':'')},g.label))), giftOpen && bonusEnabled && ReactDOM.createPortal(React.createElement("div", {
     dir: "ltr", className: "fixed inset-0 z-[300] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4", onClick: () => setGiftOpen(false)
   }, React.createElement("div", {
     onClick: e => e.stopPropagation(), className: "glass-panel rounded-3xl p-5 w-full max-w-xs animate-pop-in border border-amber-500/40"
@@ -9185,51 +9215,7 @@ function LobbyView({
   }, "Spinning... 🤞"), (!bonusSpin || bonusSpin.done) && React.createElement("button", {
     onClick: () => setBonusOpen(false),
     className: "mt-3 text-slate-500 hover:text-white underline text-sm font-bold"
-  }, "Close"))), document.body), (() => {
-    // Still seated somewhere? One tap back — a manager who stepped out to the
-    // lobby/console must not have to hunt for his own table.
-    // Result tables can retain the champion's seat. Offer a return only when
-    // both the table and its parent tournament still represent active play.
-    const mine = myClubTables(tables,tournaments,user);
-    if (!mine.length) return null;
-    return React.createElement("div", {
-      className: "lobby-return-tables mb-4 flex flex-col gap-2",
-      'aria-label':'Your tables'
-    }, mine.map(t => {
-      const s = t.settings || {};
-      const label = s.tableName || variantLabel(s.baseGameType || 'NLH', s);
-      const me = (t.players || {})[user.uid] || {};
-      return React.createElement("div", {
-        key: 'bk' + (t.docId || t.id),
-        'data-resume-table': t.docId || t.id,
-        role:'group',
-        onClick: () => {
-          onJoinPoker(t);
-        },
-        className: "w-full flex items-center gap-2.5 bg-gradient-to-r from-emerald-600/20 to-emerald-800/10 border border-emerald-500/35 rounded-2xl px-3 py-2 shadow-lg cursor-pointer active:scale-[0.99] transition-transform"
-      }, React.createElement("span", {
-        className: "text-xl"
-      }, "\uD83E\uDE91"), React.createElement("span", {
-        className: "flex-1 min-w-0 text-right"
-      }, React.createElement("span", {
-        className: "block text-emerald-300 font-black text-sm truncate"
-      }, "You're still seated at ", label), React.createElement("span", {
-        className: "block text-slate-400 font-bold text-[11px]",
-        dir: "ltr"
-      }, t.tournamentId ? 'Tournament table' : `Stack ${formatShort(me.stack || 0)}`, me.sitOut ? ' \u00b7 \u2615 sitting out' : '')), React.createElement("span", {
-        className: "shrink-0 bg-emerald-500 text-slate-900 font-black text-xs rounded-xl px-3 py-2 whitespace-nowrap"
-      }, React.createElement('button',{type:'button','aria-label':'Return to table '+label},'Return to table')), !t.tournamentId && React.createElement("button", {
-        type:'button',
-        onClick: e => {
-          e.stopPropagation();
-          leaveFromLobby(t);
-        },
-        title: "Leave table",
-        'aria-label': 'Leave table '+label,
-        className: "shrink-0 w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-slate-400 hover:text-rose-300 hover:border-rose-500/40 flex items-center justify-center text-sm"
-      }, "\u2715"));
-    }));
-  })(), tab === 'tours' && React.createElement("div", {
+  }, "Close"))), document.body), tab === 'tours' && React.createElement("div", {
     className: "animate-fade-in"
   }, React.createElement(TournamentsTab, {
     game: "all",
@@ -9243,7 +9229,7 @@ function LobbyView({
     }
   })), tab === 'poker' && React.createElement("div", {
     className: "animate-fade-in"
-  }, unionMemberHostBlocked && canManageClub(user) && React.createElement('p',{className:'pu-create-note'},'Your Union Master opens and manages tables and tournaments.'), !unionMemberHostBlocked && canManageGame(user,'poker') && React.createElement("details", {className:"reference-table-management"},React.createElement("summary",{'aria-label':'Table tools',title:'Table tools'},"Table tools"),React.createElement(QuickBotTableCreate, {user,clubSettings,showToast}), canManageGame(user, 'poker') && pokerTpls.length > 0 && React.createElement("div", {
+  }, unionMemberHostBlocked && canManageClub(user) && React.createElement('p',{className:'pu-create-note'},'Your Union Master opens and manages tables and tournaments.'), !unionMemberHostBlocked && canManageGame(user,'poker') && React.createElement("details", {className:"ps-tools"},React.createElement("summary",{'aria-label':'Table tools',title:'Table tools'},React.createElement('i',{className:'fa-solid fa-screwdriver-wrench'}),' Table tools'),React.createElement('button',{type:'button',className:'ps-new',onClick:onCreatePoker,'aria-label':'New poker table'},'+ New poker table'),React.createElement(QuickBotTableCreate, {user,clubSettings,showToast}), canManageGame(user, 'poker') && pokerTpls.length > 0 && React.createElement("div", {
     className: "flex flex-wrap gap-2 items-center mb-4"
   }, React.createElement("span", {
     className: "text-[11px] font-black text-amber-300 uppercase tracking-widest shrink-0"
@@ -9258,125 +9244,50 @@ function LobbyView({
     className: "inline-flex items-center gap-1.5 bg-slate-800 hover:bg-amber-600 hover:text-slate-900 border border-amber-500/40 text-amber-200 rounded-full px-3 py-1.5 text-xs font-black transition-colors"
   }, React.createElement("i", {
     className: "fa-solid fa-bookmark"
-  }), openingTemplate === tp.name ? 'Opening…' : templateLabel(tp))))), React.createElement("div", {
-    className: "blue-variant-tabs flex items-center gap-0.5 mb-4 border-b border-white/8 overflow-x-auto",
-    dir: "ltr", role: "group", "aria-label": "Poker table filters",
-    style: {
-      scrollbarWidth: "none"
-    }
-  }, React.createElement("button", {
-    type: "button", onClick: () => setPokFilter('live'),
-    "aria-pressed": pokFilter === 'live',
-    className: `vtab vtab-live ${pokFilter === 'live' ? 'vtab-active' : ''}`
-  }, React.createElement("span", {className:"vtab-live-dot", "aria-hidden":true}), "LIVE"), React.createElement("button", {
-    onClick: () => setPokFilter('all'),
-    "aria-pressed": pokFilter === 'all',
-    className: `vtab ${pokFilter === 'all' ? 'vtab-active' : ''}`,
-    style: pokFilter === 'all' ? {
-      borderBottomColor: '#D5B36B'
-    } : {}
-  }, "All"), ALL_POKER_VARIANTS.map(v => {
-    const vs = variantStyle(v);
-    const active = pokFilter === v;
-    const n = variantCount(v);
-    return React.createElement("button", {
-      key: v,
-      type: 'button',
-      'aria-label': lobbyVariantLabel(v)+' tables',
-      onClick: () => setPokFilter(v),
-      "aria-pressed": active,
-      className: `vtab ${active ? 'vtab-active' : ''}`,
-      "data-lobby-game": v,
-      style: {"--variant-color":vs.hue}
-    }, lobbyVariantLabel(v), n > 0 && React.createElement("span", {
-      className: "vtab-count"
-    }, n));
-  })), React.createElement('div',{className:'reference-lobby-filters'},
+  }), openingTemplate === tp.name ? 'Opening…' : templateLabel(tp))))), React.createElement('div',{className:'ps-picker'},
+    React.createElement('div',{className:'ps-variants',role:'group','aria-label':'Poker table filters'},
+      ['all',...ALL_POKER_VARIANTS,'live'].map(v=>React.createElement('button',{key:v,type:'button','aria-pressed':pokFilter===v,
+        'data-lobby-game':v,onClick:e=>{setPokFilter(v);e.currentTarget.scrollIntoView({block:'nearest',inline:'nearest'});}},
+        v==='all'?'All':v==='live'?'Live':v==='NLH'?'NLH':v))),
+    React.createElement('button',{type:'button',className:'ps-sliders','aria-label':'Table filters','aria-expanded':filtersOpen,
+      'data-filtered':runningOnly||hideFull||tableSort!=='default',onClick:()=>setFiltersOpen(v=>!v)},React.createElement('i',{className:'fa-solid fa-sliders','aria-hidden':true}))),
+    filtersOpen&&React.createElement('div',{className:'ps-filter-options'},
     React.createElement('label',null,React.createElement('input',{type:'checkbox',checked:runningOnly,onChange:e=>setRunningOnly(e.target.checked)}),'LIVE hands only'),
     React.createElement('label',null,React.createElement('input',{type:'checkbox',checked:hideFull,onChange:e=>setHideFull(e.target.checked)}),'Hide Full Tables'),
     React.createElement('select',{'aria-label':'Sort tables',value:tableSort,onChange:e=>setTableSort(e.target.value)},React.createElement('option',{value:'default'},'Sort'),React.createElement('option',{value:'buyin'},'Buy-in'),React.createElement('option',{value:'players'},'Players'))),
-    React.createElement(TournamentsTab,{compactRows:true,game:'poker',user,tournaments,tables,clubSettings,showToast,onJoinTable:onJoinPoker,onCreateTable:unionMemberHostBlocked?null:onCreatePoker}), unionClubContext(clubSettings).unionBadge&&pokFilter!=='tours'&&React.createElement(window.PokerUnionTables.Tables,{key:user.uid+':'+CLUB_ID+':'+unionClubContext(clubSettings).unionBadge.id,user,club:unionClubContext(clubSettings),tables:pokerTables,tableGame:pokerLobbyGame,variant:pokFilter,call:pokerCommand,onOpen:onJoinPoker,Dialog:ClubArchiveDialog,money:formatMoney,buyInMin,buyInMax}), pokFilter !== 'tours' && React.createElement("div", {
-    className: "desktop-table-grid flex flex-col gap-2.5"
+    unionClubContext(clubSettings).unionBadge&&pokFilter!=='tours'&&React.createElement(window.PokerUnionTables.Tables,{key:user.uid+':'+CLUB_ID+':'+unionClubContext(clubSettings).unionBadge.id,user,club:unionClubContext(clubSettings),tables:pokerTables,tableGame:pokerLobbyGame,variant:pokFilter,call:pokerCommand,onOpen:onJoinPoker,Dialog:ClubArchiveDialog,money:formatMoney,buyInMin,buyInMax}), pokFilter !== 'tours' && React.createElement("div", {
+    className: "ps-cashlist"
   }, shownPoker.map((t,index) => {
     const s = t.settings || {};
     const gt = pokerLobbyGame(t);
-    const vs = variantStyle(gt);
-    const inHand = t.gameState && !['waiting', 'showdown'].includes(t.gameState.phase);
-    const spinRunning = s.spinMode && !!t.spin;
-    const minBuy = buyInMin(s);
-    const seated = Object.keys(t.players || {}).length;
-    const cap = s.maxPlayers || 6;
-    return React.createElement(React.Fragment,{key:t.docId},
-      React.createElement("div", {
-      key: t.docId,
-      className: `tbl-row reference-table-row ${s.spinMode ? 'tbl-spin' : ''}`,
-      "data-lobby-game": gt,
-      style:{"--reference-game-color":gt.includes("6")?"#ff4c58":gt.includes("5")?"#ffd24a":gt.startsWith("Omaha")?"#48a9ff":"#45e5a4"},
-      tabIndex:0, role:'group', 'aria-label':displayTableName(s,gt)+' '+formatShort(s.blinds)+'/'+formatShort(s.blinds*2),
-      onKeyDown:e=>{if(e.target===e.currentTarget && (e.key==='Enter'||e.key===' ')){e.preventDefault();onJoinPoker(t);}},
-      onClick: () => onJoinPoker(t)
-    }, React.createElement("div", {
-      className: "tbl-spine",
-      "aria-hidden": true,
-      style: {
-        '--spineC': s.spinMode ? '#f59e0b' : vs.hue
-      }
-    }, variantLabel(gt, s)), React.createElement("div", {
-      className: "tbl-seats"
-    }, React.createElement("small",null,"Players"),React.createElement("svg", {
-      viewBox: "0 0 44 44",
-      className: "tbl-ring"
-    }, React.createElement("circle", {
-      cx: "22",
-      cy: "22",
-      r: "19",
-      fill: "none",
-      stroke: "rgba(148,163,184,0.18)",
-      strokeWidth: "3.5"
-    }), React.createElement("circle", {
-      cx: "22",
-      cy: "22",
-      r: "19",
-      fill: "none",
-      stroke: seated > 0 ? vs.hue : 'rgba(148,163,184,0.28)',
-      strokeWidth: "3.5",
-      strokeDasharray: `${119 * seated / cap} 119`,
-      strokeLinecap: "round",
-      transform: "rotate(-90 22 22)"
-    })), React.createElement("span", {
-      dir: "ltr"
-    }, seated, React.createElement("span", {
-      className: "seat-cap"
-    }, "/", cap))), React.createElement("div", {
-      className: "tbl-main"
-    }, React.createElement("span", {className:"lobby-game-badge", "data-lobby-game":gt}, lobbyVariantLabel(gt, s)), React.createElement("div", {
-      className: "tbl-name"
-    }, displayTableName(s,gt), t.players && t.players[user.uid] && React.createElement("span", {
-      className: "tbl-me"
-    }, "You're seated")), React.createElement("div", {
-      className: "tbl-stakes",
-      dir: "ltr"
-    }, displayTableName(s,gt)+' ',formatShort(s.blinds), "/", formatShort(s.blinds * 2)), React.createElement("div", {
-      className: "tbl-sub"
-    }, (() => {
-      const h10 = (t.history || []).filter(h => Date.now() - (h.at || 0) < 600000).length;
-      if(t.closeRequested)return React.createElement('span',{className:'tbl-live'},'Closing after this hand');
-      if(t.pendingSettings)return React.createElement('span',{className:'tbl-live'},'Settings update after this hand');
-      if (spinRunning) return React.createElement("span", { className: "tbl-live" }, "● In progress");
-      return inHand ? React.createElement("span", {
-        className: "tbl-live"
-      }, React.createElement("span", {
-      className: "tbl-live-dot"
-    }), "Running", h10 > 0 ? ` · 🔥 ${h10} hands/10m` : '') : h10 > 0 ? `🔥 ${h10} hands/10m` : 'Waiting';
-    })()), !s.spinMode && !t.tournamentId && React.createElement(PokerWaitlistIndicator, { table: t, uid: user.uid, showEmpty: seated >= cap, hideBotDetails: !isGodUser(user) }), window.PokerGodLobby && React.createElement(window.PokerGodLobby.Badge, {user, table: t, counts: godLobbyCounts, isGodUser})), React.createElement("div", {
-      className: "tbl-buyin",
-      dir: "ltr"
-    }, React.createElement("span", {
-      className: "tbl-buyin-label"
-    }, spinRunning ? "Live" : "Buy-in"), React.createElement("span", {
-      className: "tbl-buyin-val",
-      "data-long": (formatMoney(minBuy)+(Number(s.maxBuyIn)>minBuy?'–'+formatMoney(Number(s.maxBuyIn)):'' )).length > 9 ? "true" : undefined
-    }, spinRunning ? 'In progress' : formatMoney(minBuy)+(Number(s.maxBuyIn)>minBuy?'–'+formatMoney(Number(s.maxBuyIn)):''))), React.createElement('button',{type:'button',className:'blue-table-enter','aria-label':'View '+displayTableName(s,gt),onClick:e=>{e.stopPropagation();onJoinPoker(t);}},React.createElement('i',{className:'fa-solid fa-chevron-right','aria-hidden':true})), React.createElement(BlueTableActions, null, canManageGame(user,'poker') && !t.tournamentId && !s.spinMode && !t.closeRequested && seated<cap && React.createElement('button',{
+    const seated=Object.values(t.players||{}).filter(p=>p&&p.status!=='left'&&p.left!==true).length;
+    const cap=s.maxPlayers||6, minBuy=buyInMin(s);
+    const maxBuy=Number(s.maxBuyIn);
+    const chips=n=>formatMoney(n).replace(/\.00$/,'');
+    const buyText=chips(minBuy)+(maxBuy>minBuy?'–'+chips(maxBuy):'');
+    const h10=(t.history||[]).filter(h=>Date.now()-(h.at||0)<600000).length;
+    const live=liveRingTables.includes(t);
+    const special=t.closeRequested?'Closing after this hand':t.pendingSettings?'Settings update after this hand':null;
+    const gameName=gt==='NLH'?'Hold’em':gt==='Omaha 4'&&s.omahaPotLimit===false?'NLO4':gt;
+    const name=s.tableName||gameName;
+    const h=React.createElement;
+    return h(React.Fragment,{key:t.docId},
+      h('div',{className:'ps-row','data-lobby-game':gt,'data-live':live,
+        style:{'--felt':gt.includes('6')?'45deg':gt.includes('5')?'143deg':gt.includes('7')?'240deg':gt.startsWith('Omaha')?'85deg':s.blinds>=5?'212deg':'0deg'},
+        tabIndex:0,role:'group','aria-label':name+' '+formatShort(s.blinds)+'/'+formatShort(s.blinds*2),
+        onKeyDown:e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onJoinPoker(t);}},
+        onClick:()=>onJoinPoker(t)},
+        h('span',{className:'ps-mini','aria-hidden':true}),
+        h('div',{className:'ps-game'},
+          h('strong',{dir:'auto',title:name},name),h('span',{dir:'ltr'},s.tableName&&s.tableName!==gameName?gameName+' · ':'',formatShort(s.blinds),' / ',formatShort(s.blinds*2)),
+          h('small',null,'Buy-in ',buyText),special&&h('small',{className:'ps-warn'},special),
+          !s.spinMode&&!t.tournamentId&&h(PokerWaitlistIndicator,{table:t,uid:user.uid,showEmpty:seated>=cap,hideBotDetails:!isGodUser(user)})),
+        h('div',{className:'ps-seats',dir:'ltr'},
+          h('strong',{'aria-label':seated+' of '+cap+' seats'},seated,'/',cap),
+          window.PokerGodLobby&&h(window.PokerGodLobby.Badge,{user,table:t,counts:godLobbyCounts,isGodUser}),
+          h('small',{title:h10?h10+' hands in 10 minutes':undefined},live?'Live':'Waiting',h10?' · '+h10+'/10m':'')),
+        h('button',{type:'button',className:'ps-enter','aria-label':'View '+displayTableName(s,gt),onClick:e=>{e.stopPropagation();onJoinPoker(t);}},h('i',{className:'fa-solid fa-chevron-right','aria-hidden':true})),
+        React.createElement(BlueTableActions, null, canManageGame(user,'poker') && !t.tournamentId && !s.spinMode && !t.closeRequested && seated<cap && React.createElement('button',{
       onClick:e=>{e.stopPropagation();setFillTableId(t.docId||t.id);},disabled:!!fillingTables[t.docId||t.id],title:'Fill table with bots','aria-label':'Fill table with bots',className:'tbl-del disabled:opacity-40',style:{color:'#a7f3d0'}
     },React.createElement('i',{className:fillingTables[t.docId||t.id]?'fa-solid fa-spinner fa-spin':'fa-solid fa-robot'})), canManageGame(user, 'poker') && !t.tournamentId && !s.spinMode && !t.closeRequested && React.createElement("button", {
       onClick: e => {
@@ -14820,7 +14731,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       key: 'bet' + p.uid,
       className: "poker-bet absolute z-[35]",
       "data-player-uid": p.uid,
-      "data-bet-row": seatXY(i)[1] <= 22 ? "top" : layoutN <= 7 && seatXY(i)[1] < 40 ? "upper" : "side",
+      "data-bet-slot":slotOf(i), "data-bet-row": seatXY(i)[1] <= 22 ? "top" : layoutN <= 7 && seatXY(i)[1] < 40 ? "upper" : "side",
       style: {
         ...bp,
         transform: 'translate(-50%, -50%)'
@@ -18402,7 +18313,7 @@ function TourDrivers({
 const root = ReactDOM.createRoot(document.getElementById('root'));
 function PokerLaunchBrand({notice}){
     return React.createElement('main',{className:'pocketseven-launch','aria-label':'Opening POCKETSEVEN'},
-      React.createElement('div',{className:'launch-brand',dangerouslySetInnerHTML:{__html:"<img src=\"assets/seven.svg\" width=\"666\" height=\"185\" alt=\"POCKETSEVEN\" fetchpriority=\"high\"><p>BY Orizis Technology</p>"}}),
+      React.createElement('div',{className:'launch-brand',dangerouslySetInnerHTML:{__html:"<img src=\"assets/ps-logo.svg\" width=\"312\" height=\"150\" alt=\"POCKETSEVEN\" fetchpriority=\"high\"><p>BY Orizis Technology</p>"}}),
       notice && React.createElement('p',{className:'launch-notice',role:'status'},notice));
   }
 function PokerLaunch(){

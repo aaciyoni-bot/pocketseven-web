@@ -1,0 +1,118 @@
+/* POCKETSEVEN · startup, authentication and device installation. */
+#root .pocketseven-launch,
+html body.poker-theme #root .pt-theme .login-screen,
+body.poker-theme #root .pt-theme .club-pending {
+  background:radial-gradient(ellipse at 50% 30%,#0d393b 0%,#031d20 44%,#011416 83%)!important;
+  color:#f4fcfb!important;font-family:Inter,"Segoe UI",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+#root .pocketseven-launch {isolation:isolate;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:26px;padding:24px}
+#root .pocketseven-launch::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#01131466,#011719dc 42%,#011416 80%),url(./ps-hero.webp) 82% top/cover no-repeat;opacity:.75}
+#root .pocketseven-launch .launch-brand {width:min(66vw,310px,64svh);gap:14px}
+#root .pocketseven-launch .launch-brand p {margin:0;color:#b2cbcb;font:600 10px/1.6 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.21em;text-transform:uppercase}
+#root .pocketseven-launch .launch-brand::after {content:"";width:56%;height:2px;background:linear-gradient(90deg,#48787950,#57edda,#48787950) 0 50%/65% 100% no-repeat,#41737254;border-radius:8px;animation:ps-launch-progress 1.5s ease-in-out infinite alternate}
+@keyframes ps-launch-progress {to{background-position:100% 50%}}
+#root .pocketseven-launch .launch-notice {position:static;max-width:28em;color:#d5ebe9;font-size:14px;line-height:1.55;text-wrap:balance}
+
+html body.poker-theme #root .pt-theme .login-screen {display:block;isolation:isolate;height:100%;overflow:auto;overscroll-behavior-y:contain}
+#root .login-screen::before {display:none}
+html body.poker-theme #root .pt-theme .login-screen .login-page {min-height:100%;width:100%;max-width:none;background:none!important;container-type:normal}
+html body.poker-theme #root .pt-theme .login-screen .login-content {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;
+  width:100%;padding:max(24px,env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom));box-sizing:border-box;
+}
+#root .login-screen .login-page .login-brand {position:relative;z-index:1;display:block;width:clamp(140px,min(52vw,25svh),258px);height:auto;margin:0 auto;filter:drop-shadow(0 5px 13px #001a1a9c)}
+#root .login-screen .login-page .login-hero {
+  display:block;width:100%;height:min(34svh,81vw,390px);margin:8px 0 0;
+  background:url(./ps-hero.webp) 89% 50%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(transparent,#000 16%,#000 77%,transparent);
+  mask-image:linear-gradient(transparent,#000 16%,#000 77%,transparent);
+}
+#root .login-screen .login-title {margin:0 16px;color:#f4fafa;font-size:clamp(25px,7.6vw,36px);font-weight:750;line-height:1.2;letter-spacing:-.032em;text-wrap:balance}
+#root .login-screen .login-intro {max-width:90%;margin:8px auto 0;color:#b2cccc;font-size:clamp(14px,4vw,17px);line-height:1.45;text-wrap:balance}
+#root .login-screen .login-page .login-actions {width:min(86%,392px);margin:clamp(18px,3.8svh,34px) auto 0}
+body.poker-theme #root .login-screen .login-button,
+body.poker-theme #root .login-screen .login-code-panel button[type=submit],
+body.poker-theme #root .club-pending>button:first-of-type,
+body.poker-theme .ps-install-sheet>div>button:last-child {
+  display:flex;align-items:center;justify-content:center;gap:12px;padding:0 18px;height:clamp(50px,7svh,62px);
+  background:linear-gradient(105deg,#68f6de,#47e2cc)!important;color:#032326!important;
+  text-shadow:none!important;border:1px solid #75f7df!important;border-radius:13px!important;box-shadow:0 5px 21px #04151644!important;
+  font:700 clamp(15px,4.3vw,18px)/1.25 Inter,"Segoe UI",Arial,sans-serif;letter-spacing:-.012em;
+  transition:filter .12s,transform .12s;touch-action:manipulation;
+}
+body.poker-theme #root .login-screen .login-button--google {
+  background:linear-gradient(#103339,#09282d)!important;border-color:#578990!important;color:#fafefe!important;
+}
+#root .login-screen .login-google-icon {width:23px;height:23px}
+#root .login-screen .login-divider {gap:14px;height:18px;margin:clamp(9px,1.7svh,17px) 0;font:500 14px/1 Inter,"Segoe UI",Arial,sans-serif;color:#abc3c3}
+#root .login-screen .login-divider::before,#root .login-screen .login-divider::after {background:#346063}
+#root .login-screen .login-page .login-footer {margin:clamp(24px,5svh,55px) auto 0;gap:10px}
+#root .login-screen .login-club-badge {gap:7px;min-width:0;min-height:0;padding:0;border:0;box-shadow:none;background:none;color:#c8dcda;font-size:13px;font-weight:500;letter-spacing:.015em}
+#root .login-screen .login-club-badge i {color:#74e8d7;font-size:14px}
+#root .login-screen .login-powered {margin:0;color:#8ba9a9;font-size:10px;letter-spacing:.16em}
+body.poker-theme #root .login-screen .login-page--code .login-hero {height:min(20svh,42vw,235px);background-position:89% 69%}
+body.poker-theme #root .login-screen .login-page--code .login-brand {width:clamp(128px,min(43vw,22svh),225px)}
+#root .login-screen .login-code-panel {padding:18px 16px 6px;border-radius:18px;border-color:#3f7071;background:#062325d6;box-shadow:0 12px 34px #00151788;color:#e5f8f6;overflow-wrap:anywhere}
+#root .login-screen .login-code-panel label {display:block;font-size:15px;font-weight:600;color:#d9efed}
+#root .login-screen .login-code-panel input {margin-top:7px;min-height:50px;color:white;font-size:17px;border:1px solid #42777b;background:#02191b;border-radius:11px;caret-color:#58ebd1;scroll-margin-block:75px}
+body.poker-theme #root .login-screen .login-code-panel input:focus {outline:2px solid #63ebd4!important;outline-offset:2px!important;border-color:#63ebd4!important;box-shadow:0 0 0 3px #63ebd420}
+#root .login-screen .auth-error {margin-top:12px;padding:12px 15px;color:#ffd9d9;background:#401d27;border-radius:12px;border:1px solid #995664;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#root .login-screen :is(.login-retry,.login-back) {margin-top:3px;text-decoration:none;color:#aadecf;font-weight:600;min-height:44px}
+#root .login-screen button:disabled {opacity:.65}
+#root .login-screen .login-back::before {content:"‹";margin-right:7px;font-size:18px;line-height:1}
+#root .login-screen button:not(:disabled):hover {filter:brightness(1.08)}
+#root .login-screen button:not(:disabled):active {transform:scale(.985)}
+#root .login-screen button:focus-visible,#root .club-pending button:focus-visible,
+body .ps-install-sheet :is(button,a):focus-visible {outline:2px solid #78ffe2;outline-offset:3px}
+
+@media (min-width:640px) and (min-aspect-ratio:6/5) {
+  html body.poker-theme #root .pt-theme .login-screen {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(375px,1fr);align-items:stretch}
+  #root .login-screen::before {display:block;content:"";background:linear-gradient(90deg,transparent 60%,#02191b 100%),linear-gradient(180deg,#02191b99,transparent 25%,transparent 80%,#02191bb3),url(./ps-hero.webp) 80% center/cover no-repeat}
+  html body.poker-theme #root .pt-theme .login-screen .login-page {display:grid;align-items:center;background:#02191b!important}
+  #root .login-screen .login-page .login-hero {display:none}
+  #root .login-screen .login-page .login-brand {margin:0 auto clamp(26px,6svh,78px)}
+  #root .login-screen .login-title {font-size:clamp(27px,2.45vw,36px)}
+  #root .login-screen .login-page .login-actions {width:min(81%,392px)}
+}
+#root .login-screen .login-page:has(.auth-error) .login-hero {height:min(17svh,40vw,232px);background-position:89% 69%}
+@media (max-height:645px) {
+  #root .login-screen .login-page .login-hero {height:29svh}
+  #root .login-screen .login-page .login-footer {margin-top:18px;gap:5px}
+  html body.poker-theme #root .pt-theme .login-screen .login-content {padding-block:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-bottom))}
+}
+@media (max-height:560px) {
+  #root .login-screen .login-page .login-hero {display:none}
+  #root .login-screen .login-page .login-brand {width:122px;margin:0 auto 17px}
+  #root .login-screen .login-title {font-size:22px}
+  #root .login-screen .login-intro {font-size:14px;margin-top:4px}
+  #root .login-screen .login-page .login-actions {margin-top:15px}
+  #root .login-screen .login-page .login-footer {margin-top:15px;gap:5px}
+  html body.poker-theme #root .pt-theme .login-screen .login-content {padding-block:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce) {
+  #root .pocketseven-launch .launch-brand::after {animation:none;background-position:center}
+  #root .login-screen .login-page :is(button,input) {transition:none}
+}
+
+/* Club admission and install prompts. */
+body.poker-theme #root .pt-theme .club-pending {overflow-y:auto;justify-content:safe center;gap:18px!important;padding:28px 18px}
+#root .club-pending>* {flex-shrink:0}
+#root .club-pending>i {width:86px;height:86px;display:grid;place-items:center;padding:0;background:#0b3232;border-radius:50%;border:1px solid #5bccbd;color:#69f4da!important;font-size:34px}
+#root .club-pending>.fa-ban {border-color:#c26577;background:#401d27;color:#ffb4bd!important}
+#root .club-pending>div {text-wrap:balance;overflow-wrap:anywhere}
+#root .club-pending>div .text-emerald-400 {color:#5af6dc!important}
+#root .club-pending .text-slate-500 {color:#b5d2d0!important}
+#root .club-pending>button {min-height:46px}
+body.poker-theme #root .club-pending>button:first-of-type {width:min(100%,316px);height:50px;margin-top:4px}
+body.poker-theme #root .pt-theme .lobby-install {background:#092429!important;border:1px solid #397171!important;color:#cbfaf2!important;min-height:44px}
+body.poker-theme .ps-install-sheet {background:#000e12dc!important;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+body.poker-theme .ps-install-sheet>div:first-child {max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:22px 20px;margin:0;background:linear-gradient(150deg,#0d3438,#02181b)!important;border:1px solid #41757a!important;border-radius:22px;box-shadow:0 12px 54px #0008}
+body.poker-theme .ps-install-sheet>div>div:first-child i,body.poker-theme .ps-install-sheet :is(.text-sky-400,.text-emerald-400) {color:#64efd7!important}
+html body.poker-theme .ps-install-sheet>div:first-child>button:last-child {width:100%;height:47px;text-decoration:none;color:#032326!important}
+body.poker-theme .ps-install-sheet :is(.text-slate-400,.text-slate-500):not(button) {color:#aecbca!important}
+body.poker-theme .ps-install-sheet :is(.bg-slate-700,.bg-slate-800) {background:#18474a!important}
+body.poker-theme .ps-install-sheet :is(.bg-slate-950\/60,.bg-slate-900\/70) {background:#00181b80!important}
+body.poker-theme .app-update-notice {background:#06282b!important;color:#e7fbf9!important;border:1px solid #4d8b8a!important;box-shadow:0 6px 24px #0005}
+body.poker-theme .app-update-notice button {background:#164043!important;min-height:42px;min-width:42px;border-color:#467979;color:#ddf8f6!important}
+body.poker-theme .app-update-notice button:first-of-type {background:#57ecd2!important;color:#022425!important;border-color:#71f8db}

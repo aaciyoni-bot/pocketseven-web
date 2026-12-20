@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pocketseven.poker",
+      "sha256_cert_fingerprints": [
+        "7F:79:C4:B9:69:5B:9A:0B:48:2C:7E:D8:13:0B:E3:EF:60:45:8F:DA:FD:F5:50:53:99:CC:04:D6:80:76:3D:D4"
+      ]
+    }
+  }
+]

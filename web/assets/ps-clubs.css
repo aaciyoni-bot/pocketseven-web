@@ -1,0 +1,128 @@
+/* Club selection: keep the rotary deck's JS transforms and its keyboard/touch behaviour. */
+html body.poker-theme #root .pt-theme .clubs-picker.cl-page.ps-selector{
+  --mint:#65f3de;--line:#bbfff327;--face:clamp(195px,min(77vw,37vh),352px);
+  --space:clamp(6px,1.6vh,18px);
+  height:100%;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+  color:#f8fdfc;
+  background:linear-gradient(#010e15b8,#03141b24 41%,#001014e6 64%,#020e12 94%),url('./club-room.webp') 57% 38%/cover no-repeat #021014!important;
+}
+body.poker-theme #root .pt-theme .ps-selector::before,body.poker-theme #root .pt-theme .ps-selector::after{display:none!important}
+#root .ps-club-wrap{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:min(100%,660px);margin:auto;min-height:100%;padding:max(8px,env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom))}
+#root .ps-club-wrap>*{flex-shrink:0}
+#root .ps-club-head{display:grid;position:relative;z-index:8;width:100%;padding:0 5%;grid-template-columns:50px 1fr 50px;justify-items:center;align-items:center}
+#root .ps-club-head .ps-head-logo{width:clamp(125px,19vh,174px);height:clamp(58px,10vh,86px);object-fit:contain}
+#root .ps-club-head .ps-club-avatar,#root .ps-club-head .ps-club-hamburger,#root .ps-selector .ps-deck-arrow{
+  display:grid;place-items:center;height:46px;width:46px;min-width:0;color:white;border:0!important;background:none!important;padding:0;box-shadow:none!important;cursor:pointer
+}
+#root .ps-club-head .ps-club-avatar{border:2px solid var(--mint)!important;border-radius:50%;overflow:hidden;background:#13433e!important;box-shadow:0 0 12px #19d3bb38!important}
+#root .ps-club-avatar img{width:100%;height:100%;object-fit:cover}
+#root .ps-club-hamburger span{width:24px;height:2px;border-radius:3px;background:white;box-shadow:0 -7px white,0 7px white}
+#root .ps-club-profile[hidden]{display:none!important}
+#root .ps-club-profile{position:absolute;top:100%;right:5%;border:1px solid var(--line);border-radius:18px;background:#06191efc;box-shadow:0 15px 50px #000a;max-height:68vh;overflow:auto;text-align:center;color:white;width:min(90%,338px);padding:20px;overflow-wrap:anywhere}
+#root .ps-club-profile>button{display:block;min-height:38px;color:#ecf6f6!important;margin:auto}
+#root .ps-my-clubs{display:flex;align-items:center;gap:14px;margin:var(--space) 0 4px;font-size:clamp(20px,2.8vh,26px);font-weight:750;line-height:1.3;letter-spacing:-.03em;color:#fff}
+#root .ps-my-clubs:before,#root .ps-my-clubs:after{content:"";height:1px;width:55px;background:linear-gradient(90deg,transparent,#c8f8f58a)}
+#root .ps-my-clubs:after{transform:rotate(180deg)}
+#root .ps-selector .blue-club-selection{display:flex;align-items:center;flex-direction:column;width:100%;margin:0!important;gap:0;padding:0!important;max-width:none}
+body.poker-theme #root .ps-selector .blue-club-selection .blue-club-stage,#root .ps-selector .cl-deck{
+  --club-card-width:var(--face)!important;position:relative;width:100%!important;height:calc(var(--face) + 26px)!important;min-height:0!important;max-width:none!important;padding:0!important;margin:0!important
+}
+#root .ps-selector .cl-deck{overflow:hidden!important}
+#root .ps-selector .cl-card[data-front=false] :is(.pu-picker-card,.blue-orb-content){opacity:0}
+#root .ps-selector .cl-card :is(.pu-picker-card,.blue-orb-content){transition:opacity .18s}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage .pu-picker-art:has(> .pu-corner-badge)>img[data-club-logo]{width:calc(var(--face)*.4)!important;height:calc(var(--face)*.205)!important}
+body.poker-theme #root .clubs-picker.ps-selector .desktop-club-enter > img[data-club-logo]+strong{display:block}
+body.poker-theme #root .clubs-picker.ps-selector .desktop-club-enter > img[data-club-logo]{max-height:74px}
+body.poker-theme #root .clubs-picker.ps-selector .desktop-club-enter{overflow-wrap:anywhere}
+body.poker-theme #root .clubs-picker.ps-selector .desktop-club-enter strong{max-width:100%;white-space:normal}
+#root .ps-selector .cl-deck .cl-card{width:var(--face)!important;height:var(--face)!important;margin:calc(var(--face) * -.5)!important}
+#root .ps-selector .blue-club-orb .blue-orb-skin{display:block!important;filter:drop-shadow(0 8px 6px #0006);transition:filter .35s}
+#root .ps-selector .cl-card[data-front=false]:nth-child(even) .blue-orb-skin{filter:hue-rotate(55deg) saturate(.85) brightness(.74)}
+#root .ps-selector .cl-card[data-front=false]:is(:nth-child(odd),.cl-card-create) .blue-orb-skin{filter:hue-rotate(183deg) saturate(.85) brightness(.74)}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage :is(.pu-picker-card,.blue-orb-content){
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--face)*.017);
+  width:62%!important;height:auto!important;position:relative;inset:auto!important;margin:0;padding:0!important;
+  background:none!important;box-shadow:none!important;border-radius:0;text-align:center;pointer-events:none
+}
+#root .ps-selector .blue-club-stage :is(.pu-counts,.pu-corner-badge){display:none!important}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage .pu-picker-art>img[data-club-logo]{
+  display:block!important;width:calc(var(--face)*.4)!important;height:calc(var(--face)*.205)!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;padding:0!important;background:none!important;box-shadow:none!important;border-radius:8px
+}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage .pu-picker-art>img:not([data-club-logo]){display:none!important}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage .pu-picker-monogram{background:none!important;font-size:0!important;border:0!important;box-shadow:none!important;width:auto;height:auto;padding:0}
+#root .ps-selector .pu-picker-monogram:before,#root .ps-selector .blue-create-icon{color:#e8fffa!important;font:900 calc(var(--face)*.14)/1 'Font Awesome 6 Free'!important;filter:drop-shadow(0 2px 2px #0005)}
+#root .ps-selector .pu-picker-monogram:before{content:"\f521"}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage .pu-picker-identity{width:100%!important;display:flex;flex-direction:column;align-items:center;gap:5px}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage :is(.pu-picker-identity>strong,.cl-name){
+  display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;overflow-wrap:anywhere;
+  font:bold calc(var(--face)*.085)/1.04 system-ui,sans-serif!important;letter-spacing:-.04em;color:#fff!important;text-shadow:0 2px 4px #0009
+}
+body.poker-theme #root .clubs-picker.ps-selector .blue-club-stage :is(.pu-picker-identity>span,.cl-id){font:600 clamp(10px,calc(var(--face)*.045),15px)/1.2 system-ui,sans-serif!important;letter-spacing:.01em;color:#c5f6ee!important}
+#root .ps-selector .ps-deck-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;filter:drop-shadow(0 1px 4px #000)}
+#root .ps-selector .ps-deck-arrow span{width:15px;height:15px;border:solid white;border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+#root .ps-selector .ps-deck-arrow.ps-back span{transform:rotate(-135deg)}
+#root .ps-selector .ps-forward{right:1%}
+#root .ps-selector .ps-back{left:1%}
+#root .ps-selector .blue-club-remove{top:auto!important;right:4%!important;bottom:4%!important;width:42px;height:42px;color:#d1e6e6!important;background:#03181dcc!important;border:1px solid var(--line)!important}
+body.poker-theme #root .ps-selector .blue-club-selection .cl-dots{order:2;margin:0 0 5px!important;gap:0}
+#root .ps-selector .cl-dot:before{background:#e3f1ee66!important;border:0!important}
+#root .ps-selector .cl-dot.cl-dot-on:before{background:var(--mint)!important;box-shadow:0 0 8px #00f5cc80!important}
+#root .ps-selector .cl-dot.cl-dot-on i{color:var(--mint)}
+body.poker-theme #root .ps-selector .blue-club-selection .blue-club-details{order:3;display:flex;align-items:center;flex-direction:column;gap:calc(var(--space) + 5px);margin:4px auto calc(var(--space) + 8px)!important;width:min(92%,380px);min-height:0!important}
+body.poker-theme #root .ps-selector .blue-club-details .cl-balance{min-height:0!important;display:flex!important;flex-direction:column;align-items:center!important;gap:3px;margin:0!important;padding:0!important;text-align:center!important}
+#root .ps-selector .blue-club-details .cl-balance-label{color:#c5d8da!important;letter-spacing:0!important;font-size:15px!important;text-transform:none!important;font-weight:500;line-height:1.2}
+#root .ps-selector .blue-club-details .cl-balance-amount{display:flex;align-items:center;color:var(--mint)!important;font-size:clamp(25px,min(9vw,4.6vh),38px)!important;letter-spacing:-.03em;line-height:1.2!important}
+#root .ps-selector .cl-balance-amount:before{content:"";width:1.05em;height:1.05em;background:url('./ps-chip.webp') center/contain no-repeat;margin-right:9px;filter:hue-rotate(217deg) saturate(1.3)}
+#root .ps-selector .blue-club-details .pu-counts{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:0;margin:0;border:0;background:none;padding:0}
+#root .ps-selector .blue-club-details .pu-live-counts{display:contents}
+#root .ps-selector .blue-club-details :is(.pu-stat,.pu-total){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;margin:0;border:none;background:none;text-align:center;line-height:1.15}
+#root .ps-selector .blue-club-details :is(.pu-stat+.pu-stat,.pu-total){border-left:1px solid var(--line)}
+#root .ps-selector .blue-club-details :is(.pu-total strong,.pu-stat-value b){order:-1;margin:0;color:#f4fffd;font-size:17px;font-weight:750}
+#root .ps-selector .blue-club-details :is(.pu-stat-label,.pu-total>span){color:#c3d1d2;font-size:12px;font-weight:500;line-height:1.15}
+#root .ps-selector .blue-club-details .pu-mark{color:var(--mint);width:15px;height:15px}
+#root .ps-selector .ps-club-go,#root .ps-selector .desktop-directory-title button,body .ps-club-modal .glass-panel button.bg-gradient-to-b{
+  order:4;display:flex;align-items:center;justify-content:center;gap:12px;width:min(86%,370px);min-height:clamp(46px,6.8vh,60px);
+  border:1px solid #a3fff4!important;border-radius:16px;background:linear-gradient(176deg,#6efae0,#1ddabb)!important;
+  color:#052628!important;box-shadow:inset 0 1px 1px #fffd,0 4px 16px #18d4c127!important;font-size:19px;font-weight:800;letter-spacing:-.025em
+}
+#root .ps-selector .ps-club-go span{font:600 24px/1 system-ui}
+#root .ps-selector .ps-pick-actions{order:5;display:flex;align-items:center;justify-content:center;width:min(92%,400px);margin-top:var(--space)}
+#root .ps-selector .ps-pick-actions button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:none!important;border:0!important;color:#ebfaf8!important;box-shadow:none!important;font-size:15px;font-weight:650}
+#root .ps-selector .ps-pick-actions button+button{border-left:1px solid var(--line)!important;border-radius:0}
+#root .ps-selector .ps-pick-actions i{color:var(--mint)}
+#root .ps-selector .pu-count-help{order:6;color:#a2bec1;margin:7px 0}
+#root .ps-selector .blue-archived-clubs{order:7}
+#root .ps-selector .ps-club-join{order:2;width:min(92%,420px);margin:10px auto;padding:12px;border:1px solid var(--line);border-radius:18px;background:#04181de6}
+#root .ps-selector .ps-club-join summary{cursor:pointer;text-align:center;font-size:16px;font-weight:700;color:#edfffe}
+body.poker-theme #root .ps-selector .ps-club-join .cl-code-wrap{background:none!important;box-shadow:none!important;border:0!important;padding:10px 0 0!important}
+#root .ps-selector .cl-code-title{color:#bccfd1!important}
+#root .ps-selector .cl-box{width:min(11vw,40px);background:#071013!important;border:1px solid #85d6cd54!important;color:white!important}
+#root .ps-selector .cl-box.cl-box-on{border-color:var(--mint)!important}
+#root .ps-selector:not(.desktop-clubs) .ps-club-join:not(.ps-first-club):not([open]){display:none}
+#root .ps-selector .ps-first-club{order:0}
+#root .ps-selector .ps-no-clubs{--face:clamp(195px,min(67vw,30vh),310px)}
+#root .ps-selector .ps-no-clubs .cl-dots{display:none!important}
+#root .ps-selector .pu-directory{order:3;width:min(92%,440px);margin-top:16px}
+#root .ps-selector button:hover:not(:disabled){filter:brightness(1.13)}
+#root .ps-selector button:focus-visible{outline:2px solid #baffef;outline-offset:2px}
+body .ps-club-modal .glass-panel{max-height:94vh;overflow-y:auto;background:linear-gradient(155deg,#112a30,#051115)!important;border:1px solid #8fece341!important}
+body .ps-club-modal .glass-panel button.bg-gradient-to-b{width:100%;font-size:16px;min-height:46px}
+#root .ps-selector.desktop-clubs .ps-club-wrap{width:min(94%,1220px);display:grid;grid-template-columns:310px minmax(0,1fr);gap:20px 32px;align-content:start;align-items:start}
+#root .ps-selector.desktop-clubs .ps-club-head{grid-column:1/-1;border-bottom:1px solid var(--line);padding:0 0 14px}
+#root .ps-selector.desktop-clubs .ps-club-join{grid-column:1;grid-row:2;width:100%;margin:0}
+#root .ps-selector.desktop-clubs .pu-directory{grid-column:1;grid-row:3;margin:0;width:100%}
+#root .ps-selector.desktop-clubs .desktop-directory{grid-column:2;grid-row:2/span 4}
+#root .ps-selector.desktop-clubs .desktop-directory-title button{width:auto;min-height:44px;font-size:15px;padding:0 22px;border-radius:12px}
+#root .ps-selector.desktop-clubs .desktop-club-card{background:linear-gradient(140deg,#112e32f2,#031115f7)!important;box-shadow:0 10px 22px #0004;border:1px solid var(--line)!important}
+#root .ps-selector.desktop-clubs .desktop-club-card:before{background:url('./ps-chip.webp') right -58px top -32px/175px no-repeat!important;opacity:.21}
+#root .ps-selector.desktop-clubs :is(.desktop-enter-link,.desktop-club-footer b){color:var(--mint)!important}
+@media(max-height:740px){
+  html body.poker-theme #root .pt-theme .clubs-picker.cl-page.ps-selector{--space:7px}
+  body.poker-theme #root .ps-selector .blue-club-selection .cl-dots{margin:-5px 0 2px!important}
+}
+@media(prefers-reduced-motion:reduce){#root .ps-selector .blue-club-orb .blue-orb-skin{transition:none}}
+#root .ps-selector .blue-club-footer{display:none}
+html.pt-desktop body.poker-theme #root .desktop-clubs.ps-selector .ps-club-join .cl-code-wrap{margin:0!important;padding:12px 0 4px!important;border:none!important;background:none!important}
+body.poker-theme #root .ps-selector .ps-club-join .cl-box{border-radius:10px!important;height:41px!important;width:min(11vw,37px)!important}
+body.poker-theme #root .ps-selector .ps-club-join .cl-code{gap:5px}

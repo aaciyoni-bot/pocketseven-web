@@ -1,0 +1,414 @@
+/* PocketSeven personal screens and account dialogs. Use this layer
+   for priority over the older unlayered, hard-coded club themes. */
+body.poker-theme {
+  --ps-personal-bg: #031518;
+  --ps-personal-card: linear-gradient(144deg, #0c282c, #071d21);
+  --ps-personal-line: #30565b;
+  --ps-personal-quiet: #b3cdd0;
+  --ps-personal-ink: #f2fcfc;
+  --ps-personal-accent: #63f2dd;
+  --ps-personal-action: linear-gradient(165deg,#78fae6,#4ee4d2);
+  --ps-personal-photo: linear-gradient(90deg,#031417ea,#031417b5 48%,#03141717 90%),url('./ps-hero.webp') center right / cover no-repeat;
+}
+@layer seven-personal {
+  .pt-theme :is(.club-profile,.club-wallet,.club-leaders,.club-admin:has(.settlement-app)) {
+    background:radial-gradient(ellipse at top,#0b272c88,transparent 72%),var(--ps-personal-bg)!important;
+    color:var(--ps-personal-ink)!important;
+    color-scheme:dark;
+    scrollbar-color:#386568 transparent!important;
+    padding:16px clamp(12px,3.6vw,32px) calc(32px + env(safe-area-inset-bottom))!important;
+  }
+  .pt-theme :is(.club-wallet,.club-profile)>.mx-auto {max-width:820px!important}
+  .pt-theme :is(.club-wallet,.club-profile,.club-leaders) :is(.glass-panel,.stat-tile,.leader-podium) {
+    background:var(--ps-personal-card)!important;
+    border:1px solid var(--ps-personal-line)!important;
+    border-radius:16px!important;
+    box-shadow:inset 0 1px #eeffff08!important;
+    color:var(--ps-personal-ink)!important;
+    margin-bottom:14px!important;
+    overflow-wrap:anywhere;
+  }
+  .club-wallet :is(p:not([role=alert]),dt,.text-slate-400,.classic-wallet-total>span),
+  .club-profile .profile-avatar-picker>div:last-child button {
+    color:var(--ps-personal-quiet)!important;
+  }
+  .pt-theme :is(.club-profile,.club-wallet,.club-leaders,.club-admin:has(.settlement-app)) .btn-outline,
+  .club-wallet button:not(.btn-gold), .club-profile .profile-avatar-picker :is(button.bg-slate-900,label),
+  .settlement-app :is(.st-panel>button:not([class]),.st-sync button,.st-actions button:not(.st-primary),.st-cycle-picker button),
+  .st-dialog .st-actions button:not(.st-primary) {
+    color:var(--ps-personal-ink)!important;
+    border:1px solid #3b6d71!important;
+    border-radius:11px!important;
+    background:#102e32!important;
+    min-height:44px!important;
+    padding:8px 14px!important;
+    font-size:14px!important;font-weight:600!important;line-height:1.3!important;
+    text-shadow:none!important;
+    box-shadow:none!important;
+  }
+  .club-wallet :is(input,select),.settlement-app :is(input:not([type=checkbox],[type=radio]),select,textarea),
+  .st-dialog :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    border:1px solid #3c696e!important;
+    background:#031517!important;
+    color:var(--ps-personal-ink)!important;
+    border-radius:10px!important;
+    padding:8px 12px!important;
+    font-size:16px!important;
+    min-height:44px!important;
+    min-width:0!important;
+    max-width:100%;
+    color-scheme:dark;
+  }
+  :is(.club-profile,.club-wallet,.club-leaders,.settlement-app,.st-dialog) :is(button,summary,a,select,input,textarea):focus-visible {
+    outline:2px solid var(--ps-personal-accent)!important;
+    outline-offset:2px!important;
+  }
+  :is(.club-profile,.club-wallet,.club-leaders,.settlement-app,.st-dialog) button:disabled {
+    opacity:.55!important;
+    cursor:default;
+  }
+
+  /* Account identity and avatar chooser */
+  .pt-theme .club-profile .profile-identity {
+    background:linear-gradient(#03191b15,#03191bbf 100px,#071e22 170px),url('./ps-hero.webp') center top / 100% auto no-repeat #071e22!important;
+    padding:24px 16px 16px!important;
+  }
+  .club-profile .profile-identity>img {
+    border:2px solid var(--ps-personal-accent)!important;
+    background:#13353a!important;
+    box-shadow:0 0 0 4px #02171ade,0 8px 22px #00121588!important;
+    width:86px!important;
+    height:86px!important;
+  }
+  .club-profile .profile-identity>button {
+    color:var(--ps-personal-accent)!important;
+    text-decoration:none!important;
+    font-size:13px!important;
+    margin:0 auto 4px!important;
+    padding:4px 14px!important;
+    background:transparent!important;
+    text-shadow:0 2px 3px #000!important;
+  }
+  .club-profile .profile-identity>button i {margin-inline:0 8px!important}
+  .club-profile .profile-identity>h2 {font-size:25px!important}
+  .club-profile .profile-identity>h2+div {font-size:12px!important;letter-spacing:.12em!important}
+  .club-profile .profile-avatar-picker, .club-profile .profile-game-entry {
+    background:#021416!important;
+    border-color:#2d5d62!important;
+  }
+  .club-profile .profile-avatar-picker {padding:12px!important}
+  .club-profile .profile-avatar-option {
+    border-radius:14px!important;
+    background:#0e3034!important;
+    border-color:#31545a!important;
+  }
+  .club-profile .profile-avatar-option[aria-pressed=true] {
+    border-color:var(--ps-personal-accent)!important;
+    box-shadow:0 0 0 2px #63f2dd45!important;
+    background:#155352!important;
+  }
+  .club-profile .profile-wallet {padding:16px!important}
+  .club-profile .profile-wallet>summary {
+    display:block!important;
+    min-height:0!important;
+    font-size:11px!important;
+    letter-spacing:.09em!important;
+    margin:0 0 12px!important;
+  }
+  .club-profile .profile-wallet>.text-4xl {white-space:normal!important}
+  .club-profile .profile-wallet>.text-4xl+div {border-color:var(--ps-personal-line)!important}
+  .club-profile .profile-wallet .management-account-numbers {display:grid!important;gap:10px!important}
+  .club-profile .profile-wallet .management-account-line {
+    display:flex!important;
+    align-items:baseline!important;
+    justify-content:space-between!important;
+    flex-wrap:wrap!important;
+    gap:3px 8px!important;
+    min-width:0;
+  }
+  .club-profile .profile-wallet .management-account-label {
+    font-size:13px!important;
+    line-height:1.45!important;
+    font-weight:550!important;
+    letter-spacing:normal!important;
+  }
+  .club-profile .profile-wallet [data-current-balance],.club-profile .profile-wallet [data-current-balance] * {
+    color:var(--ps-personal-accent)!important;
+    font-size:clamp(20px,6vw,28px)!important;
+    font-variant-numeric:tabular-nums!important;
+    white-space:normal!important;
+  }
+  .club-profile .profile-wallet [data-current-balance] i {color:#f8d488!important;font-size:18px!important}
+  .club-profile .profile-wallet .management-account-line strong {font-size:19px!important}
+  .club-profile .profile-wallet [data-cycle-unavailable] {font-size:13px!important;line-height:1.4!important}
+  .club-profile .profile-wallet .btn-outline {width:100%;margin-top:14px!important}
+  .club-profile .profile-stats {gap:10px!important}
+  .club-profile .profile-stats>.stat-tile {margin-bottom:0!important;padding:14px 10px!important}
+  .club-profile .profile-stats>.stat-tile i {color:var(--ps-personal-accent)!important}
+  .club-profile .profile-stats>.stat-tile:nth-child(3n+1) i {color:#f9d589!important}
+  .club-profile .profile-report-filters button {min-height:44px!important}
+  .club-profile .profile-report-filters input {min-width:0!important}
+  .club-profile .profile-identity .text-blue-300,.club-profile .glass-panel h3>span:has(.fa-file-lines) {
+    background:#154347!important;
+    border-color:#3d7779!important;
+  }
+  .club-profile .glass-panel .fa-file-lines {color:var(--ps-personal-accent)!important}
+
+  /* Chip requests, hand archive and movement history */
+  .club-wallet h1 {letter-spacing:-.02em}
+  .club-wallet>.mx-auto>p {font-size:14px!important}
+  .pt-theme .club-wallet .classic-wallet-total {
+    background:var(--ps-personal-photo)!important;
+    margin-top:14px!important;
+    padding:24px 18px!important;
+    min-height:116px;
+    text-shadow:0 2px 4px #000;
+  }
+  .club-wallet .classic-wallet-total strong {
+    color:var(--ps-personal-accent)!important;
+    letter-spacing:-.02em;
+    font-size:clamp(26px,7vw,36px)!important;
+    line-height:1.3;
+    font-variant-numeric:tabular-nums;
+    margin-top:5px;
+  }
+  .club-wallet .classic-wallet-breakdown {padding:8px 16px!important}
+  .club-wallet .classic-wallet-breakdown>div {
+    padding:12px 0!important;
+    align-items:baseline;
+    font-size:14px!important;
+  }
+  .club-wallet .classic-wallet-breakdown>div+div {border-top:1px solid #aaf6ed1c}
+  .club-wallet dd {text-align:right;font-variant-numeric:tabular-nums}
+  .club-wallet .classic-wallet-service {padding:16px!important}
+  .club-wallet .classic-wallet-service h2 {font-size:18px!important}
+  .pt-theme .club-wallet .classic-wallet-service>section.glass-panel {
+    border:0!important;
+    background:none!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    padding:0!important;
+  }
+  .club-wallet .classic-wallet-service h3 {color:var(--ps-personal-quiet)!important;font-size:14px}
+  .club-wallet .classic-wallet-service form :is(select,input) {flex:1 1 145px;width:100%}
+  .club-wallet .classic-wallet-service form button {flex:1 1 100%;width:100%}
+  .club-wallet :is(p,summary,details) {line-height:1.55;overflow-wrap:anywhere}
+  .club-wallet summary {cursor:pointer;padding:10px 0;min-height:44px;font-weight:650}
+  :is(.club-wallet,.club-profile) section>button[aria-expanded], .club-wallet>.mx-auto>button:last-child {width:100%}
+  .club-wallet summary::marker, .club-wallet a {color:var(--ps-personal-accent)!important}
+  .club-wallet a {text-decoration:underline;text-underline-offset:3px}
+
+  /* Rankings */
+  .pt-theme .club-leaders>.mx-auto {max-width:740px!important;padding:0!important}
+  .club-leaders>.mx-auto>div:first-child {
+    background:var(--ps-personal-photo)!important;
+    border:1px solid var(--ps-personal-line)!important;
+    border-radius:16px!important;
+    padding:25px 16px!important;
+    text-align:left!important;
+    margin:0 0 10px!important;
+    text-shadow:0 2px 5px #000;
+  }
+  .club-leaders>.mx-auto>div:first-child h2 {font-size:clamp(21px,5.8vw,28px)!important}
+  .club-leaders h2>.fa-ranking-star {color:#ffd87f!important;margin:0 9px 0 0!important}
+  .club-leaders>.mx-auto>div:first-child p {font-size:14px!important;margin-top:4px!important}
+  .club-leaders>.mx-auto>.flex:has(>.pill-tab) {
+    border-bottom:1px solid var(--ps-personal-line)!important;
+    gap:0!important;
+    margin-bottom:10px!important;
+  }
+  .club-leaders.blue-secondary button.pill-tab[aria-pressed] {
+    flex:1 1 auto;
+    padding:8px 4px!important;
+    font-size:clamp(12px,3.55vw,15px)!important;
+    color:var(--ps-personal-quiet)!important;
+    background:transparent!important;
+    border:none!important;
+    border-bottom:3px solid transparent!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  .club-leaders.blue-secondary button.pill-tab[aria-pressed=true] {
+    color:var(--ps-personal-accent)!important;
+    border-bottom-color:var(--ps-personal-accent)!important;
+  }
+  .club-leaders>.mx-auto>.flex:has(>button.rounded-full) {
+    justify-content:flex-start!important;
+    margin-bottom:10px!important;
+    gap:8px!important;
+  }
+  .club-leaders button.rounded-full[aria-pressed] {
+    background:#113238!important;
+    border-radius:22px!important;
+    color:var(--ps-personal-quiet)!important;
+    padding:8px 20px!important;
+    font-size:13px!important;
+    box-shadow:none!important;
+    border:1px solid var(--ps-personal-line)!important;
+  }
+  .club-leaders>.mx-auto>p {line-height:1.5!important;text-align:left!important;margin:10px auto 14px!important}
+  .pt-theme .club-leaders .leader-podium {
+    background:radial-gradient(ellipse at 50% 5%,#21615d77,transparent 65%),var(--ps-personal-card)!important;
+    gap:6px!important;
+    padding:16px 6px!important;
+  }
+  .club-leaders .leader-podium>div {flex:1 1 0!important;min-width:0;text-align:center}
+  .club-leaders .leader-podium>div>span {max-width:100%;overflow-wrap:anywhere}
+  .club-leaders .leader-podium .border-slate-600 {border-color:#548c90!important}
+  .club-leaders .leader-podium+div>div+div {border-color:#aaf6ed1c!important}
+
+  /* Account reports share a shell with the management area. */
+  .club-admin .max-w-6xl>.flex:has(+.settlement-app) {gap:8px!important;margin-bottom:12px!important}
+  .club-admin .max-w-6xl>.flex:has(+.settlement-app)>h2 {font-size:clamp(17px,4.3vw,21px)!important}
+  .club-admin .max-w-6xl>.flex:has(+.settlement-app)>.btn-outline {flex-shrink:0!important;padding-inline:10px!important}
+  .club-admin .settlement-app {
+    --st-line:#aaf6ed1e;
+    --st-soft:var(--ps-personal-quiet);
+    background:transparent!important;
+    overflow-wrap:anywhere;
+    padding-top:0!important;
+  }
+  .settlement-app .st-heading {
+    background:linear-gradient(90deg,#0417188c,#02171966),var(--ps-personal-photo)!important;
+    border:1px solid var(--ps-personal-line)!important;
+    padding:14px 16px!important;
+    border-radius:16px!important;
+    margin-bottom:12px!important;
+    text-shadow:0 1px 3px #000;
+  }
+  .settlement-app .st-heading h2 {font-size:clamp(20px,5.3vw,28px)!important;line-height:1.25!important}
+  .settlement-app .st-heading p {color:#d6e9e8!important;max-width:48ch}
+  .settlement-app .st-heading .st-role,.settlement-app .st-person-mark {color:#a5fff1!important;background:#073c39!important;border-color:#458984!important}
+  .settlement-app :is(.st-sync,.st-panel,.st-payment,.st-scroll,.st-guide),.st-dialog-backdrop .st-dialog {
+    background:var(--ps-personal-card)!important;
+    border-color:var(--ps-personal-line)!important;
+    border-radius:14px!important;
+    color:var(--ps-personal-ink)!important;
+  }
+  .settlement-app .st-sync {padding:10px!important;margin-bottom:6px!important}
+  .settlement-app .st-sync button {font-size:13px!important;white-space:nowrap!important;flex-shrink:0!important;padding-inline:10px!important}
+  .settlement-app .st-sync small {color:var(--ps-personal-quiet)!important}
+  .settlement-app .st-cycle-picker .st-tabs {width:auto!important;display:flex!important;flex-wrap:wrap!important}
+  .settlement-app .st-cycle-picker .st-tabs button {flex:1 1 auto!important;font-size:13px!important;padding-inline:8px!important}
+  .settlement-app .st-cycle-picker {min-width:0!important;max-width:100%!important}
+  .settlement-app .st-cycle-picker summary {min-height:44px!important;padding:10px 0!important;cursor:pointer;color:var(--ps-personal-accent)!important}
+  .settlement-app .st-panel :is(.st-funds-result,.st-detail-facts,.st-breakdown,.st-account-detail) {background:#061c20!important;border-color:var(--ps-personal-line)!important}
+  .settlement-app .st-cycle-picker button[aria-pressed=true],
+  .settlement-app .st-primary,.st-dialog .st-primary,
+  .pt-theme .club-wallet .classic-wallet-service form button[type=submit],.club-wallet button.btn-gold,
+  .club-leaders.blue-secondary button.rounded-full[aria-pressed=true],
+  .club-profile .profile-name-editor button,.club-profile .profile-avatar-picker button.bg-emerald-600,
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0>.animate-pop-in>button {
+    background:var(--ps-personal-action)!important;
+    color:#021e21!important;
+    border:1px solid #a5fff0!important;
+    font-weight:750!important;
+    text-shadow:none!important;
+    box-shadow:none!important;
+    min-height:44px!important;
+  }
+
+  /* Messages live inside the bottom toast stack. A transformed parent traps
+     fixed overlays at its bottom, and the stack ignores pointer events. */
+  .pt-theme>.fixed.bottom-8.pointer-events-none {
+    transform:none!important;
+    translate:none!important;
+    left:0!important;
+    right:0!important;
+    margin-inline:auto!important;
+  }
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0 {
+    pointer-events:auto!important;
+    background:#001114cd!important;
+    padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))!important;
+  }
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0>.animate-pop-in {
+    max-height:100%!important;
+    overflow-y:auto!important;
+    overflow-wrap:anywhere;
+    border:1px solid #3f7276!important;
+    border-radius:19px!important;
+    background:var(--ps-personal-card)!important;
+    box-shadow:0 18px 58px #0008!important;
+  }
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0 .text-sky-300 {color:var(--ps-personal-accent)!important}
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0 .text-slate-500 {color:var(--ps-personal-quiet)!important}
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0 .whitespace-pre-wrap {overflow-wrap:anywhere;text-wrap:pretty}
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.fixed.inset-0 .space-y-3>div {
+    background:#031619!important;
+    border-color:var(--ps-personal-line)!important;
+  }
+  .pt-theme>.fixed.bottom-8.pointer-events-none>.animate-pop-in:has(.fa-circle-info) {
+    background:#0c292cfa!important;
+    border-color:#3f7276!important;
+    color:var(--ps-personal-ink)!important;
+  }
+  @media (max-width:410px) {
+    .club-profile .profile-report-filters>div:has(input[type=date]) {grid-column:1/-1!important}
+  }
+  @media (max-width:640px) {
+    .settlement-app .st-cycle-picker {width:100%!important}
+    .club-profile .profile-report-filters>button {min-width:0!important;white-space:normal!important}
+    .club-profile .profile-report-filters>div {min-width:0!important}
+    .pt-theme .club-profile .glass-panel:has(.profile-report-filters) {padding:14px!important}
+  }
+  @media (min-width:800px) {
+    .club-wallet .classic-wallet-total {padding:40px 28px!important}
+    .club-wallet .classic-wallet-service form button[type=submit] {flex:0 1 auto!important;width:auto!important}
+    .club-profile .profile-wallet .btn-outline {width:auto}
+    .club-leaders>.mx-auto>div:first-child {padding:34px 28px!important}
+  }
+  @media (hover:hover) {
+    :is(.club-profile,.club-wallet,.club-leaders,.settlement-app,.st-dialog) button:enabled:hover {filter:brightness(1.13)!important}
+  }
+  :is(.club-profile,.club-wallet,.club-leaders,.settlement-app,.st-dialog) button:enabled:active {filter:brightness(.9)!important}
+}
+
+@layer seven-personal {
+  @media (min-width:900px) {
+    .pt-theme .blue-shell-nav .blue-nav-tabs {justify-content:safe center!important;gap:26px!important}
+    .pt-theme .blue-shell-nav .blue-nav-tabs button {font-size:14px!important}
+  }
+  .settlement-app .st-scroll :is(thead,th) {
+    color:#c4eeea!important;
+    background:#11383a!important;
+    border-color:var(--ps-personal-line)!important;
+  }
+  .settlement-app .st-scroll :is(tr,td) {border-color:#89cabe29!important}
+  .settlement-app .st-scroll {scrollbar-color:#437577 #061819}
+  :is(.club-wallet,.club-profile) section article>button.text-left {width:100%!important}
+  :is(.club-wallet,.club-profile) section article>div>button {margin:6px 6px 0 0}
+  :is(.club-wallet,.club-profile) section figure {padding:10px;background:#021416;border-radius:10px}
+  :is(.club-wallet,.club-profile) section figcaption {font-size:13px;color:var(--ps-personal-accent)}
+  .pk-sound-library {
+    background:var(--ps-personal-card)!important;
+    color:var(--ps-personal-ink)!important;
+    border-color:#387077!important;
+    color-scheme:dark;
+    overflow-y:auto;
+  }
+  .pk-sound-library::backdrop {background:#001214cc!important}
+  .pk-sound-library h2 {font-weight:750!important;letter-spacing:-.02em}
+  .pk-sound-library :is(p,small) {color:var(--ps-personal-quiet)!important}
+  .pk-sound-library button {
+    background:#113338!important;
+    border-color:#336268!important;
+    color:var(--ps-personal-ink)!important;
+    min-height:44px!important;
+    font-size:14px!important;
+  }
+  .pk-sound-library header>button {
+    background:#143c3e!important;
+    border-radius:50%!important;
+    width:44px!important;
+    flex-shrink:0;
+  }
+  .pk-sound-library .pk-sound-quick {grid-template-columns:repeat(auto-fit,minmax(90px,1fr))!important}
+  .pk-sound-library .pk-sound-quick button {color:var(--ps-personal-accent)!important;font-weight:650}
+  .pk-sound-library .pk-sound-list {scrollbar-color:#437577 #061819}
+  .pk-sound-library .pk-sound-search {background:#031618!important;border-color:#417276!important;font-size:16px!important}
+  .pk-sound-library input {accent-color:var(--ps-personal-accent)!important}
+  .pk-sound-library :is(button,input):focus-visible {outline:2px solid var(--ps-personal-accent)!important;outline-offset:2px!important}
+  .pk-sound-library .pk-sound-status {color:var(--ps-personal-accent)!important}
+  .pk-sound-library button:active {background:#235354!important}
+}

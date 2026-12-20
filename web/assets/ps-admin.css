@@ -1,0 +1,442 @@
+/* PocketSeven · club workspace & tournaments. Keep the operational states
+   (permission checks, alerts, balance colors and disabled buttons) in the app. */
+body.poker-theme {
+  --psa-bg: #061215;
+  --psa-panel: #0d2025;
+  --psa-edge: #2a4549;
+  --psa-quiet: #acc3c6;
+  --psa-bright: #f4faf8;
+  --psa-mint: #86e5d6;
+  --psa-gold: #f6d794;
+  --psa-fill: linear-gradient(168deg, #a2f1df, #64cfc3);
+  --psa-ink: #092225;
+  --psa-surface: linear-gradient(140deg, #132c30, #0a1a20 80%);
+  --psa-hero: linear-gradient(90deg,#061416 5%,#061416db 42%,#06141644 100%), url('./ps-hero.webp') right center / cover;
+}
+/* Legacy screens ship several conflicting unlayered !important palettes.
+   Keep these overrides together, without changing application visibility. */
+@layer seven-workspace {
+  body.poker-theme .pt-theme > nav.blue-shell-nav {
+    background:#071418f7!important;
+    border-bottom-color:var(--psa-edge)!important;
+    padding: max(10px,env(safe-area-inset-top)) 14px 0!important;
+  }
+  .blue-shell-nav :is(.blue-icon-button,.blue-profile-button) {
+    color:var(--psa-bright)!important;
+    background:#11272b!important;
+    border-color:#39595d!important;
+  }
+  .blue-shell-nav .blue-club-identity strong {color:var(--psa-bright)!important}
+  .blue-shell-nav .blue-club-identity span {color:var(--psa-quiet)!important}
+  .blue-shell-nav .blue-nav-tabs {
+    background:transparent!important;
+    border:0!important;
+    padding:4px 0 0!important;
+    gap:16px!important;
+  }
+  .blue-shell-nav .blue-nav-tabs button {
+    flex:0 0 auto!important;
+    font-size:13px!important;
+    min-height:44px!important;
+    padding:8px 2px!important;
+    background:transparent!important;
+    color:var(--psa-quiet)!important;
+    border:0!important;
+    border-bottom:2px solid transparent!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+  }
+  .blue-shell-nav .blue-nav-tabs button:is([aria-current="page"],.is-active),
+  .club-cashier .cashier-tabs button[aria-current="page"] {
+    color:var(--psa-mint)!important;
+    border-bottom-color:var(--psa-mint)!important;
+  }
+  .blue-secondary, .cashier-host, .club-cashier, .settlement-app {
+    background:var(--psa-bg)!important;
+    color:var(--psa-bright)!important;
+    scrollbar-color:#395e61 transparent!important;
+  }
+  .blue-secondary :is(.glass-panel,.stat-tile,.club-player-card,.club-account-card,.club-report-details,.club-empty,.management-cycle-summary,.management-empty,.accounting-entry,.management-row-menu[open] > div),
+  .settlement-app :is(.st-metric,.st-account,.st-agent-card,.st-overview-actions>button),
+  .club-cashier :is(.cashier-club-balance,.cashier-member),
+  .pt-tournaments>.glass-panel {
+    background:var(--psa-panel)!important;
+    border-color:var(--psa-edge)!important;
+    box-shadow:inset 0 1px #d4fffb08!important;
+    border-radius:16px!important;
+    color:var(--psa-bright)!important;
+  }
+  .club-admin .max-w-5xl>.flex:has(h2):has(+.management-tabs) {
+    background:linear-gradient(0deg,#061416b5,transparent 80%),var(--psa-hero)!important;
+    border:1px solid var(--psa-edge)!important;
+    padding:18px!important;
+    border-radius:18px!important;
+    gap:10px 16px!important;
+    margin-bottom:12px!important;
+  }
+  .club-admin .max-w-5xl>.flex:has(+.management-tabs) >p {max-width:26ch!important;color:#e3eeed!important;text-shadow:0 1px 3px #000!important}
+  .club-admin .management-tabs, .settlement-app .st-main-tabs {
+    gap:8px!important;
+    margin:0 0 16px!important;
+    padding:4px 0 12px!important;
+    border-color:var(--psa-edge)!important;
+    scrollbar-color:#375c5f transparent!important;
+  }
+  .club-admin .management-home-actions {gap:12px!important;margin-bottom:16px!important}
+  .club-admin .management-home-actions button {
+    background:var(--psa-surface)!important;
+    border:1px solid #335359!important;
+    border-radius:16px!important;
+    padding:18px!important;
+    gap:4px!important;
+    min-width:0!important;
+    box-shadow:inset 0 1px #c9fffa0c!important;
+  }
+  .club-admin .management-home-actions button >small:first-child {
+    color:var(--psa-mint)!important;
+    letter-spacing:.11em!important;
+    font-size:11px!important;
+    font-weight:750!important;
+  }
+  .club-admin .management-home-actions button>strong {
+    color:var(--psa-bright)!important;
+    line-height:1.3!important;
+    font-variant-numeric:tabular-nums!important;
+    overflow-wrap:anywhere!important;
+  }
+  .club-admin .management-home-actions button >span {color:var(--psa-bright)!important;font-size:16px!important}
+  .club-admin .club-admin-metrics {gap:10px!important}
+  .club-admin .stat-tile {padding:14px!important}
+  .club-admin .stat-tile p {font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+  :is(.blue-secondary,.blue-secondary-dialog,.pt-tournaments>.glass-panel) :is(.text-slate-400,.text-slate-500,.text-slate-600),
+  .club-admin .management-home-actions button >small:last-child,
+  .pt-tournaments>.glass-panel label {color:var(--psa-quiet)!important}
+  :is(.blue-secondary,.blue-secondary-dialog,.pt-tournaments>.glass-panel) :is(.text-blue-300,.text-cyan-300,.text-purple-300,.text-sky-300) {color:var(--psa-mint)!important}
+  :is(.blue-secondary,.blue-secondary-dialog,.pt-tournaments>.glass-panel,.cashier-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),select,textarea) {
+    background:#061619!important;
+    color:var(--psa-bright)!important;
+    border-color:#38585c!important;
+    border-radius:11px!important;
+    font-size:16px!important;
+    min-height:44px!important;
+    max-width:100%!important;
+    min-width:0!important;
+    color-scheme:dark!important;
+  }
+  :is(.blue-secondary,.blue-secondary-dialog,.pt-tournaments>.glass-panel) input {accent-color:var(--psa-mint)!important}
+  .blue-secondary :is(.btn-outline,button[class*="bg-slate-"],.management-tabs button,.management-pager button,.management-sort button),
+  .st-main-tabs button,.blue-secondary-dialog button[class*="bg-slate-"],.pt-tour-dialog .pt-tour-secondary,
+  .pt-tournaments>.glass-panel button:not([class*="from-purple"]),
+  .pt-tournaments .pt-tournaments-heading>button.reference-create-table,
+  .pt-tournament-actions button:not([title^="Cancel"],[title^="Delete"],[title^="Start now"],.bg-gradient-to-b) {
+    color:var(--psa-bright)!important;
+    background:#10262b!important;
+    border:1px solid #39595e!important;
+    border-radius:12px!important;
+    box-shadow:none!important;
+    min-height:44px!important;
+  }
+  .club-admin .management-tabs button, .st-main-tabs button {border-radius:24px!important}
+  .blue-secondary button[aria-pressed=true],.st-main-tabs button[aria-pressed=true],
+  :is(.blue-secondary,.blue-secondary-dialog) button:is([class*="from-emerald-"],[class*="from-blue-"],[class*="from-cyan-"]),
+  .blue-secondary-dialog .club-transfer-presets button.bg-gold-400,
+  .pt-tournaments .pt-tournaments-heading>button[aria-label="New tournament"],
+  .pt-tournaments>.glass-panel button[class*="from-purple"],
+  .pt-tournament-actions button:is([title^="Start now"],.bg-gradient-to-b),
+  .pt-tour-dialog .pt-tour-primary {
+    background:var(--psa-fill)!important;
+    color:var(--psa-ink)!important;
+    border:1px solid #abf4e2!important;
+    text-shadow:none!important;
+    box-shadow:inset 0 1px #fff3,0 2px 8px #0002!important;
+    min-height:44px!important;
+    font-weight:750!important;
+  }
+  .blue-secondary-backdrop,.pt-tour-overlay {background:#01090cd9!important;backdrop-filter:blur(8px)!important}
+  .blue-secondary-backdrop .blue-secondary-dialog, .cashier-dialog, .pt-tour-overlay .pt-tour-dialog {
+    color:var(--psa-bright)!important;
+    border:1px solid #426268!important;
+    background:linear-gradient(170deg,#142d31,#08181c 48%)!important;
+    border-radius:22px!important;
+    box-shadow:0 22px 75px #0009,inset 0 1px #dffff90e!important;
+  }
+  .blue-secondary-backdrop .blue-secondary-dialog {
+    max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    overflow:auto!important;
+    overscroll-behavior:contain!important;
+  }
+  @media(max-width:680px) {
+    .club-admin .max-w-5xl>.flex:has(+.management-tabs){padding:14px!important;gap:10px!important}
+    .club-admin .max-w-5xl>.flex:has(+.management-tabs)>div {flex-basis:100%!important}
+    .club-admin .max-w-5xl>.flex:has(+.management-tabs)>p {flex:1 1 100px!important}
+    .club-admin .management-home-actions {
+      grid-template-columns:1fr!important;
+      border:1px solid #2c494d!important;
+      border-radius:16px!important;
+      background:var(--psa-surface)!important;
+      gap:0!important;
+    }
+    .club-admin .management-home-actions button {
+      display:grid!important;
+      grid-template-columns:minmax(0,1fr) minmax(42px,max-content)!important;
+      text-align:start!important;
+      align-items:center!important;
+      gap:2px 8px!important;
+      border:0!important;
+      border-radius:0!important;
+      background:transparent!important;
+      padding:13px 15px!important;
+      box-shadow:none!important;
+    }
+    .club-admin .management-home-actions button + button {border-top:1px solid var(--psa-edge)!important}
+    .club-admin .management-home-actions button >strong {grid-column:2!important;grid-row:1/4!important;font-size:24px!important;text-align:center!important;margin:0!important}
+    .club-admin .management-home-actions button >:not(strong) {grid-column:1!important}
+  }
+  .blue-shell-nav .blue-nav-tabs {overflow-x:auto!important;border-radius:0!important;scrollbar-width:none!important}
+  .blue-shell-nav .blue-nav-tabs button i {color:inherit!important}
+  .pt-tournaments .pt-tournaments-heading {gap:8px!important;flex-wrap:wrap!important}
+  .pt-tournaments .pt-tournaments-heading h2 {color:var(--psa-quiet)!important}
+  .pt-tournaments .pt-tournaments-heading >button {
+    min-height:44px!important;
+    padding:8px 9px!important;
+    font-size:clamp(12px,3.5vw,14px)!important;
+    border-radius:24px!important;
+    line-height:1.25!important;
+    gap:6px!important;
+    font-weight:700!important;
+  }
+  .pt-tournaments .pt-tournaments-heading button i {margin:0!important;color:inherit!important}
+  .pt-tournaments:not(.pt-tournaments-compact) .pt-tournaments-heading button i {margin-right:6px!important}
+  .pt-tournament-lobby-row>img {mix-blend-mode:lighten!important}
+  .pt-tournaments .pt-tournament-prize:last-child {border-right:none!important}
+  .pt-tournaments :is(.tournament-blind-settings,.pt-prize-editor-box,.pt-registration-settings[open],[data-tournament-entry-details]) {
+    background:#0b1d21!important;
+    border-color:#335359!important;
+    border-radius:13px!important;
+  }
+  .pt-tournaments .pt-tournament-roster-toggle i {color:var(--psa-mint)!important}
+  /* A refund must not resemble the popup's close icon on a touchscreen. */
+  .pt-tournaments .pt-tournament-actions button[title="Cancel tournament (refund)"] {
+    grid-column:1/-1!important;
+    grid-row:auto!important;
+    background:#261a1e!important;
+    border-color:#64383e!important;
+    color:#ffb0b0!important;
+    font-size:13px!important;
+    min-height:44px!important;
+  }
+  .pt-tournament-actions button[title="Cancel tournament (refund)"]::after {content:" Cancel tournament (refund)"}
+  .pt-tournament-actions button[title^="Standings"]::after {content:" Standings"}
+  .pt-tournaments .pt-tournament-actions:has([title^="Start now"]) .flex-1 {grid-column:2/-1!important}
+  .pt-tournaments .pt-tournament-actions button[title="Delete tournament"] {min-height:44px!important;color:#ffabab!important;background:#21181c!important}
+  .pt-tournaments .pt-tournament-actions button[title="Delete tournament"]::after {font-size:13px!important}
+  .pt-tournaments .pt-tournament-filters {
+    display:grid!important;
+    grid-template-columns:1fr 1fr!important;
+    gap:4px!important;
+    padding:3px!important;
+    background:#08191ee6!important;
+    border:1px solid #314e52!important;
+    border-radius:16px!important;
+    margin-bottom:12px!important;
+  }
+  .pt-tournaments .pt-tournament-filters button {
+    background:transparent!important;
+    color:var(--psa-quiet)!important;
+    padding:7px 5px!important;
+    border:1px solid transparent!important;
+    font-size:13px!important;
+    line-height:1.25!important;
+  }
+  .pt-tournaments .pt-tournament-filters button[aria-pressed=true] {
+    background:#18373a!important;
+    color:var(--psa-mint)!important;
+    border-color:#345757!important;
+  }
+  .pt-tournaments .pt-tournament-lobby-row {
+    background:radial-gradient(ellipse at top left,#1d4144aa,transparent 62%),#0a1b20f5!important;
+    border:1px solid #325157!important;
+    border-radius:17px!important;
+    box-shadow:inset 0 1px #e0ffff0b,0 6px 18px #0002!important;
+    font-variant-numeric:tabular-nums!important;
+    padding:14px 15px 12px!important;
+    gap:10px!important;
+    color:var(--psa-bright)!important;
+  }
+  .pt-tournament-lobby-row>img {
+    width:38px!important;
+    height:44px!important;
+    filter:drop-shadow(0 4px 5px #0004)!important;
+  }
+  .pt-tournament-row-title strong {font-size:16px!important;letter-spacing:-.02em!important;font-weight:750!important}
+  .pt-tournament-row-title small {font-size:12px!important;color:var(--psa-quiet)!important;overflow-wrap:anywhere!important}
+  .pt-tournament-row-pool {max-width:38%!important;overflow-wrap:anywhere!important}
+  .pt-tournament-row-pool small {font-size:9px!important;color:var(--psa-quiet)!important}
+  .pt-tournament-row-pool strong {font-size:19px!important;color:var(--psa-gold)!important;font-weight:750!important}
+  .pt-tournament-row-info {font-size:12px!important;gap:6px 13px!important;color:var(--psa-quiet)!important}
+  .pt-tournament-row-clock {border-top:1px solid var(--psa-edge)!important;padding-top:10px!important}
+  .pt-tournament-row-clock :is(strong,time) {font-size:12px!important}
+  .pt-tournament-row-clock time {color:var(--psa-quiet)!important}
+  .pt-tournament-lobby-row>i, .pt-tournament-row-info i, .pt-tournament-row-clock[data-status="reg"] strong, .pt-tournament-row-clock i {color:var(--psa-mint)!important}
+  .pt-tournaments .pt-tournament-participant-kinds {color:#e9ce99!important;line-height:1.45!important;font-size:12px!important}
+  .pt-tournaments>.glass-panel {padding:clamp(12px,4vw,22px)!important}
+  .pt-tournaments .pt-tournament-card {background:var(--psa-bg)!important;color:var(--psa-bright)!important;border-color:var(--psa-edge)!important}
+  .pt-tournament-detail .pt-tournament-card {border:0!important}
+  .pt-tournaments .pt-tournament-card:before {
+    background:linear-gradient(0deg,#061215,transparent 70%),var(--psa-hero)!important;
+    display:block!important;
+    height:235px!important;
+    opacity:.85!important;
+  }
+  .pt-tournaments .pt-tournament-inner {padding:18px!important}
+  .pt-tournaments :is(.pt-tournament-hero,.pt-tournament-pool,.pt-tournament-registration,.pt-tournament-rules,.pt-tournament-stat) {
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    padding:0!important;
+    box-shadow:none!important;
+  }
+  .pt-tournaments .pt-tournament-rules {font-size:12px!important;line-height:1.45!important;text-align:start!important;justify-content:flex-start!important;color:var(--psa-quiet)!important}
+  .pt-tournaments .pt-tournament-pool {border-bottom:1px solid var(--psa-edge)!important}
+  .pt-tournaments .pt-tournament-stat {padding-inline:6px!important}
+  .pt-tournaments .pt-tournament-stat:not(:last-child) {border-right:1px solid var(--psa-edge)!important}
+  .pt-tournaments .pt-tournament-stat:first-child {padding-left:0!important}
+  .pt-tournaments .pt-tournament-hero {margin:0 0 15px!important}
+  .pt-tournaments .pt-tournament-badges span {background:#112b2f!important;color:var(--psa-bright)!important;border-color:#3d6265!important}
+  .pt-tournament-detail .pt-tournament-hero {padding-right:42px!important}
+  .pt-tournaments .pt-tournament-hero {gap:12px!important}
+  .pt-tournaments .pt-tournament-title h3 {font-size:clamp(22px,6.6cqw,31px)!important;letter-spacing:-.025em!important;line-height:1.15!important}
+  .pt-tournaments .pt-tournament-pool {border-color:var(--psa-edge)!important;padding-bottom:14px!important}
+  .pt-tournaments .pt-tournament-pool strong {color:var(--psa-gold)!important;font-size:clamp(32px,10cqw,46px)!important;text-shadow:none!important}
+  .pt-tournament-status[data-status="reg"], .pt-tournaments .pt-tournament-stat i, .pt-tour-dialog .pt-tour-eyebrow, .pt-tournament-card details summary {color:var(--psa-mint)!important}
+  .pt-tournament-card :is(.pt-tournament-label,.pt-tournament-stat span,.pt-tournament-clock small,.pt-tournament-countdown p,.pt-tournament-prize small,.pt-tournament-more-prizes) {color:var(--psa-quiet)!important}
+  .pt-tournament-card :is(.pt-tournament-stat,.pt-tournament-prize,.pt-tournament-countdown p) {border-color:var(--psa-edge)!important}
+  .pt-tournament-stat >div,.pt-tournament-prize >div {min-width:0!important;overflow-wrap:anywhere!important}
+  .pt-tournament-stat b {white-space:normal!important}
+  .pt-tournament-card :is(.pt-tournament-countdown,.pt-tournament-prizes,.pt-tournament-roster-toggle,.pt-tournament-roster),
+  .pt-tour-dialog :is(.pt-tour-close,.pt-tour-pool,.pt-tour-rank-row,.pt-tour-prize-box) {
+    background:#0f2429!important;
+    color:var(--psa-bright)!important;
+    border-color:#305056!important;
+    box-shadow:none!important;
+  }
+  .pt-tournament-card .pt-tournament-countdown {background:linear-gradient(165deg,#16363a,#0b1f23)!important}
+  .pt-tournament-clock {gap:clamp(12px,6cqw,28px)!important}
+  .pt-tournament-clock strong {color:var(--psa-bright)!important;font-size:clamp(25px,8.6cqw,36px)!important;font-variant-numeric:tabular-nums!important}
+  .pt-tournament-roster-toggle progress::-webkit-progress-bar {background:#243f45!important}
+  .pt-tournament-roster-toggle progress::-webkit-progress-value {background:var(--psa-mint)!important}
+  .pt-tournament-roster-toggle progress::-moz-progress-bar {background:var(--psa-mint)!important}
+  .pt-tournament-actions button[title="Add one bot"], .pt-tournament-actions button[title^="GOD:"], .pt-tournament-actions button[title^="Standings"] {
+    background:#123034!important;
+    border-color:#3d6866!important;
+    color:var(--psa-mint)!important;
+  }
+  .pt-tour-dialog .pt-tour-rank-row.is-you {border-color:#5db0a7!important;background:#15393a!important}
+  .pt-tour-dialog .pt-tour-rank-row.is-out {background:#0a181c!important}
+  .pt-tour-dialog .pt-tour-note {color:var(--psa-quiet)!important}
+  @container(max-width:450px) {
+    .pt-tournament-card .pt-tournament-stats {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px 0!important}
+    .pt-tournament-card .pt-tournament-stat:nth-child(even) {border:0!important;padding-left:15px!important}
+    .pt-tournament-card .pt-tournament-stat:nth-child(odd) {padding-left:0!important}
+  }
+  @container(max-width:360px) {
+    .pt-tournament-card .pt-tournament-inner {padding:14px 12px!important}
+    .pt-tournament-card .pt-tournament-cup {width:43px!important;height:52px!important}
+    .pt-tournament-card .pt-tournament-prize {flex-direction:column!important;text-align:center!important}
+  }
+  @media(max-width:370px) {
+    .pt-tournaments .pt-tournament-lobby-row {padding:12px 10px!important;gap:9px 7px!important}
+    .pt-tournament-lobby-row>img {width:30px!important;height:36px!important}
+    .pt-tournament-row-pool strong {font-size:16px!important}
+    .pt-tournament-row-title strong {font-size:14px!important}
+  }
+  @media(hover:hover) {
+    :is(.management-home-actions,.pt-tournaments,.blue-shell-nav,.pt-tour-dialog,.management-tabs) button:enabled:hover {filter:brightness(1.12)!important}
+  }
+  :is(.management-home-actions,.pt-tournaments,.blue-shell-nav,.pt-tour-dialog,.management-tabs) button:enabled:active {filter:brightness(.91)!important}
+  :is(.blue-secondary,.blue-shell-nav,.blue-secondary-dialog,.pt-tournaments,.pt-tour-dialog) :is(button,input,select,summary,textarea):focus-visible {
+    outline:2px solid var(--psa-mint)!important;
+    outline-offset:2px!important;
+  }
+  @media(prefers-reduced-motion:reduce) {
+    :is(.blue-secondary,.blue-secondary-dialog,.pt-tournaments,.pt-tour-dialog) :is(button,.animate-pop-in,.animate-pulse){transition:none!important;animation:none!important}
+  }
+}
+
+@layer seven-workspace {
+  /* Player controls are also used inside a body-level portal. */
+  .club-admin .management-row-menu>summary {
+    border:1px solid #355a5e!important;
+    border-radius:12px!important;
+    background:#112b30!important;
+    color:var(--psa-mint)!important;
+    font-size:13px!important;
+    font-weight:700!important;
+    gap:14px!important;
+    justify-content:space-between!important;
+    padding:10px 14px!important;
+  }
+  .club-admin .management-row-menu>summary:after {
+    content:"";
+    width:8px;
+    height:8px;
+    border:solid currentColor;
+    border-width:0 1.5px 1.5px 0;
+    transform:translateY(-2px) rotate(45deg);
+  }
+  .club-admin .management-row-menu[open]>summary:after {transform:translateY(2px) rotate(225deg)}
+  .club-admin .management-row-menu[open]>.club-member-actions {
+    background:#08191d!important;
+    border:1px solid #2f5055!important;
+    justify-content:start!important;
+  }
+  .club-admin .club-member-actions button i {font-size:15px!important}
+  .club-admin .club-member-actions button[title="Reset profile photo (censor)"] {color:#efb7a7!important}
+  .club-admin .club-player-card button[title^="Suspend"],
+  .club-player-file [aria-label="Club access"] .text-rose-300 {
+    color:#ffbbb5!important;
+    border-color:#6b4245!important;
+    background:#261d21!important;
+  }
+  .blue-secondary-dialog .club-transfer-presets {flex-wrap:wrap!important;gap:6px!important}
+  .blue-secondary-dialog .club-transfer-presets >button {min-width:46px!important;min-height:44px!important}
+  .blue-secondary-dialog .club-transfer-presets >input {flex:1 1 84px!important}
+  .blue-secondary-dialog.club-player-file [aria-label="Close player file"] {
+    width:44px!important;
+    height:44px!important;
+    border-radius:50%!important;
+    border:1px solid var(--psa-edge)!important;
+    background:#0b1e23!important;
+  }
+  .blue-secondary-dialog.club-player-file :is(section,[class*="bg-slate-950/"]) {
+    background:#09191e!important;
+    border-color:var(--psa-edge)!important;
+  }
+  .blue-secondary-dialog.club-player-file .pt-copy-player-id {color:var(--psa-mint)!important}
+  .blue-secondary-dialog.club-player-file [aria-label="Club access"] button {min-height:44px!important}
+  @media(max-width:640px) {
+    .club-admin .management-row-menu>summary {width:100%!important}
+    .club-admin .management-row-menu[open]>.club-member-actions {
+      display:grid!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:7px!important;
+      padding:10px!important;
+    }
+    .club-admin .club-member-actions>.management-row-account {grid-column:1/-1!important}
+    .club-admin .club-member-actions>button[title] {
+      width:100%!important;
+      height:auto!important;
+      min-width:0!important;
+      padding:8px 3px!important;
+      font-size:14px!important;
+      line-height:1.3!important;
+    }
+    .club-admin .club-member-actions>button[title]:after {display:block;font-size:12px;font-weight:650;margin-top:4px}
+    .club-admin .club-member-actions>button[title="Deposit chips"]:after {content:"Deposit"}
+    .club-admin .club-member-actions>button[title="Withdraw chips"]:after {content:"Withdraw"}
+    .club-admin .club-member-actions>button[title="Send a personal message"]:after {content:"Message"}
+    .club-admin .club-member-actions>button[title="Set role and agent assignment"]:after {content:"Role & agent"}
+    .club-admin .club-member-actions>button[title="Reset profile photo (censor)"] {grid-column:1/-1!important}
+    .club-admin .club-member-actions>button[title="Reset profile photo (censor)"]:after {content:"Reset photo";display:inline;margin-left:8px}
+  }
+}

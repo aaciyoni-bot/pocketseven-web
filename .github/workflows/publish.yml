@@ -46,7 +46,7 @@ jobs:
               dst.parent.mkdir(parents=True,exist_ok=True)
               shutil.copyfile(src,dst)
           PY
-          test "$(git hash-object web/index.html)" = "42903392906fbbb06b30954fd883b5991093fb84"
+          test "$(git hash-object web/index.html)" = "27dc8120884d0b27799474947f4d7697197a8771"
       - uses: actions/configure-pages@v5
         id: pages
       - name: Set public asset paths for this Pages site
