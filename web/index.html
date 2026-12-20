@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="466">
-    <script src="assets/js/app-update.js?v=466" defer></script>
+    <meta name="app-version" content="467">
+    <script src="assets/js/app-update.js?v=467" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1761,7 +1761,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-clubs.css?v=464">
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
-<link rel="stylesheet" href="assets/ps-table.css?v=466">
+<link rel="stylesheet" href="assets/ps-table.css?v=467">
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -13853,7 +13853,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     if (myIdx >= 0) displayList = [...list.slice(myIdx), ...list.slice(0, myIdx)];
   }
   const N = Math.max(displayList.length, 2);
-  // Stable rail rows leave room for cards, avatars and the lower-left hero hand.
+  // Stable rail rows leave room for cards, avatars and the lower-right hero hand.
   // Compact occupied seats for seated viewers; retain clockwise game order.
   const SEAT_LAYOUTS = {
     2: [[16.125,76.875],[89.16,31.25]],
@@ -13874,8 +13874,9 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   const layoutN = !railSeated ? capN : Math.max(2, displayList.length);
   const gameForLayout = gs.currentGameType || setts.baseGameType;
   const tournamentPairs = !!tableState.tournament && gameForLayout === 'NLH' && layoutN !== 8 && layoutN !== 9;
+  // The legacy dense grid occupies the entire bottom row. Reserve it for the local hand.
   const iphoneSeatLayout = onIPhone && !desktopTable && railSeated && !!iPhoneOmahaSeats[layoutN] &&
-    (tournamentPairs || ['Omaha 4','Omaha 5','Omaha 6'].includes(gameForLayout));
+    tournamentPairs && layoutN < 7;
   const iphoneRail = onIPhone && !desktopTable && railSeated && !!tableState.tournament &&
     (layoutN === 8 || layoutN === 9) && (gs.currentGameType || setts.baseGameType) === 'NLH';
   const slotXY = s => {
@@ -13893,7 +13894,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   // Spectators see each available physical seat; seated players retain the compact ring.
   const slotMap = displayList.map((p,i)=>railSeated?i:Number(p.seatIndex)||0);
   const slotOf = i => slotMap[i] || 0;
-  const seatXY = i => !desktopTable && railSeated && displayList[i]?.uid === user.uid ? [16.125,76.875] : slotXY(slotOf(i));
+  const seatXY = i => !desktopTable && railSeated && displayList[i]?.uid === user.uid ? [83.875,76.875] : slotXY(slotOf(i));
   const seatPos = i => {
     const [x, y] = seatXY(i);
     return {
