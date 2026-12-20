@@ -768,213 +768,161 @@ body.poker-theme #root .poker-room[data-table-finish] .poker-seat .poker-seat-pl
   }
 }
 
-/* PocketSeven table tools. Keep the portal, existing action handlers and focus
-   trap. Compact controls keep the six common actions on the first screen. */
-body.poker-theme .poker-menu-overlay {
-  --tools-gap:clamp(7px,2vw,11px);
-  --tools-pad:clamp(11px,3.5vw,20px);
-  --tools-icon:clamp(21px,6vw,26px);
-  --tools-font:clamp(13px,3.6vw,15px);
-  --tools-height:clamp(52px,7dvh,64px);
-  --tools-top:max(10px,env(safe-area-inset-top,0px));
-  --tools-btm:max(10px,env(safe-area-inset-bottom,0px));
-  display:flex;align-items:center;justify-content:center;flex-direction:column;
-  padding:var(--tools-top) max(10px,env(safe-area-inset-right,0px)) var(--tools-btm) max(10px,env(safe-area-inset-left,0px));
-  gap:clamp(14px,3dvh,28px);
+/* PocketSeven table menu. Preserve the original tile grid, section order
+   and interaction areas. Each illustration occupies one 160px square. */
+body.poker-theme .poker-menu-panel .poker-menu-icon {
+  --art-sheet:url('./menu/club-tools-470.webp');
+  --art-rows:400%;
+  background:transparent var(--art-sheet) var(--art-x,0%) var(--art-y,0%) / 400% var(--art-rows) no-repeat;
+  clip-path:none;
+  filter:drop-shadow(0 2px 2px #0007);
 }
-body.poker-theme .poker-menu-overlay .poker-menu-brand{
-  position:relative;inset:auto;transform:none;flex:none
+body.poker-theme .poker-menu-overlay[data-desktop-menu] .poker-menu-icon {width:42px;height:42px}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="sit-out"]{--art-x:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="chips"]{--art-x:66.666667%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-house"]{--art-x:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="leave"]{--art-y:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="history"]{--art-x:33.333333%;--art-y:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="look"]{--art-x:66.666667%;--art-y:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="sound"]{--art-x:100%;--art-y:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="music"]{--art-y:66.666667%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="sound-library"]{--art-x:33.333333%;--art-y:66.666667%}
+.poker-menu-panel .poker-menu-icon:is([data-menu-icon="fa-expand"],[data-menu-icon="fa-compress"]){--art-x:66.666667%;--art-y:66.666667%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="muted"]{--art-x:100%;--art-y:66.666667%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-angles-up"]{--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-hand"]{--art-x:33.333333%;--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-clock"]{--art-x:66.666667%;--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="manage"]{--art-x:100%;--art-y:100%}
+body.poker-theme .poker-menu-panel [aria-pressed=false] .poker-menu-icon[data-menu-icon="music"] {
+  filter:grayscale(.9) brightness(.78) drop-shadow(0 2px 2px #0007);
 }
-body.poker-theme .poker-menu-overlay .poker-menu-brand img{height:clamp(52px,7.2dvh,64px)}
-body.poker-theme .poker-menu-overlay .poker-menu-panel {
-  position:relative;inset:auto;transform:none;flex:0 1 auto;min-height:0;
-  width:100%;max-width:520px;max-height:100%;margin:0;
-  padding:0 var(--tools-pad) var(--tools-pad);border:1px solid #406164;border-radius:21px;
-  background:linear-gradient(168deg,#123235fa,#081c20fa 22%,#041216fa);
-  color:#effffa;box-shadow:0 18px 56px #0009,inset 0 1px #eefdf92b;
-  scroll-padding-block:100px 10px;-webkit-overflow-scrolling:touch
+body.poker-theme .poker-menu-panel .poker-menu-icon:is([data-menu-icon="god"],[data-menu-icon="bot"],[data-menu-icon="fa-users"],[data-menu-icon="bot-group"],[data-menu-icon="fa-plus"],[data-menu-icon="fa-play"],[data-menu-icon="unstick"],[data-menu-icon="settings"]){
+  --art-sheet:url('./menu/table-tools-470.webp');
+  --art-rows:200%;
 }
-body.poker-theme .poker-menu-overlay[data-desktop-menu] .poker-menu-panel{max-width:748px;max-height:94dvh}
-body.poker-theme .poker-menu-overlay .poker-menu-heading {
-  position:sticky;z-index:3;top:0;align-items:center;
-  padding:var(--tools-pad);margin:0 calc(-1 * var(--tools-pad));
-  border:0;border-bottom:1px solid #91c8be33;border-radius:0;
-  background:radial-gradient(ellipse at 0 10%,#1c5554,transparent 86%),#0b2328;
-  box-shadow:none
-}
-body.poker-theme .poker-menu-heading::before{
-  content:"";width:46px;height:46px;border:1px solid #c6a471;border-radius:50%;
-  box-shadow:0 3px 8px #0007,inset 0 0 0 3px #031916,inset 0 0 0 4px #e6c28b5c;
-  background:#021614 url('../icon-192.png') center/104% no-repeat
-}
-body.poker-theme .poker-menu-heading>div{display:flex;flex-flow:row wrap;align-items:center;gap:3px 9px}
-body.poker-theme .poker-menu-heading strong{width:100%;font-size:clamp(19px,5.5vw,24px);font-weight:800}
-body.poker-theme .poker-menu-heading span{color:#d0e8e5;overflow-wrap:anywhere;font-size:clamp(12px,3.3vw,14px)}
-body.poker-theme .poker-menu-heading span:last-child{color:#ffda9b}
-body.poker-theme .poker-menu-heading>button {
-  border-radius:50%;font-size:19px;color:#fff;border-color:#82ccc74d!important;
-  background:#ffffff0b!important;box-shadow:none;touch-action:manipulation
-}
-body.poker-theme .poker-menu-status {
-  display:flex;align-items:center;gap:7px;
-  margin:11px 0 12px;color:#9ed4cd;font-size:10.5px;letter-spacing:.1em
-}
-body.poker-theme .poker-menu-status::before {
-  content:"";width:6px;height:6px;background:#61edcf;border-radius:50%;box-shadow:0 0 8px #61edcfaa
-}
-body.poker-theme .poker-menu-panel>.poker-menu-grid {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--tools-gap)
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>section,
-body.poker-theme .poker-menu-panel section>.poker-menu-grid{display:contents}
-body.poker-theme .poker-menu-panel .poker-menu-grid>section>h3{
-  grid-column:1/-1;margin:10px 0 2px;line-height:1.4;font-size:11px;
-  text-transform:uppercase;letter-spacing:.12em;color:#ffda99;font-weight:750
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>section:first-child>h3{margin-top:0}
-body.poker-theme .poker-menu-panel .poker-menu-grid>section>h3::after{background:linear-gradient(90deg,#d1ad6557,#d1ad6515)}
-/* History has one control with its own visible name; preserve the section
-   name for screen readers while letting that control fill the Game row. */
-body.poker-theme .poker-menu-panel section[aria-label="History"]>h3 {
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>:is(.poker-menu-tile,.poker-menu-volume){
-  --tools-ink:#7eead8;
-  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
-  gap:clamp(7px,2.4vw,12px);padding:8px clamp(9px,3vw,16px);
-  min-height:var(--tools-height);border-radius:13px;text-align:left;
-  border:1px solid #456668;
-  background:linear-gradient(165deg,#1b3a3f,#102a30 55%,#0d2227);
-  color:#f1fbfa;font-size:var(--tools-font);font-weight:700;
-  box-shadow:inset 0 1px #d0fffb14,0 2px 0 #001012,0 3px 7px #0004;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:filter .12s,transform .1s,border-color .12s
-}
-body.poker-theme .poker-menu-panel .poker-menu-label{
-  text-align:left;font:inherit;line-height:1.2;letter-spacing:-.015em;
-  text-wrap:balance;overflow-wrap:break-word;min-width:0
-}
-body.poker-theme .poker-menu-panel [aria-label="Background music"] .poker-menu-label{text-transform:lowercase}
-body.poker-theme .poker-menu-panel [aria-label="Background music"] .poker-menu-label::first-letter{text-transform:uppercase}
-body.poker-theme .poker-menu-panel .poker-menu-grid>button[title="Add chips"]{
-  --tools-ink:#482e08;color:#362206;background:linear-gradient(165deg,#ffecb7,#f2c578 65%,#e2a65b);
-  border-color:#ffe3a9;box-shadow:inset 0 1px #fff6dcad,0 2px 0 #926224,0 4px 8px #0006
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>button[aria-label="Leave table"]{
-  --tools-ink:#ff998f;color:#ffcbc5;border-color:#925955;background:linear-gradient(158deg,#452d31,#301c24)
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>button:is([aria-pressed="true"],[aria-checked="true"]){
-  --tools-ink:#94ffe7;background:linear-gradient(160deg,#164a48,#0c3433);
-  color:#dcfff7;border-color:#44b39f
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>button[aria-pressed="false"]:is([title="Sound on/off"],[aria-label="Background music"]){--tools-ink:#aac4c5}
-body.poker-theme .poker-menu-panel button:is([title="Sound on/off"],[aria-label="Background music"])::after{
-  content:"";width:27px;height:16px;flex:none;margin-left:auto;border-radius:20px;
-  background:radial-gradient(circle at 8px 50%,#e4eceb 5.5px,transparent 6px),#53686c
-}
-body.poker-theme .poker-menu-panel button[aria-pressed=true]:is([title="Sound on/off"],[aria-label="Background music"])::after{
-  background:radial-gradient(circle at calc(100% - 8px) 50%,#06453c 5.5px,transparent 6px),#65f0d1
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>.poker-menu-volume{
-  grid-column:span 1;flex-direction:column;justify-content:center;align-items:stretch;gap:0;
-  font-size:13px;padding-block:5px 0;line-height:18px;background:#07181d;border-color:#29494c;box-shadow:inset 0 1px 5px #0005
-}
-body.poker-theme .poker-menu-panel .poker-menu-grid>.poker-menu-volume:last-child{grid-column:1/-1;flex-direction:row;align-items:center}
-body.poker-theme .poker-menu-volume:last-child>span{white-space:nowrap;margin-right:14px}
-body.poker-theme .poker-menu-panel .poker-menu-volume input[type="range"]{min-width:0;margin-top:-6px;accent-color:#6fe9d0}
-body.poker-theme .poker-menu-panel .poker-menu-volume:last-child input[type="range"]{margin-top:0}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="bot"]{--art-x:33.333333%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-users"]{--art-x:66.666667%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="bot-group"]{--art-x:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-plus"]{--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="fa-play"]{--art-x:33.333333%;--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="unstick"]{--art-x:66.666667%;--art-y:100%}
+.poker-menu-panel .poker-menu-icon[data-menu-icon="settings"]{--art-x:100%;--art-y:100%}
+
 body.poker-theme .poker-menu-panel .poker-waitlist-status{margin:10px 0}
 body.poker-theme .poker-menu-panel :is(.poker-waitlist-status,nav)>button{
   min-height:44px;padding:8px 10px;border:1px solid #4b8e82;border-radius:12px;
   background:#103e3c;color:#c5ffef;font-weight:700;touch-action:manipulation
 }
 body.poker-theme .poker-menu-panel button:enabled:active{transform:scale(.966);filter:brightness(1.17);transition:none}
-@media (hover:hover) {
-  body.poker-theme .poker-menu-panel button:enabled:hover{border-color:#80e5d5;filter:brightness(1.13)}
+
+/* The normal dock keeps its red, mint and gold. A delegated turn has
+   a separate, cool palette, including its confirmation and all-in actions. */
+#root .poker-room .poker-action-buttons[data-acting-for] {
+  --operator-fold:linear-gradient(165deg,#5b5077,#392e54 75%);
+  --operator-call:linear-gradient(165deg,#448bf0,#2053b5 80%);
+  --operator-raise:linear-gradient(165deg,#a36af3,#7136c3 80%);
 }
-@media (prefers-reduced-motion:reduce){
-  body.poker-theme .poker-menu-panel button:enabled:active{transform:none}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>button:not(.poker-quick-bot),
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.bottom-full>button {
+  background:var(--operator-raise)!important;
+  color:#fff!important;border-color:#c49aff!important;
+  box-shadow:inset 0 1px #fff4,inset 0 -2px #0002,0 2px 8px #0007!important;
+  text-shadow:0 1px 2px #2416408c!important;
+  touch-action:manipulation
 }
-@media (max-width:370px) {
-  body.poker-theme .poker-menu-overlay{--tools-pad:10px;--tools-gap:7px;--tools-icon:20px}
-  body.poker-theme .poker-menu-panel .poker-menu-grid>.poker-menu-tile{gap:7px;padding-inline:9px}
-  body.poker-theme .poker-menu-heading::before{width:38px;height:38px}
-  body.poker-theme .poker-menu-heading{gap:7px}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>button.btn-fold:not(.poker-quick-bot) {
+  background:var(--operator-fold)!important;border-color:#978ab4!important
 }
-@media (max-width:349px) {
-  body.poker-theme .poker-menu-panel button:is([title="Sound on/off"],[aria-label="Background music"])::after{content:none}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>button.btn-call:not(.poker-quick-bot) {
+  background:var(--operator-call)!important;border-color:#7abbff!important
 }
-@media (min-width:640px){
-  body.poker-theme .poker-menu-overlay .poker-menu-panel{max-width:700px}
-  body.poker-theme .poker-menu-panel>.poker-menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#root .poker-room .poker-action-buttons[data-acting-for] .btn-raise.ring-2 {outline-color:#d3aaff}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.bottom-full {
+  background:#15102afc!important;border-color:#ac8ce4!important
 }
-@media (max-height:600px){
-  body.poker-theme .poker-menu-overlay{--tools-height:46px;--tools-pad:10px}
-  body.poker-theme .poker-menu-heading::before{width:36px;height:36px}
-  body.poker-theme .poker-menu-panel .poker-menu-heading{padding-block:6px}
-  body.poker-theme .poker-menu-status{margin-block:6px}
-  body.poker-theme .poker-menu-panel .poker-menu-grid>section>h3{margin-top:4px}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.bottom-full>.text-base {color:#efe0ff!important}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.bottom-full .items-stretch button {
+  background:#30234b;color:#f6efff;border-color:#72589a
 }
-@media (max-width:639px) and (min-height:721px) {
-  body.poker-theme .poker-menu-overlay:has(section[aria-label="Management"]){
-    --tools-height:clamp(48px,calc(10dvh - 34px),58px);
-    --tools-pad:clamp(10px,3vw,13px);--tools-gap:7px;gap:16px
-  }
-  body.poker-theme .poker-menu-panel:has(section[aria-label="Management"]) .poker-menu-grid>section>h3{margin-top:4px}
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>.poker-quick-bot {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;gap:2px;padding:1px 2px;font-size:clamp(10px,2.95vw,12px);font-weight:850;
+  line-height:1.03;letter-spacing:-.01em;white-space:normal;text-align:center;
+  color:#fff!important;background:linear-gradient(160deg,#37285c,#1b1431)!important;
+  border-color:#d0aaff!important;touch-action:manipulation;
+  box-shadow:inset 0 1px #fff3,0 2px 5px #0006
 }
-/* The optional control belongs only to the existing delegated turn. Keep
-   both the action and the changing seconds legible in the four-wide row. */
-#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>.poker-quick-bot{
-  min-width:0;padding:2px;gap:2px;font-size:clamp(11px,3.2vw,14px);font-weight:800;
-  line-height:1.1;letter-spacing:-.025em;white-space:nowrap;
-  color:#fff0c6!important;background:linear-gradient(160deg,#58452c,#241b12)!important;
-  border-color:#f6cc83!important;touch-action:manipulation
+#root .poker-action-buttons[data-acting-for] .poker-quick-bot .ps-take-label {
+  display:block;max-width:8.6ch;line-height:1.03
 }
-#root .poker-action-buttons[data-acting-for] .poker-quick-bot [role="timer"]{
-  display:block;padding:1px 7px;border-radius:9px;line-height:1.14;
-  font-size:clamp(12px,3.4vw,15px);font-weight:800;font-variant-numeric:tabular-nums;
-  background:#ffda91;color:#2f210e
+#root .poker-action-buttons[data-acting-for] .poker-quick-bot [role=timer] {
+  display:block;padding:1px 7px;border-radius:9px;line-height:1.08;
+  font-size:clamp(11px,3.2vw,13px);font-weight:850;font-variant-numeric:tabular-nums;
+  background:#f3ff19;color:#111900;text-shadow:none
 }
-#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>.poker-quick-bot:disabled{
-  opacity:1;color:#bbfff1!important;background:#083936!important;border-color:#59cab5!important
+#root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>.poker-quick-bot:disabled {
+  opacity:1;color:#f6edff!important;background:#20163a!important;border-color:#aa8bea!important
 }
-#root .poker-action-buttons[data-acting-for] .poker-quick-bot:disabled [role="timer"]{
-  background:#9bf6e5;color:#062920
+@media (max-height:630px) {
+  #root .poker-room .poker-action-buttons[data-acting-for]>div>.grid>.poker-quick-bot {font-size:10px;gap:3px}
+  #root .poker-action-buttons[data-acting-for] .poker-quick-bot [role=timer] {font-size:11px}
 }
 
-/* Vector line symbols share the same stroke and scale. Keep icons decorative
-   so the real button label provides its name in assistive technology. */
-body.poker-theme .poker-menu-panel .poker-menu-tile>:is(.poker-menu-icon,i.fa-music) {
-  position:relative;display:block!important;width:var(--tools-icon)!important;height:var(--tools-icon)!important;
-  flex:none;color:var(--tools-ink)!important;
-  background:currentColor;
-  -webkit-mask:var(--tools-glyph) center/contain no-repeat;
-  mask:var(--tools-glyph) center/contain no-repeat;
-  pointer-events:none;filter:none
+/* Use the live turn's arc and deadline for the active seat and nothing else.
+   Interpolate between server-driven ticks only where typed properties work. */
+@property --ps-countdown {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
-body.poker-theme .poker-menu-panel .fa-music::before{content:none}
-.poker-menu-panel [data-menu-icon="details"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M10 11h2v6m-2 0h4m-2-10v.5'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="sit-out"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2.3M6 3v2m4-2v2m4-2v2'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="chips"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M16 6.5a6.7 3 0 1 1-13.4 0 6.7 3 0 1 1 13.4 0M2.6 6.5v10q0 3 6.7 3M16 6.5v2M2.6 11.5q0 3 6.7 3M17 11v10m-5-5h10'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-house"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M2 11 12 2.5 22 11M4.5 9v11.5H10V14h4v6.5h5.5V9'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="leave"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6M10 12h12m-5-5 5 5-5 5'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="history"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M3 5v5h5M3.8 9.6a9 9 0 1 1 .4 6M12 7v5l3 2'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="look"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M21.5 10Q21 3 12 2.5A9.5 9.5 0 1 0 12 21.5c2 0 3-1.7 2-3.4s0-4 2-4h2Q21.5 14 21.5 10M7 10v.4M11 7v.4M16 8v.4M7 15v.4'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="sound"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M2 9h4l6-5v16l-6-5H2ZM16 8a5 5 0 0 1 0 8M19 4.5a10 10 0 0 1 0 15'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="muted"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M2 9h4l6-5v16l-6-5H2ZM16.5 9.5l5 5m0-5-5 5'/%3E%3C/svg%3E")}
-.poker-menu-panel .fa-music{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M9 17.5a3.3 2.8 0 1 1-6.6 0 3.3 2.8 0 1 1 6.6 0ZM9 17.5V5L21 2.5V15m0 0a3.3 2.8 0 1 1-6.6 0 3.3 2.8 0 1 1 6.6 0ZM9 9l12-2.5'/%3E%3C/svg%3E")}
-.poker-menu-panel button:not([aria-pressed])>[data-menu-icon="sound"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M2 10v4m5-8v12m5-15v18M17 7v10m5-7v4'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-expand"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-compress"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-angles-up"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='m5 12 7-7 7 7M5 19l7-7 7 7'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-hand"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M7 13V5a1.7 1.7 0 0 1 3.4 0v6-7.5a1.7 1.7 0 0 1 3.4 0V11 5a1.7 1.7 0 0 1 3.4 0v7-4a1.7 1.7 0 0 1 3.4 0v6a7.8 7.8 0 0 1-14 5l-4-6a1.8 1.8 0 0 1 3-2Z'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-plus"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M12 3v18M3 12h18'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-play"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M5.5 3.5 20 12 5.5 20.5Z'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-clock"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 6v6l4 2'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="god"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M1.7 12q10.3-16 20.6 0-10.3 16-20.6 0ZM15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0Z'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="bot"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M12 3v3M5 6h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V8q0-2 2-2ZM8 11v1m8-1v1m-6 4h4'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="bot-group"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M9 6v2M4 8h10q2 0 2 2v9q0 2-2 2H4q-2 0-2-2v-9q0-2 2-2ZM6.5 13v1m5-1v1m-4 3h3M8 4h12a2 2 0 0 1 2 2v9h-2'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="fa-users"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M12 8a3.7 3.7 0 1 1-7.4 0A3.7 3.7 0 0 1 12 8Zm-10 12a6.3 6 0 0 1 12.6 0M16 4.5a3.7 3.7 0 0 1 0 7.3M17 14a6 6 0 0 1 5 6'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="unstick"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M3 4v6h6m6 4h6v6M3 10a9.4 9.4 0 0 1 17-3m1 7a9.4 9.4 0 0 1-17 3'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="settings"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z'/%3E%3C/svg%3E")}
-.poker-menu-panel [data-menu-icon="manage"]{--tools-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' d='M12 2.5 21 6v5c0 5-4.5 8.6-9 10.5C7.5 19.6 3 16 3 11V6ZM8 12l2.7 2.7 5.7-6'/%3E%3C/svg%3E")}
+#root .poker-room[data-table-finish] .poker-seat[data-active-turn] {
+  --poker-turn-color: #f3ff19;
+}
+body.poker-theme #root .poker-room[data-table-finish] .poker-seat .poker-seat-plaque .player-pod.active-glow {
+  border-color: #10170d !important;
+  outline: 1px solid #142010;
+  box-shadow: 0 0 0 3px #10190f,0 0 9px 2px #efff1e88,0 3px 6px #0009 !important;
+}
+#root .poker-room[data-table-finish] .poker-seat .player-pod.active-glow::after {
+  --ps-countdown: var(--turn-arc);
+  z-index: 1;
+  --ps-rim: clamp(3px,calc(var(--classic-pod) * .085),4.5px);
+  background: conic-gradient(
+    var(--poker-turn-color) max(0deg,calc(var(--ps-countdown) - 13deg)),
+    #ffffbc var(--ps-countdown), #263535 0
+  );
+  -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - var(--ps-rim)),#000 calc(100% - var(--ps-rim) + .6px));
+  mask: radial-gradient(farthest-side,transparent calc(100% - var(--ps-rim)),#000 calc(100% - var(--ps-rim) + .6px));
+}
+@media (prefers-reduced-motion:no-preference) {
+  #root .poker-room[data-table-finish] .poker-seat .player-pod.active-glow::after {
+    transition: --ps-countdown .22s linear;
+  }
+}
+#root .poker-room[data-table-finish] .poker-seat[data-active-turn] .poker-seat-plaque .poker-turn-clock {
+  background: var(--poker-turn-color) !important;
+  color: #111900 !important;
+  text-shadow: none;
+  box-shadow: 0 0 0 1px #0b160f,0 2px 4px #0009 !important;
+  padding-inline: 3px !important;
+}
+#root .poker-room[data-table-finish] .poker-seat[data-active-turn] .poker-turn-seconds {
+  color: inherit;
+  text-shadow: none;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+#root .poker-room[data-table-finish] .poker-seat[data-turn-urgent] .poker-seat-plaque .poker-turn-clock {
+  box-shadow: 0 0 0 1px #1c1c08,0 0 0 2px #ff7508,0 0 7px #ff9900a6 !important;
+}
+/* Keep the dealer on the opposite corner from the clock even on the
+   shortest rails, including tables configured for three-digit seconds. */
+#root .poker-room[data-table-finish] .poker-seat[data-active-turn] .player-pod > .poker-dealer-marker {
+  left: clamp(-13px, calc(var(--classic-pod) * .5 - 24px), -4px);
+}
+@media (max-width:380px) and (max-height:725px) {
+  #root .poker-room[data-table-finish] .poker-seat[data-active-turn]:not(.poker-seat-hero) .poker-seat-plaque .poker-turn-seconds {
+    font-size:10px !important;
+    letter-spacing:-.02em;
+  }
+}

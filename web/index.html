@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="469">
-    <script src="assets/js/app-update.js?v=469" defer></script>
+    <meta name="app-version" content="470">
+    <script src="assets/js/app-update.js?v=470" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1786,7 +1786,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
 <link rel="preload" href="assets/ps-card-v7.webp?v=469" as="image" fetchpriority="low">
-<link rel="stylesheet" href="assets/ps-table.css?v=469">
+<link rel="stylesheet" href="assets/ps-table.css?v=470">
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -4379,8 +4379,8 @@ function BotTakeControl({end,name,claim,tick,controlled=false,disabled=false}) {
     function refresh(){
       const remaining=Math.max(0,end-Date.now());
       setLeft(remaining);
+      tickRef.current(remaining);
       if(remaining)timer=setTimeout(refresh,remaining%1000||1000);
-      else tickRef.current();
     }
     refresh();
     return ()=>clearTimeout(timer);
@@ -4389,7 +4389,8 @@ function BotTakeControl({end,name,claim,tick,controlled=false,disabled=false}) {
   return React.createElement('button',{type:'button',className:'poker-quick-bot',disabled:disabled||controlled,
     'aria-label':(controlled?'Control held for ':'Take control of ')+name,
     onClick:()=>{if(Date.now()<end&&!controlled)claim();}},
-    controlled?'HELD':'CONTROL',React.createElement('span',{role:'timer'},Math.ceil(left/1000)+'s'));
+    React.createElement('span',{className:'ps-take-label'},controlled?'IN CONTROL':'TAKE CONTROL'),
+    React.createElement('span',{role:'timer',dir:'ltr'},Math.ceil(left/1000)+'s'));
 }
 function BotChatComposer({name,onSend,muted=false}) {
   const [text,setText]=React.useState(''),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(''),[sent,setSent]=React.useState(false);
@@ -6018,7 +6019,8 @@ function PokerMusicButton({tile=false}={}) {
   return React.createElement('button',{type:'button',className:tile?'poker-menu-tile':undefined,'data-menu-tone':tile?'purple':undefined,
     'aria-label':'Background music','aria-pressed':enabled,title:'Music only — game sounds stay unchanged',
     onClick:()=>pack.setMusicEnabled(!pack.musicEnabled)},
-    React.createElement('i',{className:'fa-solid fa-music','aria-hidden':true,style:tile?{fontSize:28,width:48,height:48,display:'grid',placeItems:'center',color:enabled?'#d3a6ff':'#8290a4'}:undefined}),
+    tile ? React.createElement('span',{className:'poker-menu-icon','data-menu-icon':'music','aria-hidden':true})
+         : React.createElement('i',{className:'fa-solid fa-music','aria-hidden':true}),
     React.createElement('span',{className:tile?'poker-menu-label':undefined},enabled?'MUSIC ON':'MUSIC OFF'));
 }
 function AppReleaseControls() {
@@ -13743,7 +13745,9 @@ try{await pokerCommand('pkSeat',{tableId:tableDocId,op:'sitout'});}catch(e){show
   useEffect(() => {}, [gs.phase, playersCount, isSuperAdmin, clubSettings?.botsAuto]);
   useEffect(() => {
     let interval;
-    if (inBetting && gs.turnStartedAt) {
+    // A controlled seat already has a clock aligned to its server deadline.
+    // Drive both the action button and portrait from that same tick.
+    if (inBetting && gs.turnStartedAt && !actionBot) {
       interval = setInterval(() => {
         const elapsed = Math.floor((Date.now() - gs.turnStartedAt) / 1000);
         const remaining = Math.max(0, turnLimit - elapsed);
@@ -13762,7 +13766,7 @@ try{await pokerCommand('pkSeat',{tableId:tableDocId,op:'sitout'});}catch(e){show
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [gs.turnStartedAt, gs.activeTurnUid, gs.phase,turnLimit]);
+  }, [gs.turnStartedAt, gs.activeTurnUid, gs.phase,turnLimit,actionBot?.uid]);
   useEffect(() => {
     if (!tableState?.tournamentId || !inBetting) return;
     if (gs.activeTurnUid !== user.uid) return;
@@ -14749,7 +14753,9 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     // render after a turn change or reconnect. The interval only refreshes it.
     const manualUntil = godView && isTurn && p.manualControl && p.manualControl.turnStartedAt === gs.turnStartedAt ? p.manualControl.until : 0;
     const controlEnd = eligibleBot && eligibleBot.uid === p.uid ? manualUntil || operatorEnd : 0;
-    const turnDuration = controlEnd ? Math.max(1, Math.ceil((controlEnd - gs.turnStartedAt) / 1000)) : turnLimit;
+    // The five-second claim window is separate from the full decision clock.
+    // The server expiry stays authoritative across a reconnect or an older claim.
+    const turnDuration = controlEnd && !manualUntil && !controlledBot ? 5 : turnLimit;
     const turnSeconds = isTurn && gs.turnStartedAt ? Math.min(turnDuration, Math.max(0, Math.ceil(((controlEnd || manualUntil || Number(gs.turnStartedAt) + turnDuration * 1000) - Date.now()) / 1000))) : turnDuration;
     const timerPct = isTurn ? turnSeconds / turnDuration : 0;
     const seatAward = gs.phase === 'showdown' && resultPresentation.winnerReady && (onIPhone ? awardGame : gs).lastAwards?.find(a => a.uid === p.uid);
@@ -15099,7 +15105,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     const atTop = raiseAmt >= myMaxBet - 0.001;
     const controlButton=actionBot && React.createElement(BotTakeControl,{
       key:operatorEnd,end:operatorEnd,name:actionBot.name,controlled:!!controlledBot,disabled:dockBusy,
-      claim:()=>operatorAction('claim'),tick:()=>{setTurnClock(Date.now());window.fb.fx('pkTick',{tableId:tableDocId}).catch(()=>{});}
+      claim:()=>operatorAction('claim'),tick:remaining=>{setTurnClock(Date.now());if(!remaining)window.fb.fx('pkTick',{tableId:tableDocId}).catch(()=>{});}
     });
     return React.createElement("div", {
       className: "max-w-md mx-auto w-full relative"
@@ -15107,7 +15113,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       const potAfterCall = round2(totalPot + toCallMe);
       const potTo = f => Math.max(minRaiseTo, Math.min(round2((gs.highestBet || 0) + potAfterCall * f), myMaxBet));
       const pct = myMaxBet > minRaiseTo ? Math.max(0, Math.min(100, (raiseAmt - minRaiseTo) / (myMaxBet - minRaiseTo) * 100)) : 100;
-      const fillCol = atTop && topIsAllIn ? '#f43f5e' : '#f59e0b';
+      const fillCol = actionBot ? '#b989ff' : atTop && topIsAllIn ? '#f43f5e' : '#f59e0b';
       return React.createElement("div", {
         className: "absolute bottom-full right-0 mb-3 z-50 bg-slate-950/95 backdrop-blur border border-amber-500/40 rounded-3xl px-5 py-4 flex flex-col items-center gap-2.5 shadow-[0_12px_45px_rgba(0,0,0,0.75)] animate-pop-in"
       }, React.createElement("span", {
@@ -15628,7 +15634,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     className:'poker-menu-tile','data-menu-tone':'green'
   }, ...menuTile(window.__pkMuted ? 'muted' : 'sound', window.__pkMuted ? 'Sound off' : 'Sound on')),
   React.createElement(PokerMusicButton,{tile:true}),
-  window.PokerSoundPack && React.createElement('button',{type:'button',className:'poker-menu-tile','data-menu-tone':'purple',onClick:()=>{setToolsOpen(false);window.PokerSoundPack.openLibrary();}},...menuTile('sound','Sound library')),
+  window.PokerSoundPack && React.createElement('button',{type:'button',className:'poker-menu-tile','data-menu-tone':'purple',onClick:()=>{setToolsOpen(false);window.PokerSoundPack.openLibrary();}},...menuTile('sound-library','Sound library')),
   React.createElement('label', {className:'poker-menu-volume','data-menu-tone':'cyan'},
     React.createElement('span',null,'Volume · ',React.createElement('strong',null,Math.round(window.__pkVolume * 100)+'%')),
     React.createElement('input', {type:'range',min:0,max:100,value:Math.round(window.__pkVolume*100),'aria-label':'Sound volume',className:'poker-menu-volume-control',onChange:e=>{setSfxLevel(Number(e.target.value)/100);setMuteTick(x=>x+1);}})),
