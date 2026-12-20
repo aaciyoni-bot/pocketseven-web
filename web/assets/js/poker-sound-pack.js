@@ -27,7 +27,7 @@
   }
   const json = url => read(url,'json',{cache:'no-store'});
   function metadata() {
-    if (!ready) ready = Promise.all([json(BASE+'catalog.json'),json(BASE+'events.json?v=337')]).then(([c,s]) => {
+    if (!ready) ready = Promise.all([json(BASE+'catalog.json?v=468'),json(BASE+'events.json?v=468')]).then(([c,s]) => {
       catalog=c;spec=s;index=new Map(c.clips.map(clip=>[clip.name,clip]));return c;
     }).catch(e=>{ready=null;throw e;});
     return ready;
@@ -128,7 +128,9 @@
     if(music.length||musicLoading||!bridge)return;
     musicLoading=true;
     try {
-      await metadata();await loadClip(spec.music);
+      await metadata();
+      if(spec.music!=='music_PocketSeven_After_Hours')return;
+      await loadClip(spec.music);
       if(audible()&&musicOn&&['clubs','lobby'].includes(view)&&!dialog?.open&&!music.length)
         bridge.emit(key(spec.music),0,.13,1,0,music,true);
     }catch(_){}finally{musicLoading=false;}
@@ -173,7 +175,7 @@
     dialog.addEventListener('close',()=>{stopPreview();current.remove();if(dialog===current)dialog=null;syncMusic();},{once:true});
     try {
       await metadata();if(!current.open)return;
-    current.querySelector('header p').textContent=catalog.count+' sounds · '+(active?'Imported sound pack · v337':'Original POCKETSEVEN sounds active');
+    current.querySelector('header p').textContent=catalog.count+' sounds · '+(active?'PocketSeven · After Hours':'Original POCKETSEVEN sounds active');
       const quick=current.querySelector('.pk-sound-quick');
       for(const [event,label] of [['deal','Deal'],['check','Check'],['chip','Bet'],['allin','All-in'],['win','Win'],['handend','Other winner'],['turn','Your turn']]){
         const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label','Test '+label);
@@ -198,7 +200,7 @@
         const q=current.querySelector('.pk-sound-search').value.toLowerCase();list.replaceChildren();
         for(const clip of catalog.clips.filter(c=>(c.name+' '+category(c.name)).toLowerCase().includes(q))){
           const button=document.createElement('button');button.type='button';button.className='pk-sound-item';
-          const label=document.createElement('span');label.textContent=clip.name.replace(/^(sfx_|foley_|flourish_|fanfare_)/i,'').replace(/_/g,' ');
+          const label=document.createElement('span');label.textContent=clip.name.replace(/^(music_|sfx_|foley_|flourish_|fanfare_)/i,'').replace(/_/g,' ');
           const detail=document.createElement('small');detail.textContent=category(clip.name)+' · '+clip.duration.toFixed(2)+'s';
           button.append(label,detail);button.setAttribute('aria-label','Play '+clip.name);
           button.addEventListener('click',async()=>{

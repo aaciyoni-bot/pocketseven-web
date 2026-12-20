@@ -192,7 +192,7 @@ dffdd1268f175f487e4931c36945bda26b3f764d71be5e323e7c887913639035  assets/sounds/
 83517030f9266cdb60f34df06e839101dd2d21ebbed1e274ac500a6165532aad  assets/sounds/win_pot.wav
 127f5c8d552c59a9038ff69c8c0dc0855184af299a57a068590255ca1ee11fc2  assets/sounds/zynga-23-29-705/bank-00.bin
 18a20ace8086521d1989b98bf68b82be266156181871e1075452ba186d9400e1  assets/sounds/zynga-23-29-705/bank-01.bin
-002bd3b8250838f300578c351e60504e646faf54446931b2c2b486f30bf8ad12  assets/sounds/zynga-23-29-705/bank-02.bin
+da211e6d3bb03f09dee097c09464db1a075b4cce8768effd2cb00fd54715cae3  assets/sounds/zynga-23-29-705/ps-after-hours-468.mp3
 c8bfa564a6b9f187a5645b52d1208924d02ec72c7cdbd863cf5773e9e9a27616  assets/sounds/zynga-23-29-705/bank-03.bin
 51b838acf96b98ae59a65577eaad4595f332a230417b9a6502795f56139dd105  assets/sounds/zynga-23-29-705/bank-04.bin
 80652043f6ff1bc16b9b8adfc47dfcad6acaa367642bb004961adf5c97d18dde  assets/sounds/zynga-23-29-705/bank-05.bin
@@ -215,8 +215,8 @@ bfeb30c5eb34d7dafb2c564aa4be85fc9ffa343da885ef1a8fc9ee0337d56e0a  assets/sounds/
 754879003aa4809d2b545fc99992150f251404c55b83f69eeefd0ee4643c447a  assets/sounds/zynga-23-29-705/bank-22.bin
 4231dfc6169ecc7e557a3df477771225a217adbf2a266f501b59397a456960f2  assets/sounds/zynga-23-29-705/bank-23.bin
 367b946013d9e8aa2ad390e17c49bdb94250a31b27834173e26eadadb737bcb2  assets/sounds/zynga-23-29-705/bank-24.bin
-273919f3fb9014bd10a7e1a044dc8523780f00b1834ba3ff0f0594dd2053f922  assets/sounds/zynga-23-29-705/catalog.json
-26572401f2ca4ed038b02a54ee799723c5f4d65ddd8f2803b3194522cda3c2f5  assets/sounds/zynga-23-29-705/events.json
+90cefcc033665a7c14440f0b6a21ddf52c40f128c58bfcec102cdc8f92b384dc  assets/sounds/zynga-23-29-705/catalog.json
+8bf745c6f4e47f97a4e35809b4de53b9412cb17d008af6f6eacdb10c8ca01da1  assets/sounds/zynga-23-29-705/events.json
 231cb6c7f956e8cd9704f7f6ec28fc74d86abcc1e3792879a956ddca4dff42af  assets/table-gg-v2.webp
 5697f8593734ed38fec649d5ff4a5f95cfe92ce9bdb17238dfda76d2096f7d02  assets/tournaments/blue-orbit.webp
 60f50944227044662e4d8b74d95cd3cce450381eae212bbf3c876be7703ba628  assets/tournaments/gold-cup.webp

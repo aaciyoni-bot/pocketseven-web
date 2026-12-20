@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="467">
-    <script src="assets/js/app-update.js?v=467" defer></script>
+    <meta name="app-version" content="468">
+    <script src="assets/js/app-update.js?v=468" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1167,7 +1167,7 @@ body{font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}.aurora-bg{
 <script src="assets/js/wallet-requests.js?v=385"></script>
 <script src="assets/js/club-cashier.js?v=443"></script>
 <link rel="stylesheet" href="assets/sounds/sound-library.css?v=333">
-<script src="assets/js/poker-sound-pack.js?v=465"></script>
+<script src="assets/js/poker-sound-pack.js?v=468"></script>
 <link rel="stylesheet" href="assets/css/reference-experience.css?v=423">
 <link rel="stylesheet" href="assets/css/club-classic-features.css?v=382">
 <link rel="stylesheet" href="assets/css/login-reference.css?v=376">
@@ -1664,8 +1664,11 @@ body{font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}.aurora-bg{
   max-width:50%; max-height:50%;
 }
 </style><style id="poker-folded-hand-style">
+@media (prefers-reduced-motion:no-preference) {
+  .poker-seat .poker-hole-cards { transition: filter .22s ease; }
+}
 .poker-player-folded > .poker-hole-cards {
-  filter: brightness(0.56) saturate(0.7);
+  filter: brightness(.74) saturate(.84);
 }
 </style>
 <style id="club-picker-logos-and-dc">
@@ -1761,7 +1764,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-clubs.css?v=464">
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
-<link rel="stylesheet" href="assets/ps-table.css?v=467">
+<link rel="stylesheet" href="assets/ps-table.css?v=468">
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -5317,6 +5320,70 @@ function anchorIPhoneSeatHands(field, surface) {
   field.toggleAttribute('data-room-for-caption',!!caption && rect(caption).bottom<=surface.top+lower-3);
 }
 
+// The closed hand occupies its own rectangle beside the portrait. Try the
+// inward side first, then the other free edges when the board or chips move.
+function placePocketBacks(field, room, surface) {
+  const fans = [...field.querySelectorAll('.poker-opponent-fan.is-hidden')];
+  if (!fans.length) return;
+  const rect = el => el.getBoundingClientRect();
+  const obstacles = [...room.querySelectorAll(
+    '.poker-seat-plaque,.player-pod,.poker-turn-clock,.poker-bet,.poker-board,.poker-total-pot,.poker-collected-pot,.poker-table-tools button,.poker-action-dock,.poker-hand-status,.poker-own-fan,.poker-revealed-hand,.ps-felt-brand img,.ps-felt-brand span,.poker-dealer-button'
+  )].map(rect).filter(r=>r.width && r.height);
+  const moves = [];
+  for (const fan of fans) {
+    const seat = fan.closest('.poker-seat');
+    const avatar = seat?.querySelector('.player-pod');
+    if (!avatar) continue;
+    const pod = rect(avatar), panel = rect(seat.querySelector('.poker-seat-plaque'));
+    const box = rect(fan), w = box.width, h = box.height;
+    if (!w || !h) continue;
+    const cx = (pod.left+pod.right)/2, cy = (pod.top+pod.bottom)/2;
+    const upper = seat.dataset.seatRow === 'top' || Number(field.dataset.seatCount) <= 5;
+    const inside = cx < surface.left+surface.width/2 ? 1 : -1;
+    const side = sign => sign>0 ? Math.max(panel.right,pod.right)+4 : Math.min(panel.left,pod.left)-w-4;
+    const above = [cx-w/2, pod.top-h-6];
+    const beside = [side(inside), cy-h/2-2];
+    const choices = upper ? [above,beside] : [beside,above];
+    choices.push([side(-inside),cy-h/2-2], [cx-w/2,panel.bottom+4]);
+    for (const sign of [inside,-inside]) {
+      const x = side(sign);
+      for (const y of [pod.top-3,pod.top-h-4, panel.top-h-3, panel.top+1, panel.bottom+4]) choices.push([x,y]);
+      choices.push([cx-w/2+sign*w*.5,above[1]],[cx-w/2+sign*w*.5,panel.bottom+4]);
+    }
+    // At compact tables a nearby stack can occupy the preferred slot.
+    // Slide along the same edge before sacrificing space to the next seat.
+    for (const sign of [inside,-inside]) {
+      const x = sign > 0 ? pod.right + 4 : pod.left - w - 4;
+      for (const dy of [-.5,-1,0,-1.5,.5,-2]) choices.push([x,cy+dy*h]);
+    }
+    for (const shift of [0,.45,-.45,.85,-.85]) {
+      for (const y of [pod.top-h-3,panel.bottom+3]) choices.push([cx-w/2+inside*shift*w,y]);
+    }
+    let best, cost = Infinity;
+    for (const [x,y] of choices) {
+      const left = Math.min(Math.max(surface.left+3,x),surface.right-w-3);
+      const top = Math.min(Math.max(surface.top+3,y),surface.bottom-h-3);
+      const right=left+w, bottom=top+h;
+      let penalty=0;
+      for (const r of obstacles) {
+        const dx = Math.min(right,r.right+3)-Math.max(left,r.left-3);
+        const dy = Math.min(bottom,r.bottom+3)-Math.max(top,r.top-3);
+        if (dx>0 && dy>0) penalty+=dx*dy;
+      }
+      if (penalty < cost) { cost=penalty; best={left,right,top,bottom}; }
+      if (!cost) break;
+    }
+    obstacles.push(best);
+    const scale = box.width/parseFloat(getComputedStyle(fan).width) || 1;
+    const dx = (parseFloat(fan.style.getPropertyValue('--ps-back-x'))||0)+(best.left-box.left)/scale;
+    const dy = (parseFloat(fan.style.getPropertyValue('--ps-back-y'))||0)+(best.top-box.top)/scale;
+    moves.push({fan,dx,dy});
+  }
+  for (const {fan,dx,dy} of moves) {
+    fan.style.setProperty('--ps-back-x',dx.toFixed(2)+'px');
+    fan.style.setProperty('--ps-back-y',dy.toFixed(2)+'px');
+  }
+}
 function positionPokerCommunity(field) {
   if (!field) return;
   field.removeAttribute('data-hands-fitted');
@@ -5342,12 +5409,14 @@ function positionPokerCommunity(field) {
     placeIPhoneTournamentRows(field);
     if (before !== field.hasAttribute('data-pot-in-header')) placeIPhoneTournamentRows(field);
     positionTournamentBets(field);
+    placePocketBacks(field, room, surface);
     return;
   }
   if (field.hasAttribute('data-iphone-seat-layout') && window.matchMedia('(orientation: portrait)').matches) {
     anchorIPhoneSeatHands(field, surface);
     positionCollectedChips(field, field.querySelector('.poker-community'), surface);
     positionTournamentBets(field, room);
+    placePocketBacks(field, room, surface);
     return;
   }
   const mobilePair = (!room.hasAttribute('data-desktop-client') || room.hasAttribute('data-tournament-table')) && !field.hasAttribute('data-omaha-fan');
@@ -5425,6 +5494,7 @@ function positionPokerCommunity(field) {
   placeTournamentPot(field);
   const classicBets = getComputedStyle(field).getPropertyValue('--classic-bets').trim() === '1';
   positionTournamentBets(field, classicBets ? room : undefined);
+  placePocketBacks(field, room, surface);
 }
 const usePokerFlightPoints = (ref, from, to, options = {}) => {
   const [points, setPoints] = React.useState({from, to});
@@ -12236,29 +12306,76 @@ function PokerTable({
     return()=>{unsub();window.removeEventListener('pocketseven-access-changed',accessChanged);};
   }, [user.uid]);
   useEffect(() => {
-    let lock = null,
-      released = false;
-    const acquire = async () => {
-      try {
-        if (!released && document.visibilityState === 'visible' && navigator.wakeLock) {
-          lock = await navigator.wakeLock.request('screen');
-        }
-      } catch (e) {}
+    // Hidden tournament drivers may stay mounted in the lobby. Only a visible
+    // table owns a screen lock, and Android can revoke it without hiding us.
+    if (headless || !navigator.wakeLock?.request) return;
+    let lock = null, pending = false, stopped = false, suspended = false;
+    let retry, failures = 0, grantedAt = 0;
+    const visible = () => !stopped && !suspended && document.visibilityState === 'visible';
+    const release = async sentinel => {
+      try { await sentinel.release(); } catch (_) { /* already revoked */ }
     };
-    const onVis = () => {
-      if (document.visibilityState === 'visible') acquire();
-    };
-    acquire();
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      released = true;
-      document.removeEventListener('visibilitychange', onVis);
-      try {
-        lock && lock.release();
-      } catch (e) {}
+    function retryLater() {
+      if (!visible() || retry || pending || lock) return;
+      const delay = Math.min(60000, 1000 * 2 ** Math.min(failures++, 6));
+      retry = setTimeout(() => { retry = null; acquire(); }, delay);
+    }
+    function onRelease(event) {
+      if (lock !== event.target) return;
       lock = null;
+      if (Date.now() - grantedAt > 10000) failures = 0;
+      retryLater();
+    }
+    async function acquire() {
+      if (!visible() || pending || retry || (lock && !lock.released)) return;
+      pending = true;
+      try {
+        const next = await navigator.wakeLock.request('screen');
+        if (!visible()) { await release(next); return; }
+        if (next.released) return;
+        lock = next;
+        grantedAt = Date.now();
+        lock.addEventListener('release', onRelease, {once:true});
+      } catch (_) {
+        // Low battery and temporary platform refusals must not interrupt play.
+      } finally {
+        pending = false;
+        retryLater();
+      }
+    }
+    function reset() {
+      clearTimeout(retry);
+      retry = null;
+      failures = 0;
+      if (lock) {
+        const previous = lock;
+        lock = null;
+        previous.removeEventListener('release', onRelease);
+        release(previous);
+      }
+    }
+    function onVisibility() {
+      if (!visible()) reset();
+      else acquire();
+    }
+    function hide() { suspended = true; reset(); }
+    function show() { suspended = false; onVisibility(); }
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', show);
+    window.addEventListener('focus', acquire);
+    document.addEventListener('pointerdown', acquire, {passive:true});
+    acquire();
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
+      window.removeEventListener('focus', acquire);
+      document.removeEventListener('pointerdown', acquire);
+      reset();
     };
-  }, []);
+  }, [headless]);
   useEffect(() => {
     setPrivateHand(null);
     setPrivateError('');
@@ -13853,7 +13970,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     if (myIdx >= 0) displayList = [...list.slice(myIdx), ...list.slice(0, myIdx)];
   }
   const N = Math.max(displayList.length, 2);
-  // Stable rail rows leave room for cards, avatars and the lower-right hero hand.
+  // Stable rail rows leave room for cards, avatars and the lower-left hero hand.
   // Compact occupied seats for seated viewers; retain clockwise game order.
   const SEAT_LAYOUTS = {
     2: [[16.125,76.875],[89.16,31.25]],
@@ -13894,7 +14011,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   // Spectators see each available physical seat; seated players retain the compact ring.
   const slotMap = displayList.map((p,i)=>railSeated?i:Number(p.seatIndex)||0);
   const slotOf = i => slotMap[i] || 0;
-  const seatXY = i => !desktopTable && railSeated && displayList[i]?.uid === user.uid ? [83.875,76.875] : slotXY(slotOf(i));
+  const seatXY = i => !desktopTable && railSeated && displayList[i]?.uid === user.uid ? [16.125,76.875] : slotXY(slotOf(i));
   const seatPos = i => {
     const [x, y] = seatXY(i);
     return {
@@ -14478,12 +14595,20 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
         hidden = true;
       }
     }
-    const showCards = (dispCards || []).length > 0 && !['waiting'].includes(gs.phase) && p.status !== 'sitout' && !(p.status === 'folded' && hidden && !isMe);
+    const folded = p.status === 'folded';
+    // Keep the folded hand in its seat. Closed cards need only their count,
+    // even when a fold clears the public count before the end of this hand.
+    if (folded && !dispCards.length) {
+      const game = gs.currentGameType || setts.baseGameType;
+      const count = GAME_CARDS[game] || 2;
+      dispCards = Array(count).fill({val:'',suit:''});
+      hidden = true;
+    }
+    const showCards = dispCards.length > 0 && gs.phase !== 'waiting' && p.status !== 'sitout';
     // Showdown: the hands turn over one seat at a time, not all at once. A
     // fresh key remounts the card so the reveal replays, delayed by seat.
     const sdReveal = resultPresentation.animated && !isMe && !hidden && gs.phase === 'showdown' && !gs.earlyWin && !gs.allInReveal && (p.status === 'active' || p.status === 'busted');
     const sdDelay = `${resultPresentation.revealDelays?.[p.uid] || 0}ms`;
-    const folded = p.status === 'folded';
     // Derive the visible clock from this turn's timestamp, including the first
     // render after a turn change or reconnect. The interval only refreshes it.
     const manualUntil = godView && isTurn && p.manualControl && p.manualControl.turnStartedAt === gs.turnStartedAt ? p.manualControl.until : 0;
@@ -14505,7 +14630,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       React.createElement('i',{className:'fa-solid fa-crown','aria-hidden':true}),
       React.createElement('span',{'aria-hidden':true},godFinalLeaders.pendingDiscard ? (godTied?'TIED POTENTIAL':'BEST POTENTIAL') : godTied?'TIED BEST':(gs.board2 || []).length?'BEST B1':'BEST HAND'));
     // A losing exposed hand is still part of the result; keep it fully readable.
-    const muckCls = gs.phase === 'showdown' && hidden && (p.mucked || folded) ? ' card-mucked' : '';
+    const muckCls = gs.phase === 'showdown' && hidden && p.mucked && !folded ? ' card-mucked' : '';
     const seatStatus = React.createElement(React.Fragment,null,p.sitOut && (() => {
       const leftMs = tableState.tournamentId ? 0 : Math.max(0, 600000 - (Date.now() - (p.sitOutAt || Date.now())));
       const mm = Math.floor(leftMs / 60000),
