@@ -54,7 +54,7 @@
   function status(){return {theme:active?'imported':'original',state:active?(coreReady()?'ready':loadState):'ready'};}
   function updateStatus(){
     const el=dialog?.querySelector('.pk-sound-readiness');if(!el)return;
-    const s=status();el.textContent=s.theme==='original'?'Original POCKETSEVEN sounds active':s.state==='ready'?'New table sounds ready':s.state==='error'?'New sounds could not load. Tap Retry sounds.':'Loading new table sounds…';
+    const s=status();el.textContent=s.theme==='original'?'Original POCKETSEVEN sounds active':s.state==='ready'?'Table sounds ready':s.state==='error'?'New sounds could not load. Tap Retry sounds.':'Loading table sounds…';
   }
   function preload(force=false) {
     if(!active||!bridge||coreReady())return Promise.resolve();
@@ -186,11 +186,11 @@
             if(event==='handend'){
               bridge.prepareCues();
               if(token!==previewToken||!current.open||!audible())return;
-              bridge.emit('soft_hand_end',0,.48,1,0,preview);status.textContent='New table sound: '+label;return;
+              bridge.emit('soft_hand_end',0,.48,1,0,preview);status.textContent='Table sound: '+label;return;
             }
             const name=spec.events[event][0];await loadClip(name);
             if(token!==previewToken||!current.open||!audible())return;
-            bridge.emit(key(name),0,gain[event]??.6,1,0,preview);status.textContent='New table sound: '+label;
+            bridge.emit(key(name),0,gain[event]??.6,1,0,preview);status.textContent='Table sound: '+label;
           }catch(_){if(token===previewToken)status.textContent='Could not load this sound. Tap Retry sounds.';}
         });quick.append(b);
       }

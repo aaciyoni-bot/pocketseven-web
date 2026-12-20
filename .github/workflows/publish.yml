@@ -21,32 +21,34 @@ jobs:
             web
             release
           persist-credentials: false
-      - name: Fetch pinned public media
-        uses: actions/checkout@v4
-        with:
-          repository: aaciyoni-bot/pokerten
-          ref: a3c18f66ff28802f8b7c29418e11ffe6b344f773
-          sparse-checkout: assets
-          path: media
-          persist-credentials: false
-      - name: Copy only the reviewed and verified media
+      - name: Verify and stage the bundled PocketSeven media
         run: |
           python3 - <<'PY'
-          import hashlib, shutil
+          import hashlib, zipfile
           from pathlib import Path
           entries=Path('release/media.sha256').read_text().splitlines()
-          assert len(entries)==225
-          for line in entries:
-              expected, relative=line.split('  ',1)
-              assert relative.startswith('assets/') and '..' not in Path(relative).parts
-              src=Path('media')/relative
-              assert src.resolve().is_relative_to(Path('media/assets').resolve())
-              assert hashlib.sha256(src.read_bytes()).hexdigest()==expected
-              dst=Path('web')/relative
-              dst.parent.mkdir(parents=True,exist_ok=True)
-              shutil.copyfile(src,dst)
+          expected={rel:digest for digest,rel in (line.split('  ',1) for line in entries)}
+          assert len(entries)==len(expected)==225
+          root=Path('web')
+          seen=set()
+          for bundle in sorted(Path('release/room-media').glob('*.zip')):
+              with zipfile.ZipFile(bundle) as archive:
+                  for item in archive.infolist():
+                      rel=item.filename
+                      assert rel in expected and rel not in seen and rel.startswith('assets/') and '..' not in Path(rel).parts
+                      dst=root/rel
+                      assert dst.resolve().is_relative_to((root/'assets').resolve())
+                      assert item.file_size<=2*1024*1024
+                      content=archive.read(item)
+                      assert hashlib.sha256(content).hexdigest()==expected[rel]
+                      dst.parent.mkdir(parents=True,exist_ok=True)
+                      dst.write_bytes(content)
+                      seen.add(rel)
+          assert set(expected)-seen=={'assets/js/poker-equity-worker.js'}
+          for rel,digest in expected.items():
+              assert hashlib.sha256((root/rel).read_bytes()).hexdigest()==digest
           PY
-          test "$(git hash-object web/index.html)" = "27dc8120884d0b27799474947f4d7697197a8771"
+          test "$(git hash-object web/index.html)" = "72e1f06391bbdb268032d6fefcb571dcad130eca"
       - uses: actions/configure-pages@v5
         id: pages
       - name: Set public asset paths for this Pages site

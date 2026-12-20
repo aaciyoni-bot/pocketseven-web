@@ -210,7 +210,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const from = range?.fromAt ?? data.cycle.startAt,
       to = range?.toAt ?? (data.cycle.status === 'open' ? null : data.cycle.endAt);
     const period = range ? `${day(from)} to ${day(to - 1)} (inclusive)` : `${data.cycle.id}: ${stamp(from)} to ${to == null ? 'open' : stamp(to)}`;
-    const basis = (range ? 'Profit/loss uses cash-outs and completed tournaments recorded in these dates. Hands use cash journal segments recorded in these dates; older history may be missing.' : closed ? 'Saved cycle results. Historical hand counts may not have been recorded.' : 'Selected cycle results include settled open-table activity. Hand counts cover recorded cash hands; tournament hand counts are unavailable.') + ' Positive result = won; negative result = lost. Bot results are excluded.';
+    const basis = (range ? 'Profit/loss uses cash-outs and completed tournaments recorded in these dates. Hands use cash journal segments recorded in these dates; older history may be missing.' : closed ? 'Saved cycle results. Historical hand counts may not have been recorded.' : 'Selected cycle results include settled open-table activity. Hand counts cover recorded cash hands; tournament hand counts are unavailable.') + ' Positive result = won; negative result = lost.';
     const {
         players,
         groups,

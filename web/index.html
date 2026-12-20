@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="464">
-    <script src="assets/js/app-update.js?v=464" defer></script>
+    <meta name="app-version" content="465">
+    <script src="assets/js/app-update.js?v=465" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1167,7 +1167,7 @@ body{font-feature-settings:'tnum';-webkit-font-smoothing:antialiased}.aurora-bg{
 <script src="assets/js/wallet-requests.js?v=385"></script>
 <script src="assets/js/club-cashier.js?v=443"></script>
 <link rel="stylesheet" href="assets/sounds/sound-library.css?v=333">
-<script src="assets/js/poker-sound-pack.js?v=348"></script>
+<script src="assets/js/poker-sound-pack.js?v=465"></script>
 <link rel="stylesheet" href="assets/css/reference-experience.css?v=423">
 <link rel="stylesheet" href="assets/css/club-classic-features.css?v=382">
 <link rel="stylesheet" href="assets/css/login-reference.css?v=376">
@@ -1792,7 +1792,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
     <link rel="stylesheet" href="assets/css/poker-unions.css?v=435"><link rel="stylesheet" href="assets/css/club-carousel-orbs.css?v=436"><script src="assets/js/poker-unions.js?v=437"></script><script src="assets/js/poker-union-tables.js?v=460"></script><script src="assets/js/union-reports.js?v=435"></script><script src="assets/js/club-ui.js?v=312"></script>
     <link rel="stylesheet" href="assets/css/settlement.css?v=359">
     <link rel="stylesheet" href="assets/css/bot-chat.css?v=400">
-    <script src="assets/js/poker-settlement-ui.js?v=463"></script>
+    <script src="assets/js/poker-settlement-ui.js?v=465"></script>
 <script src="assets/js/clubculation.js?v=463"></script>
     <script src="assets/js/poker-god-lobby.js?v=294"></script>
     <script src="assets/js/poker-viewer-access.js?v=381"></script>
@@ -1801,7 +1801,17 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
     <script src="assets/js/poker-range-model.js?v=356"></script>
 <script>
 
-const pokerCommand=async(name,data,scope='')=>{const clean=JSON.parse(JSON.stringify(data));const key=String(window.fb.auth?.currentUser?.uid||'')+':'+scope+':'+name+':'+JSON.stringify(clean),pending=window.__pkPending||(window.__pkPending=new Map());if(pending.has(key))return pending.get(key);const payload={...clean,requestId:clean.requestId||crypto.randomUUID()};const task=(async()=>{for(let attempt=0;;attempt++){try{const result=await window.fb.fx(name,payload);if(['pkClubMember','pkProfile'].includes(name)&&window.dispatchEvent&&window.Event)window.dispatchEvent(new window.Event('pk-club-changed'));return result;}catch(e){if(attempt>=1||!['functions/unavailable','functions/deadline-exceeded'].includes(e.code))throw e;}}})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}};
+const pokerCommand=async(name,data,scope='')=>{
+  // A dialog opened before sign-out or grant expiry must not submit a privileged operation.
+  const operatorOnly=name==='pkTableCreate'||name==='pkBotLobbyConfigure'||name==='pkBotChat'||name==='pkBotTurn'||
+    name==='pkClubSettings'&&Object.prototype.hasOwnProperty.call(data?.patch||{},'botsAuto')||
+    name==='pkSeat'&&(data?.botUid||['addbot','fillbots'].includes(data?.op))||
+    name==='pkTableManage'&&['bot-seat','bot-rotation'].includes(data?.op)||
+    name==='pkTournament'&&(data?.op==='fillbots'||data?.settings?.botFill||data?.settings?.demoOnly);
+  const identity=window.fb?.auth?.currentUser;
+  const checkAccess=()=>{if(operatorOnly&&!isGodUser(identity)) throw new Error('This action is unavailable.');};
+  checkAccess();
+  const clean=JSON.parse(JSON.stringify(data));const key=String(window.fb.auth?.currentUser?.uid||'')+':'+scope+':'+name+':'+JSON.stringify(clean),pending=window.__pkPending||(window.__pkPending=new Map());if(pending.has(key))return pending.get(key);const payload={...clean,requestId:clean.requestId||crypto.randomUUID()};const task=(async()=>{for(let attempt=0;;attempt++){try{checkAccess();const result=await window.fb.fx(name,payload);if(['pkClubMember','pkProfile'].includes(name)&&window.dispatchEvent&&window.Event)window.dispatchEvent(new window.Event('pk-club-changed'));return result;}catch(e){if(attempt>=1||!['functions/unavailable','functions/deadline-exceeded'].includes(e.code))throw e;}}})();pending.set(key,task);try{return await task;}finally{pending.delete(key);}};
 // Assemble every page before exposing totals or exports. A failed page must never
 // turn a partial report into a successful-looking settlement.
 const loadClubDirectoryReport = async (options, scope='') => {
@@ -2064,9 +2074,14 @@ const isClubOversightUser = u => isGodUser(u) && window.fb.viewerGrant.oversight
 // every management entry point instead of relying only on a cached role.
 const canManageClub = u => !!u && (isClubOversightUser(u) || ((!u.status || u.status === 'approved') && [ROLES.SUPER_ADMIN, ROLES.CLUB_OWNER, ROLES.MANAGER].includes(u.role)));
 const canOpenBackoffice = u => canManageClub(u) || !!u && u.status === 'approved' && u.role === ROLES.AGENT;
-const canConfigureBotLobby = (u, club) => !!u && canOperateClubTables(unionClubContext(club)) && (isClubOversightUser(u) || club?.ownerUid === u.uid || u.status === 'approved' && u.role === ROLES.MANAGER);
+const canConfigureBotLobby = (u, club) => isGodUser(u) && canOperateClubTables(unionClubContext(club)) && (isClubOversightUser(u) || club?.ownerUid === u.uid || u.status === 'approved' && u.role === ROLES.MANAGER);
 const canOperateClubTables = (club=window.__club) => club?.unionBadge?.role!=='member';
 const canManageGame = (u, gameId) => canOperateClubTables() && canManageClub(u);
+// Club role alone cannot enable operator tools. Recheck the current verified identity on every action.
+const mayUseTableTools = u => isGodUser(u) && canManageGame(u,'poker');
+const operatorText = /(?:\b(?:bots?|cpu|god)(?:\b|_)|🤖|בוט(?:ים)?)/i;
+const visibleFeedback = (message,user) => typeof message==='string' && !isGodUser(user) && operatorText.test(message)
+  ? 'This action is unavailable. Check the table status and try again.' : message;
 const buyInMin = s => {
   s = s || {};
   return s.minBuyIn != null ? round2(Number(s.minBuyIn) || 0) : round2((Number(s.minBuyInBB) || 40) * (Number(s.blinds) || 0.5) * 2);
@@ -4317,7 +4332,7 @@ function canChatAsBot(user,table,targetUid) {
 }
 function canTopUpBot(user,table,uid) {
   const seat=table?.players?.[uid];
-  return !!(uid && canManageGame(user,'poker') && table?.type==='poker' && table.authorityVersion===2 &&
+  return !!(uid && mayUseTableTools(user) && table?.type==='poker' && table.authorityVersion===2 &&
     table.settings?.serverEngine && !table.tournamentId && !table.settings.spinMode && !table.closeRequested && !table.archived &&
     seat?.uid===uid && seat.isBot===true && seat.fundingUid && !seat.lineupRequest && !seat.leaveReq && !seat.leavingAt && seat.status!=='out');
 }
@@ -5995,6 +6010,7 @@ function App() {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4050);
   };
   const changeView = (view, tableObj = null) => {
+    if(view==='poker-create'&&!mayUseTableTools(effUser))return;
     setPickerOrigin(null);
     setMiniState({scope:'',tables:{}});
     setCurrentView(view);
@@ -6483,7 +6499,7 @@ function App() {
     tab: lobbyTab,
     setTab: setLobbyTab,
     onJoinPoker: t => changeView('poker-table', t),
-    onCreatePoker: () => changeView('poker-create'),
+    onCreatePoker: mayUseTableTools(effUser) ? () => changeView('poker-create') : null,
     onCashier: () => changeView('wallet'), onOfficeCashier: () => changeView('cashier'),
     onSettlement: () => changeView('settlement'),
     onClubs: leaveToClubs, onRanks:()=>changeView('leaders'), onManage:()=>changeView('backoffice'), onProfile:()=>changeView('profile'), onInstall:triggerInstall, showInstall:!isStandaloneApp,
@@ -6555,7 +6571,7 @@ function App() {
       setLobbyTab('poker');
       changeView('lobby');
     },
-    onCreateTable: !(unionClubContext(clubSettings).unionBadge?.role==='member') && canManageGame(effUser,'poker') ? () => changeView('poker-create') : null,
+    onCreateTable: !(unionClubContext(clubSettings).unionBadge?.role==='member') && mayUseTableTools(effUser) ? () => changeView('poker-create') : null,
     onManage: canManageClub(effUser) ? () => changeView('backoffice') : null,
     showToast: showToast
   })), showInstall && !isStandaloneApp && ReactDOM.createPortal(React.createElement("div", {
@@ -6675,7 +6691,7 @@ function App() {
     className: `${t.leaving ? 'toast-leave' : 'animate-pop-in'} px-5 py-3 rounded-2xl font-bold text-sm text-center border backdrop-blur-md shadow-xl flex items-center gap-2.5 justify-center ${t.type === 'error' ? 'bg-rose-950/95 border-rose-500/60 text-rose-100' : t.type === 'success' ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100' : 'bg-slate-900/95 border-white/15 text-slate-200'}`
   }, React.createElement("i", {
     className: `fa-solid ${t.type === 'error' ? 'fa-triangle-exclamation text-rose-400' : t.type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-slate-300'} shrink-0`
-  }), React.createElement("span", null, t.msg)))));
+  }), React.createElement("span", null, visibleFeedback(t.msg,effUser))))));
 }
 function InstallBanner({
   variant
@@ -8348,7 +8364,7 @@ function pokerWaitlistSummary(table, uid) {
   const humans = entries.filter(entry => entry.isBot !== true);
   return { entries, count: entries.length, bots: entries.length - humans.length, position: humans.findIndex(entry => entry.uid === uid) + 1, firstPlayer: humans[0] || null };
 }
-function PokerWaitlistIndicator({ table, uid, className = 'tbl-waitlist', showEmpty = false, hideBotDetails = false }) {
+function PokerWaitlistIndicator({ table, uid, className = 'tbl-waitlist', showEmpty = false, hideBotDetails = true }) {
   const queue = pokerWaitlistSummary(table, uid);
   if (!queue.count && !showEmpty) return null;
   return React.createElement('span', { className, role: 'status', 'aria-live': 'polite' },
@@ -8407,7 +8423,7 @@ function QuickBotTableCreate({user, clubSettings, showToast}) {
   const panelId = React.useId();
   const games = ['NLH', 'Omaha 4', 'Omaha 5', 'Omaha 6', 'Omaha 7'];
   const gameLabel = game === 'NLH' ? 'Texas Hold’em' : game === 'Omaha 7' ? 'OMAHA 7 · PLO7' : game;
-  const allowed = canManageGame(user, 'poker');
+  const allowed = mayUseTableTools(user);
   const seatOptions = game === 'Omaha 7' ? [4,5] : [4,6];
   const entrySettings={blinds,minBuyIn:minBuy,maxBuyIn:maxBuy};
   const botBuy=botDraft??defaultBotEntry(entrySettings);
@@ -8416,7 +8432,7 @@ function QuickBotTableCreate({user, clubSettings, showToast}) {
   const botCount = Number(seats) - Number(vacancies);
   const clearNotice = () => {setError('');setOpened('');};
   const create = async () => {
-    if (!allowed || requestLock.current || !valid) return;
+    if (!mayUseTableTools(user) || requestLock.current || !valid) return;
     requestLock.current = true;setBusy(true);clearNotice();
     const title = gameLabel + ' · ' + blinds + '/' + Number(blinds)*2;
     try {
@@ -8702,6 +8718,7 @@ function LobbyView({
   const [fillTableId,setFillTableId]=useState(null);
   const fillTable=pokerTables.find(t=>(t.docId||t.id)===fillTableId);
   const fillFromLobby=async(t,amount,expectedSeats)=>{
+    if(!mayUseTableTools(user))return;
     setFillTableId(null);const id=t.docId||t.id;if(fillLocks.current.has(id))return;
     fillLocks.current.add(id);setFillingTables(x=>({...x,[id]:true}));
     try{const result=await pokerCommand('pkSeat',{tableId:id,op:'fillbots',amount,expectedSeats});showToast(result.added?result.added+' bots added':'The table is already full','success');}
@@ -8711,7 +8728,7 @@ function LobbyView({
   const [openingTemplate, setOpeningTemplate] = useState(null);
   const templateCreateLock = useRef(false);
   const createFromTpl = async tp => {
-    if (unionMemberHostBlocked || templateCreateLock.current) return;
+    if (!mayUseTableTools(user) || unionMemberHostBlocked || templateCreateLock.current) return;
     templateCreateLock.current = true; setOpeningTemplate(tp.name);
     const st = tp.settings || {};
     try {
@@ -8980,7 +8997,7 @@ function LobbyView({
     className: "club-lobby ps-lobby scrollable-content"
   }, tablesError && React.createElement('div',{role:'alert',className:'lobby-connection-error'},tablesError,
     onRetryTables&&React.createElement('button',{type:'button',onClick:onRetryTables},'Retry connection')),
-    fillTable&&canManageGame(user,'poker')&&React.createElement(BotBuyInDialog,{key:fillTableId,settings:fillTable.settings||{},fill:true,
+    fillTable&&mayUseTableTools(user)&&React.createElement(BotBuyInDialog,{key:fillTableId,settings:fillTable.settings||{},fill:true,
     count:(fillTable.settings?.maxPlayers||6)-Object.keys(fillTable.players||{}).length,onClose:()=>setFillTableId(null),
     onConfirm:amount=>fillFromLobby(fillTable,amount,(fillTable.settings?.maxPlayers||6)-Object.keys(fillTable.players||{}).length)}), buyinEdit && React.createElement(TableSettingsEditor,{table:buyinEdit,onClose:()=>setBuyinEdit(null),showToast}), cashierOpen && ReactDOM.createPortal(React.createElement("div", {
     className: "fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4",
@@ -9229,7 +9246,7 @@ function LobbyView({
     }
   })), tab === 'poker' && React.createElement("div", {
     className: "animate-fade-in"
-  }, unionMemberHostBlocked && canManageClub(user) && React.createElement('p',{className:'pu-create-note'},'Your Union Master opens and manages tables and tournaments.'), !unionMemberHostBlocked && canManageGame(user,'poker') && React.createElement("details", {className:"ps-tools"},React.createElement("summary",{'aria-label':'Table tools',title:'Table tools'},React.createElement('i',{className:'fa-solid fa-screwdriver-wrench'}),' Table tools'),React.createElement('button',{type:'button',className:'ps-new',onClick:onCreatePoker,'aria-label':'New poker table'},'+ New poker table'),React.createElement(QuickBotTableCreate, {user,clubSettings,showToast}), canManageGame(user, 'poker') && pokerTpls.length > 0 && React.createElement("div", {
+  }, unionMemberHostBlocked && canManageClub(user) && React.createElement('p',{className:'pu-create-note'},'Your Union Master opens and manages tables and tournaments.'), !unionMemberHostBlocked && mayUseTableTools(user) && React.createElement("details", {className:"ps-tools"},React.createElement("summary",{'aria-label':'Table tools',title:'Table tools'},React.createElement('i',{className:'fa-solid fa-screwdriver-wrench'}),' Table tools'),React.createElement('button',{type:'button',className:'ps-new',onClick:onCreatePoker,'aria-label':'New poker table'},'+ New poker table'),React.createElement(QuickBotTableCreate, {user,clubSettings,showToast}), canManageGame(user, 'poker') && pokerTpls.length > 0 && React.createElement("div", {
     className: "flex flex-wrap gap-2 items-center mb-4"
   }, React.createElement("span", {
     className: "text-[11px] font-black text-amber-300 uppercase tracking-widest shrink-0"
@@ -9287,7 +9304,7 @@ function LobbyView({
           window.PokerGodLobby&&h(window.PokerGodLobby.Badge,{user,table:t,counts:godLobbyCounts,isGodUser}),
           h('small',{title:h10?h10+' hands in 10 minutes':undefined},live?'Live':'Waiting',h10?' · '+h10+'/10m':'')),
         h('button',{type:'button',className:'ps-enter','aria-label':'View '+displayTableName(s,gt),onClick:e=>{e.stopPropagation();onJoinPoker(t);}},h('i',{className:'fa-solid fa-chevron-right','aria-hidden':true})),
-        React.createElement(BlueTableActions, null, canManageGame(user,'poker') && !t.tournamentId && !s.spinMode && !t.closeRequested && seated<cap && React.createElement('button',{
+        React.createElement(BlueTableActions, null, mayUseTableTools(user) && !t.tournamentId && !s.spinMode && !t.closeRequested && seated<cap && React.createElement('button',{
       onClick:e=>{e.stopPropagation();setFillTableId(t.docId||t.id);},disabled:!!fillingTables[t.docId||t.id],title:'Fill table with bots','aria-label':'Fill table with bots',className:'tbl-del disabled:opacity-40',style:{color:'#a7f3d0'}
     },React.createElement('i',{className:fillingTables[t.docId||t.id]?'fa-solid fa-spinner fa-spin':'fa-solid fa-robot'})), canManageGame(user, 'poker') && !t.tournamentId && !s.spinMode && !t.closeRequested && React.createElement("button", {
       onClick: e => {
@@ -9318,7 +9335,7 @@ function LobbyView({
   }), shownPoker.length === 0 && !tablesLoaded && React.createElement("div", { className: "space-y-2" }, [0, 1].map(i2 => React.createElement("div", { key: i2, className: "h-[72px] rounded-2xl bg-slate-900/60 border border-white/5 animate-pulse" }))), shownPoker.length === 0 && tablesLoaded && React.createElement(EmptyState, {
     suit: "♠",
     title: pokFilter === 'live' ? 'No live tables right now' : `No open ${pokFilter === 'all' ? 'Poker' : variantLabel(pokFilter)} tables right now`,
-    sub: pokFilter === 'live' ? 'Tables appear here when a hand starts. Check All for waiting tables.' : "New tables appear here live the moment they open — no refresh needed."
+    sub: pokFilter === 'live' ? 'Tables appear here when a hand starts. Check All for waiting tables.' : "Tables appear here automatically when they open."
   })))));
 }
 function SettlementSection({
@@ -9411,7 +9428,7 @@ function SettlementSection({
       (playersByAgent[a.uid] || []).forEach(p => rows.push([a.username, p.username, p.playerId || '', p.googleName || '', formatMoney(pres[p.uid] || 0), (p.agentPct || 0) + '%']));
       rows.push([a.username, '→ agent cut (rake)', '', '', formatMoney(cuts[a.uid] || 0), '']);
     });
-    rows.push([], ['Player rake (game records)', formatMoney(grossRake)], ['Agent cuts (verified human rake)', formatMoney(totalCuts)], ['Owner rake (verified human rake)', formatMoney(houseGross)], ['Bot rake (excluded from income)',formatMoney(botRake)], ['Historical distributions (unclassified, excluded)',formatMoney(legacyRake)]);
+    rows.push([], ['Player rake (game records)', formatMoney(grossRake)], [showRake?'Agent cuts (verified human rake)':'Agent cuts (eligible rake)', formatMoney(totalCuts)], [showRake?'Owner rake (verified human rake)':'Owner rake (eligible rake)', formatMoney(houseGross)], [showRake?'Bot rake (excluded from income)':'Excluded rake',formatMoney(botRake)], ['Historical distributions (unclassified, excluded)',formatMoney(legacyRake)]);
     if (showHouse) {
       rows.push(['House expenses (10%)', formatMoney(houseCut)], ['Owner net', formatMoney(ownerNet)]);
     }
@@ -10694,7 +10711,7 @@ try{await pokerCommand('pkClubMember',{clubId:CLUB_ID,targetUid:roleEditUser.uid
     className: "text-2xl sm:text-3xl font-black text-white"
   }, "Club management"), React.createElement("p", {
     className: "text-sm text-slate-400 font-bold"
-  }, "Players, top-ups, approvals and terms")), React.createElement('button',{type:'button',className:'btn-outline rounded-xl px-3 py-2 text-sm',disabled:accountingLoading,onClick:()=>setAccountingAttempt(n=>n+1)},accountingLoading?'Refreshing…':'Refresh totals'), React.createElement("p",{className:"text-xs text-slate-400"},"Add and remove bots from the table controls.")), React.createElement('nav',{className:'management-tabs','aria-label':'Management navigation'},
+  }, "Players, top-ups, approvals and terms")), React.createElement('button',{type:'button',className:'btn-outline rounded-xl px-3 py-2 text-sm',disabled:accountingLoading,onClick:()=>setAccountingAttempt(n=>n+1)},accountingLoading?'Refreshing…':'Refresh totals'), mayUseTableTools(user) && React.createElement("p",{className:"text-xs text-slate-400"},"Add and remove bots from the table controls.")), React.createElement('nav',{className:'management-tabs','aria-label':'Management navigation'},
   canOpenBackoffice(user)&&onClubculation&&React.createElement('button',{type:'button','data-clubculation-entry':true,onClick:()=>onClubculation(true)},'Summary'),
   canOpenBackoffice(user)&&onClubculation&&React.createElement('button',{type:'button',onClick:()=>onClubculation(false)},'CLUBCULATION'),
   [['overview','Overview'],['members','Members'],['requests','Join requests'],['agents','Agents'],['terms','Agreements'],...(canAdmin?[['settings','Settings'],['security','Security']]:[])].map(([id,label])=>React.createElement('button',{key:id,type:'button','aria-pressed':managementTab===id,onClick:()=>setManagementTab(id)},label,id==='requests'&&pendingUsers.length>0&&React.createElement('span',{className:'management-count'},pendingUsers.length)))), managementTab==='security'&&canAdmin&&activityLoaded&&!activityError&&secAlerts.length===0&&React.createElement('p',{className:'management-empty'},'No security alerts in the loaded activity.'), managementTab === 'security' && (canAdmin && secAlerts.length > 0 && React.createElement("div", {
@@ -10841,7 +10858,7 @@ try{await pokerCommand('pkClubMember',{clubId:CLUB_ID,targetUid:roleEditUser.uid
       } catch (err) {}
     },
     className: "text-slate-500 hover:text-rose-400 text-xs font-bold underline"
-  }, "Remove")))), canOperateClubTables() && React.createElement("div", {
+  }, "Remove")))), mayUseTableTools(user) && React.createElement("div", {
     className: "mb-4 pb-4 border-b border-white/5"
   }, React.createElement("label", {
     className: "flex items-center gap-2.5 cursor-pointer"
@@ -11101,12 +11118,12 @@ try{await pokerCommand('pkClubMember',{clubId:CLUB_ID,targetUid:roleEditUser.uid
       ...u,
       uid: u.id
     }),
-    className: `w-10 h-10 rounded-xl bg-slate-800 shrink-0 ${u.isBot ? 'ring-1 ring-purple-500' : ''}`
+    className: `w-10 h-10 rounded-xl bg-slate-800 shrink-0 ${isGodUser(user) && u.isBot ? 'ring-1 ring-purple-500' : ''}`
   }), React.createElement("div", {
     className: "min-w-0"
   }, React.createElement("div", {
     className: "font-bold text-white truncate text-sm flex items-center gap-1.5"
-  }, u.username, u.isBot && React.createElement("span", {
+  }, u.username, isGodUser(user) && u.isBot && React.createElement("span", {
     className: "text-purple-400 text-[10px]"
   }, "(Bot)"), isGodUser(u) && isGodUser(user) && React.createElement("i", {
     className: "fa-solid fa-eye text-purple-400 text-[10px]",
@@ -11284,7 +11301,14 @@ function TableSettingsEditor({table,onClose,showToast}) {
       [['minBuyIn','Min buy-in',0.01,10000000],['maxBuyIn','Max buy-in',0.01,10000000],['blinds','Small blind (big blind = ×2)',0.01,100000],['rakePercent','Rake (%)',0,20]].map(([key,label,min,max])=>React.createElement('label',{key,className:'block text-slate-300 text-xs font-bold mb-3'},label,React.createElement('input',{type:'number',step:'0.01',min,max,'aria-label':label,value:draft[key],disabled:busy,onChange:e=>setDraft(d=>({...d,[key]:e.target.value})),className:'block w-full mt-1 bg-slate-950 border border-white/15 rounded-xl px-3 py-2 text-white'}))),
       React.createElement('div',{className:'flex gap-2'},React.createElement('button',{onClick:save,disabled:busy,className:'flex-1 bg-emerald-600 text-white p-3 rounded-xl font-bold'},busy?'Saving…':'Save'),React.createElement('button',{onClick:onClose,disabled:busy,className:'bg-slate-800 text-slate-300 p-3 rounded-xl'},'Cancel')))),document.body);
 }
-function PokerCreateView({
+function PokerCreateView(props) {
+  if (!mayUseTableTools(props.user)) {
+    return React.createElement('section',{className:'club-surface p-5'},
+      React.createElement('button',{type:'button',className:'btn-outline rounded-xl p-3',onClick:props.onBack},'Back to lobby'));
+  }
+  return React.createElement(AuthorizedPokerCreateView,props);
+}
+function AuthorizedPokerCreateView({
   user,
   clubSettings,
   onBack,
@@ -11353,7 +11377,7 @@ function PokerCreateView({
     return out;
   };
   const handleCreate = async () => {
-if(unionClubContext(clubSettings).unionBadge?.role==='member')return;
+if(!mayUseTableTools(user)||unionClubContext(clubSettings).unionBadge?.role==='member')return;
 try{await pokerCommand('pkTableCreate',{manual:true,clubId:CLUB_ID,...(ownsMaster&&shareUnion&&!s.spinMode&&!s.showcaseBots?{unionShared:true}:{}),settings:{...s,serverEngine:true},...(s.showcaseBots&&!s.spinMode&&s.botBuyIn!=null?{botBuyIn:Number(s.botBuyIn)}:{}),botCount:s.showcaseBots==='full'?'full':Number(s.showcaseBots)||0});onCreated();}catch(e){showToast(e.message||String(e),'error');}
 };
   const TPL_KEY = 'pokerTpl_' + CLUB_ID;
@@ -12274,7 +12298,7 @@ function PokerTable({
       setGodSnapshot(null);
       if (/permission-denied|unauthenticated/.test(error?.code || '')) {
         setGodView(false);
-        showToast('GOD view requires a verified sign-in with an authorized account.', 'error');
+        showToast('This view requires a verified sign-in with an authorized account.', 'error');
         return;
       }
       // Retry reads only; never replay a poker or wallet action.
@@ -15356,7 +15380,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   },...menuTile('fa-users',fixedLineup?'Fixed lineup':'Automatic rotation')), tableViewerCanManage && tourEntryState && ['reg','running'].includes(tourEntryState.status) && React.createElement("button",{onClick:()=>{setToolsOpen(false);setTourRegistrationOpen(true);},title:"Late registration",className:"poker-menu-tile",'data-menu-tone':"cyan"},...menuTile("fa-clock","Late registration")), isGod && tableViewerCanManage && !tableState.tournamentId && !tableState.closeRequested && !(setts.spinMode&&tableState.spin) && React.createElement("button", {
     onClick:()=>chooseBotEntry(true),title:"Fill empty seats with bots",disabled:addingBots||Object.keys(players).length>=(setts.maxPlayers||6),
     className:'poker-menu-tile','data-menu-tone':'cyan'
-  },...menuTile("bot-group","Fill bots")), !isSeated && onCreateTable && tableViewerCanManage && React.createElement("button", {
+  },...menuTile("bot-group","Fill bots")), !isSeated && isGod && onCreateTable && tableViewerCanManage && React.createElement("button", {
     onClick:()=>{setToolsOpen(false);onCreateTable();},title:"Create a new table",className:'poker-menu-tile','data-menu-tone':'green'
   },...menuTile("fa-plus","New table")), isSuperAdmin && tableViewerCanManage && ['waiting', 'showdown'].includes(gs.phase) && eligibleCount >= 2 && React.createElement("button", {
     onClick: () => {
@@ -15719,7 +15743,7 @@ function TournamentEarlyBonusFields({value,onChange}){
   h('label',{className:'block text-sky-200 font-bold mb-2'},'Early registration bonus (%)',h('input',{type:'number',min:0,max:100,step:0.01,required:true,'aria-label':'Early registration bonus (%)',value:value.earlyRegistrationBonusPct??0,onChange:e=>onChange({...value,earlyRegistrationBonusPct:e.target.value}),className:'w-full bg-slate-900 text-white border border-sky-700 rounded-xl p-3',dir:'ltr'})),
   h('p',{className:'text-sm text-sky-100 mt-2',role:'status'},'Early starting stack: '+formatMoney(stack+Math.floor(stack*pct/100))+' chips'),
   h('label',{className:'flex items-center gap-2 text-sm text-sky-100 mt-3'},h('input',{type:'checkbox',checked:!!value.earlyRegistrationBonusUntilStart,onChange:e=>onChange({...value,earlyRegistrationBonusUntilStart:e.target.checked})}),'Bonus until the tournament actually starts'),
-  h('p',{className:'text-sm text-slate-300 mt-2'},'0 = off. Extra starting chips for every first registration '+(value.earlyRegistrationBonusUntilStart?'before play starts, even if the start is delayed.':'before the scheduled start time.')+' Applies to players and bots. Late entries, re-entries and add-ons receive no early bonus.'));
+  h('p',{className:'text-sm text-slate-300 mt-2'},'0 = off. Extra starting chips for every first registration '+(value.earlyRegistrationBonusUntilStart?'before play starts, even if the start is delayed.':'before the scheduled start time.')+' Late entries, re-entries and add-ons receive no early bonus.'));
 }
 function TournamentPrizePoolFields({value,onChange}){
  const h=React.createElement,fixed=value.prizePoolMode==='fixed',style={width:'100%',minWidth:0,marginTop:8,padding:12,border:'1px solid #608295',borderRadius:12,background:'#091927',color:'#fff'};
@@ -15748,7 +15772,7 @@ function TournamentRegistrationEditor({tor,showToast,onSaved}){
  React.createElement('label',null,'Late registration by',React.createElement('select',{'aria-label':'Late registration by',value:mode,onChange:e=>setMode(e.target.value),style},React.createElement('option',{value:'level'},'Blind level'),React.createElement('option',{value:'time'},'Closing time'))),
  mode==='time'?React.createElement('label',null,'Registration closes (Israel time)',React.createElement('input',{type:'datetime-local','aria-label':'Registration closes (Israel time)',value,onChange:e=>setValue(e.target.value),required:true,style,dir:'ltr'})):
  React.createElement('label',null,'Late registration through the end of level',React.createElement('input',{type:'number','aria-label':'Late registration through the end of level',min:0,max:tourStructOf(tor).length,step:1,value:level,onChange:e=>setLevel(e.target.value),required:true,style,dir:'ltr'})),
- React.createElement('p',{style:{color:'#a9c6db',fontSize:13}},mode==='time'?'The closing time applies to players, re-entries and bots.':'0 turns late registration off. Players, re-entries and bots can join through the selected level; registration closes as that level ends.'),
+ React.createElement('p',{style:{color:'#a9c6db',fontSize:13}},mode==='time'?'The closing time applies to all entries and re-entries.':'0 turns late registration off. Registration and re-entry close at the end of the selected level.'),
  React.createElement('button',{type:'submit',disabled:busy,className:'pt-tour-primary'},busy?'Saving…':'Save late registration'));
 }
 // A player only LIVE-occupies a seat if they still have chips (or are mid-bust
@@ -17266,7 +17290,7 @@ function TournamentsTab({
   };
   const createTournament = async () => {
     if(unionClubContext(clubSettings).unionBadge?.role==='member')return;
-if(isPoker){if(!opts.name.trim()||!opts.date)return showToast('Choose a name and start date.','error');const startAt=tourRegistrationTime(opts.date+'T'+(opts.time||'20:00'));if(!Number.isFinite(startAt))return showToast('Choose a valid start date and time (Israel time).','error');const lateRegClosesAt=opts.lateRegMode==='time'?tourRegistrationTime(opts.lateRegCloseTime):0;if(opts.lateRegMode==='time'&&(!Number.isFinite(lateRegClosesAt)||lateRegClosesAt<=startAt))return showToast('Late registration closing time must be after the tournament start.','error');try{await pokerCommand('pkTournament',{op:'create',clubId:CLUB_ID,settings:{...window.TournamentPrizes.createSettings(opts),earlyRegistrationBonusPct:Number(opts.earlyRegistrationBonusPct)||0,rebuys:false,maxRebuys:0,botRebuys:false,finishAtPaidPlaces:false,startAt,lateRegClosesAt,structure:structRows,pokerType:opts.pokerType,lateRegUntilLevel:Number(opts.lateRegLevel),anteType:opts.anteMode,payouts:opts.paidMode==='pct'?[50,30,20]:(opts.payouts||[]).slice(0,opts.paidPlaces),paidPct:opts.paidMode==='pct'&&!window.TournamentPrizes.draftOf(opts)?Number(opts.paidPct):0,bountyBudgetRemaining:opts.bountyFree?Number(opts.bountyBudgetRemaining):0}});setShowCreate(false);showToast("Tournament open for registration.",'success');}catch(e){showToast(e.message||String(e),'error');}return;}
+if(isPoker){if(!opts.name.trim()||!opts.date)return showToast('Choose a name and start date.','error');const startAt=tourRegistrationTime(opts.date+'T'+(opts.time||'20:00'));if(!Number.isFinite(startAt))return showToast('Choose a valid start date and time (Israel time).','error');const lateRegClosesAt=opts.lateRegMode==='time'?tourRegistrationTime(opts.lateRegCloseTime):0;if(opts.lateRegMode==='time'&&(!Number.isFinite(lateRegClosesAt)||lateRegClosesAt<=startAt))return showToast('Late registration closing time must be after the tournament start.','error');try{await pokerCommand('pkTournament',{op:'create',clubId:CLUB_ID,settings:{...window.TournamentPrizes.createSettings(opts),botFill:isGodUser(user)&&!!opts.botFill,earlyRegistrationBonusPct:Number(opts.earlyRegistrationBonusPct)||0,rebuys:false,maxRebuys:0,botRebuys:false,finishAtPaidPlaces:false,startAt,lateRegClosesAt,structure:structRows,pokerType:opts.pokerType,lateRegUntilLevel:Number(opts.lateRegLevel),anteType:opts.anteMode,payouts:opts.paidMode==='pct'?[50,30,20]:(opts.payouts||[]).slice(0,opts.paidPlaces),paidPct:opts.paidMode==='pct'&&!window.TournamentPrizes.draftOf(opts)?Number(opts.paidPct):0,bountyBudgetRemaining:opts.bountyFree?Number(opts.bountyBudgetRemaining):0}});setShowCreate(false);showToast("Tournament open for registration.",'success');}catch(e){showToast(e.message||String(e),'error');}return;}
 
     if (!opts.name.trim()) return showToast("Name the tournament", "error");
     if (!opts.date) return showToast("Choose a start date", "error");
@@ -17320,7 +17344,7 @@ if(isPoker){if(!opts.name.trim()||!opts.date)return showToast('Choose a name and
       lateRegUntilLevel: isPoker ? Math.max(0, Math.min(12, Number(opts.lateRegLevel ?? 2))) : 0,
       mttMode: isPoker ? !!opts.mttMode : false,
       serverEngine: isPoker ? !!opts.serverEngine : false,
-      botFill: !!opts.botFill,
+      botFill: isGodUser(user) && !!opts.botFill,
       startStack: isPoker ? Math.max(100, Number(opts.startStack) || 1000) : 1000,
       payouts: payoutsArr,
       paidPct: pctMode ? Math.max(1, Math.min(50, Number(opts.paidPct) || 10)) : 0,
@@ -17364,6 +17388,7 @@ if(isPoker){if(!opts.name.trim()||!opts.date)return showToast('Choose a name and
     return `${h}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s`;
   };
   const fillBots = async tor => {
+    if(!isGodUser(user)||!canManageGame(user,tor.game))return;
 if(tor.game==='poker'){if(tourBotLock.current)return;tourBotLock.current=true;setAddingTourBot(tor.id);try{await pokerCommand('pkTournament',{op:'fillbots',tournamentId:tor.id});showToast("One bot added.",'success');}catch(e){showToast(e.message||String(e),'error');}finally{tourBotLock.current=false;setAddingTourBot(null);}return;}
 
     const cur = Object.keys(tor.players || {}).length;
@@ -17512,7 +17537,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
     className: "pt-tournaments-heading flex justify-between items-center mb-5"
   }, React.createElement("h2", {
     className: "text-xl font-black text-white"
-  }, "TOURNAMENTS"), !(unionClubContext(clubSettings).unionBadge?.role==='member') && compactMode && onCreateTable && canManageGame(user,'poker') && React.createElement('button',{
+  }, "TOURNAMENTS"), !(unionClubContext(clubSettings).unionBadge?.role==='member') && compactMode && onCreateTable && mayUseTableTools(user) && React.createElement('button',{
     type:'button',onClick:onCreateTable,className:'reference-create-table','aria-label':'New poker table'
   },React.createElement('i',{className:'fa-solid fa-plus','aria-hidden':true}),'New table'), !(unionClubContext(clubSettings).unionBadge?.role==='member') && canManageGame(user, 'poker') && React.createElement("button", {
     type:'button', 'aria-expanded':showCreate,
@@ -17782,7 +17807,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
  React.createElement(Field,{label:'Bounty type'},React.createElement('select',{value:opts.bountyMode,onChange:e=>setOpts({...opts,bountyMode:e.target.value}),className:'w-full bg-slate-900 text-white p-2 rounded-lg'},...['fixed','progressive','mystery'].map(x=>React.createElement('option',{key:x,value:x},x)))),
  React.createElement('p',{className:'text-xs text-slate-300 sm:col-span-2'},opts.prizePoolMode==='fixed'?'Fixed pool: every entry and re-entry is club income. The prize total does not change.':'Choose whether the re-entry price increases the prize pool or is club income. Club entry fee and any player-funded bounty are added to the displayed total.'),
  ...[['reentry','Allow re-entry during late registration'],['reentryToPrizePool','Add re-entry price to the prize pool']].map(([key,label])=>React.createElement('label',{key,className:'text-sm text-slate-200 flex gap-2 items-center'},React.createElement('input',{type:'checkbox',disabled:key==='reentryToPrizePool'&&opts.prizePoolMode==='fixed',checked:key==='reentryToPrizePool'&&opts.prizePoolMode==='fixed'?false:opts[key],onChange:e=>setOpts({...opts,[key]:e.target.checked})}),label)),
- React.createElement('p',{className:'text-xs text-slate-400 sm:col-span-2'},'Mystery starts after late registration closes. Club reserves fund free bounties. Bots use mixed playing styles and the same entry rules.')), React.createElement("div", null, React.createElement("label", {
+ React.createElement('p',{className:'text-xs text-slate-400 sm:col-span-2'},'Mystery starts after late registration closes. Club reserves fund free bounties.')), React.createElement("div", null, React.createElement("label", {
     className: "text-slate-400 text-xs font-bold mb-1 block uppercase tracking-widest"
   }, "Start date"), React.createElement("input", {
     type: "date",
@@ -17877,7 +17902,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
     className: "accent-amber-500 w-4 h-4"
   }), React.createElement("span", {
     className: "text-amber-300 text-xs font-black"
-  }, "🏆 Multi-table tournament · up to ", window.PokerTournament?.capacity(opts)||Number(opts.tableSize)||8, " players per table")), React.createElement("label", {
+  }, "🏆 Multi-table tournament · up to ", window.PokerTournament?.capacity(opts)||Number(opts.tableSize)||8, " players per table")), isGod && React.createElement("label", {
     className: "flex items-center gap-2 cursor-pointer mt-2"
   }, React.createElement("input", {
     type: "checkbox",
@@ -17920,7 +17945,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
     dir: "ltr"
   }), React.createElement("span", {
     className: "block mt-2 text-sm text-slate-300"
-  }, "0 = off. Players, re-entries and bots may enter until this level ends.")))), React.createElement("div", {
+  }, "0 = off. Registration and re-entry are available until this level ends.")))), React.createElement("div", {
     className: "flex justify-between items-center pt-3 border-t border-white/5 flex-wrap gap-2"
   }, isPoker&&React.createElement(window.TournamentPrizes.Editor,{value:opts,onChange:setOpts}),(!isPoker||!window.TournamentPrizes.draftOf(opts))&&React.createElement("div", {
     className: "basis-full bg-slate-950/50 border border-white/10 rounded-2xl p-3"
@@ -18122,7 +18147,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
       className: `text-[11px] font-black px-2 py-1 rounded-lg border ${i < (Number(tor.mysteryNext) || 0) ? 'bg-slate-800/60 border-white/10 text-slate-500 line-through' : m >= 10 ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-slate-900 border-white/10 text-slate-200'}`
     }, "×", m, " (", formatMoney(round2((Number(tor.bounty) || 0) * m)), ")")))), React.createElement("div", {
       className: "pt-tournament-actions flex gap-2"
-    }, (tor.status === 'reg' || tor.game === 'poker' && tourLateRegOpen(tor)) && canManageGame(user, tor.game) && React.createElement("button", {
+    }, isGod && (tor.status === 'reg' || tor.game === 'poker' && tourLateRegOpen(tor)) && canManageGame(user, tor.game) && React.createElement("button", {
       onClick: () => fillBots(tor),
       title: "Add one bot",
       disabled:addingTourBot===tor.id,
@@ -18140,7 +18165,7 @@ if(tor.game==='poker'){const msg=tor.status==='running'?'Delete "'+tor.name+'" a
       onClick: () => runNow(tor),
       title: "Start now (ignores the scheduled time)",
       className: "bg-gradient-to-b from-emerald-500 to-emerald-700 hover:from-emerald-400 text-white py-2.5 px-4 rounded-xl font-black text-sm shadow-lg"
-    }, React.createElement("i",{className:"fa-solid fa-play","aria-hidden":true})," Start tournament"), tor.status === 'running' && canManageGame(user, tor.game) && !(tables || []).some(tb => tb.tournamentId === tor.id) && React.createElement("button", {
+    }, React.createElement("i",{className:"fa-solid fa-play","aria-hidden":true})," Start tournament"), isGod && tor.status === 'running' && canManageGame(user, tor.game) && !(tables || []).some(tb => tb.tournamentId === tor.id) && React.createElement("button", {
       onClick: async () => {
         // Rescue: the tournament is RUNNING but has no tables (seeder raced or
         // no client claimed it) — seed round 1 right now from this client.
