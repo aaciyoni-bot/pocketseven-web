@@ -1,7 +1,7 @@
 /* PocketSeven - Service Worker
    Network first: fetch the latest release from the server.
    The cache is only an offline fallback so deployments appear immediately. */
-const CACHE = 'pocketseven-shell-v470';
+const CACHE = 'pocketseven-shell-v471';
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -16,7 +16,7 @@ self.addEventListener('activate', (e) => {
                 url.pathname='/index.html';
                 url.searchParams.set('uiLang','en');
                 try { await client.navigate(url.href); } catch (_) {}
-            }else client.postMessage({type:'POCKETSEVEN_RELEASE',version:470});
+            }else client.postMessage({type:'POCKETSEVEN_RELEASE',version:471});
         }
     })());
 });

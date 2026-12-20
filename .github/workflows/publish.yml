@@ -48,7 +48,7 @@ jobs:
           for rel,digest in expected.items():
               assert hashlib.sha256((root/rel).read_bytes()).hexdigest()==digest
           PY
-          test "$(git hash-object web/index.html)" = "504b4b7fb01147211a5d1d256b7e334a50f50204"
+          test "$(git hash-object web/index.html)" = "7aa26dd0109701f82d9c3cc163918878ef9bd9da"
       - uses: actions/configure-pages@v5
         id: pages
       - name: Set public asset paths for this Pages site

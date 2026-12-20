@@ -626,13 +626,13 @@ body.poker-theme #root .poker-room[data-table-finish] .poker-seat .poker-seat-pl
   }
 }
 /* PocketSeven V7 deck. Use the same artwork on deals, squeeze and board flips. */
-#root .poker-room[data-table-finish] .poker-table .card-back{
-  background:#042426 url("./ps-card-v7.webp?v=469") center / 100% 100% no-repeat!important;
+#root .poker-room[data-table-finish] .card-back{
+  background:#042426 url("./ps-card-v7.webp?v=471") center / 100% 100% no-repeat!important;
   box-sizing:border-box!important;border:1px solid #f5e0a9!important;
   box-shadow:0 1px 2px #0009,0 2px 6px #020e1180!important;border-radius:9% / 6.43%!important
 }
-#root .poker-room[data-table-finish] .poker-table .card-back::before,
-#root .poker-room[data-table-finish] .poker-table .card-back::after{content:none!important;display:none!important}
+#root .poker-room[data-table-finish] .card-back::before,
+#root .poker-room[data-table-finish] .card-back::after{content:none!important;display:none!important}
 #root .poker-room[data-table-finish] .poker-table .poker-seat:not(.poker-seat-hero) .poker-seat-plaque{
   z-index:12!important
 }
