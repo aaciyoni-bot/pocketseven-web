@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="471">
-    <script src="assets/js/app-update.js?v=471" defer></script>
+    <meta name="app-version" content="472">
+    <script src="assets/js/app-update.js?v=472" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1124,7 +1124,7 @@
             const run = () => name === 'pkAct' ? _action({requestId:data.requestId,data,current}) : _call(_fx,name,data);
             const result = window.PokerRuntime?.timings?.measure ? window.PokerRuntime.timings.measure(name, run) : run();
             return result.catch(error => {
-                if (['godPeek','godLobbyCounts','pkBotChat','pkBotTurn'].includes(name) && /permission-denied|unauthenticated/.test(error?.code || ''))
+                if (['godPeek','godLobbyCounts','pkBotChat','pkBotTurn','pkBotGuard'].includes(name) && /permission-denied|unauthenticated/.test(error?.code || ''))
                     window.dispatchEvent(new Event('pocketseven-access-denied'));
                 throw error;
             });
@@ -1787,6 +1787,22 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
 <link rel="preload" href="assets/ps-card-v7.webp?v=471" as="image" fetchpriority="low">
 <link rel="stylesheet" href="assets/ps-table.css?v=471">
+<style>
+.ps-seat-guard{margin:0 0 10px; padding:4px 9px 8px;border:1px solid #4388898c;border-radius:13px;background:linear-gradient(115deg,#103135,#081920);color:#badcda;font:500 11px/1.4 system-ui,sans-serif}
+.ps-seat-guard button{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;background:none;color:#e2fffb;font-weight:750;text-align:left;touch-action:manipulation}
+.ps-seat-guard button:focus-visible{outline:2px solid #ffdc8b;border-radius:9px}
+.ps-seat-guard button strong{font-size:14px;margin-right:auto;letter-spacing:-.2px}
+.ps-seat-guard button span{font:800 11px/1 system-ui;color:#b6c6cd}
+.ps-seat-guard button i{flex:none;display:flex;align-items:center;width:38px;height:22px;border-radius:20px;border:1px solid #657985;padding:3px;background:#243742;box-shadow:inset 0 1px 4px #0005}
+.ps-seat-guard button i::before{content:"";width:14px;height:14px;background:#d2dee3;border-radius:50%;box-shadow:0 1px 4px #0006}
+.ps-seat-guard button[aria-checked="true"] i{background:#42e0c0;border-color:#8bfbe6;justify-content:flex-end}
+.ps-seat-guard button[aria-checked="true"] i::before{background:#04262a}
+.ps-seat-guard button[aria-checked="true"] span{color:#64ffdc}
+.ps-seat-guard button:disabled{opacity:.7}
+.ps-seat-guard p,.ps-seat-guard small{display:block;font-size:11px;margin:0}
+.ps-seat-guard small{color:#9ab5bd}
+.ps-seat-guard [role="alert"]{color:#ffda9b}
+</style>
 </head>
 <body class="bg-slate-950 h-full w-full poker-theme">
 <!-- Card suit gradients — defined ONCE (iOS Safari breaks on duplicate SVG gradient IDs) -->
@@ -1828,7 +1844,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 
 const pokerCommand=async(name,data,scope='',currentTurn=()=>true)=>{
   // A dialog opened before sign-out or grant expiry must not submit a privileged operation.
-  const operatorOnly=name==='pkTableCreate'||name==='pkBotLobbyConfigure'||name==='pkBotChat'||name==='pkBotTurn'||
+  const operatorOnly=name==='pkTableCreate'||name==='pkBotLobbyConfigure'||name==='pkBotChat'||name==='pkBotTurn'||name==='pkBotGuard'||
     name==='pkClubSettings'&&Object.prototype.hasOwnProperty.call(data?.patch||{},'botsAuto')||
     name==='pkSeat'&&(data?.botUid||['addbot','fillbots'].includes(data?.op))||
     name==='pkTableManage'&&['bot-seat','bot-rotation'].includes(data?.op)||
@@ -4408,6 +4424,62 @@ function BotChatComposer({name,onSend,muted=false}) {
     React.createElement('div',{className:'bot-chat-compose-footer'},React.createElement('span',null,text.length+'/240'),React.createElement('button',{type:'submit',disabled:busy||muted||!text.trim()},busy?'Sending…':'Send')),
     muted&&React.createElement('p',{role:'status'},'Table chat is muted.'),error&&React.createElement('p',{role:'alert'},error),sent&&React.createElement('p',{role:'status'},'Message sent'));
 }
+// One operator-only setting per player, independent of the current hand or turn.
+function BotGuardSwitch({tableId,targetUid,seatIndex,viewerUid,name}) {
+  const h=React.createElement;
+  const [value,setValue]=React.useState(null);
+  const [busy,setBusy]=React.useState(false);
+  const [failed,setFailed]=React.useState(false);
+  const [attempt,setAttempt]=React.useState(0);
+  const lock=React.useRef(false),live=React.useRef(false);
+  const allowed=()=>live.current && window.fb.auth?.currentUser?.uid===viewerUid && isGodUser(window.fb.auth.currentUser);
+  const valid=r=>r?.tableId===tableId && r.targetUid===targetUid &&
+    ['demo','public'].includes(r.mode) && Number.isSafeInteger(r.revision) && typeof r.enabled==='boolean';
+  React.useEffect(()=>{
+    let active=true;
+    live.current=true;
+    setFailed(false);
+    setValue(null);
+    if(allowed()) pokerCommand('pkBotGuard',{op:'get',tableId,targetUid,seatIndex})
+      .then(result=>{
+        if(!active||!allowed())return;
+        if(!valid(result))throw Error('Invalid seat');
+        setValue(result);
+      }).catch(()=>{if(active&&allowed())setFailed(true);});
+    return ()=>{active=false;live.current=false;};
+  },[tableId,targetUid,seatIndex,viewerUid,attempt]);
+  async function toggle(){
+    if(!allowed()||!value||lock.current||failed)return;
+    lock.current=true;
+    setBusy(true);
+    try {
+      const result=await pokerCommand('pkBotGuard',{op:'set',tableId,targetUid,seatIndex,
+        mode:value.mode,enabled:!value.enabled,revision:value.revision});
+      if(!allowed())return;
+      if(!valid(result)||result.enabled===value.enabled||result.mode!==value.mode||
+        result.revision<=value.revision)throw Error('State changed');
+      setValue(result);
+    } catch(e) {
+      if(allowed())setFailed(true);
+    } finally {
+      lock.current=false;
+      if(allowed())setBusy(false);
+    }
+  }
+  const demo=value?.mode==='demo',label='Bot GOD';
+  return h('section',{className:'ps-seat-guard','aria-busy':busy||(!value&&!failed)},
+    failed ? h('div',{role:'alert'},'Could not verify this setting.',
+      h('button',{type:'button',onClick:()=>setAttempt(x=>x+1)},'Reload')) :
+    !value ? h('div',{role:'status'},'Checking setting…') :
+    h(React.Fragment,null,
+      h('button',{type:'button',role:'switch','aria-label':label+' · '+name,
+        'aria-checked':value.enabled,disabled:busy,onClick:toggle},
+        h('strong',null,label),
+        h('span',{'aria-hidden':true},busy?'…':value.enabled?'ON':'OFF'),
+        h('i',{'aria-hidden':true})),
+      h('p',{role:'status'},busy?'Saving…':demo?'Demo only · automatic play':'Own cards and public play only'),
+      h('small',null,'Applies across hands.')));
+}
 function TablePlayerResult({tableId,targetUid,viewerUid,refreshKey}) {
   const [state,setState]=React.useState(null),[attempt,setAttempt]=React.useState(0);
   const scope=JSON.stringify([tableId,targetUid,viewerUid,refreshKey,attempt]);
@@ -4475,6 +4547,7 @@ const PlayerPeek = ({
   onKick,
   onTournamentRemove,
   onChatAs,
+  guardControl,
   onBotTopUp,
   tableResult,
   privateNote,
@@ -4505,7 +4578,7 @@ const PlayerPeek = ({
   const doneCount = mi ? MISSIONS.filter(m => (mi[m.k] || 0) >= m.goal).length : 0;
   return React.createElement("div", {
     className: "fixed right-2 top-16 z-[450] w-56 glass-panel border border-amber-500/40 rounded-2xl p-3 shadow-2xl animate-pop-in",
-    style:{maxHeight:"calc(100dvh - 90px)",overflowY:"auto"},
+    style:{maxHeight:guardControl?"max(164px, calc(100dvh - 178px))":"calc(100dvh - 90px)",overflowY:"auto",overscrollBehavior:"contain"},
     dir: "ltr"
   }, React.createElement("div", {
     className: "flex items-center justify-between mb-2"
@@ -4515,6 +4588,7 @@ const PlayerPeek = ({
     onClick: onClose,
     className: "w-6 h-6 rounded-full bg-slate-800 text-slate-400 hover:text-white text-xs font-black shrink-0"
   }, "✕")),
+    guardControl,
     tableResult && React.createElement(TablePlayerResult,tableResult),
     seatStats && React.createElement(SeatStats,seatStats),
     privateNote && React.createElement(SeatNote,privateNote),
@@ -15276,6 +15350,12 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       tableId:tableDocId,targetUid:peek.uid,viewerUid:user.uid,
       refreshKey:JSON.stringify([gs.handN,gs.phase==='showdown',!!players[peek.uid],players[peek.uid]?.buyTotal,players[peek.uid]?.status==='waiting'])
     }:null,
+    guardControl:godView && tableViewerIsGod && tableState.id===tableDocId && !tournamentEnded &&
+      !tableState.closeRequested && !tableState.spinDone && canChatAsBot(user,tableState,peek.uid) &&
+      Number.isInteger(players[peek.uid]?.seatIndex) && React.createElement(BotGuardSwitch,{
+        key:JSON.stringify([tableDocId,peek.uid,user.uid,players[peek.uid].seatIndex]),
+        tableId:tableDocId,targetUid:peek.uid,seatIndex:players[peek.uid].seatIndex,viewerUid:user.uid,name:peek.name
+      }),
     onChatAs:canChatAsBot(user,tableState,peek.uid)?async(text,requestId)=>{
       await pokerCommand('pkBotChat',{tableId:tableDocId,targetUid:peek.uid,text,requestId});
       playSnd('msg');
