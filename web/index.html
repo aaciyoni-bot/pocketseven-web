@@ -5,8 +5,8 @@
 <script>(function clearLanguagePreference(){
   try { localStorage.setItem('pkUiLanguage','en'); } catch (_) {}
 })();</script>
-    <meta name="app-version" content="472">
-    <script src="assets/js/app-update.js?v=472" defer></script>
+    <meta name="app-version" content="473">
+    <script src="assets/js/app-update.js?v=473" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1786,7 +1786,7 @@ body.poker-theme #root .clubs-picker .blue-club-stage .blue-club-orb:has(> .blue
 <link rel="stylesheet" href="assets/ps-lobby.css?v=464">
 <link rel="stylesheet" href="assets/ps-admin.css?v=464">
 <link rel="preload" href="assets/ps-card-v7.webp?v=471" as="image" fetchpriority="low">
-<link rel="stylesheet" href="assets/ps-table.css?v=471">
+<link rel="stylesheet" href="assets/ps-table.css?v=473">
 <style>
 .ps-seat-guard{margin:0 0 10px; padding:4px 9px 8px;border:1px solid #4388898c;border-radius:13px;background:linear-gradient(115deg,#103135,#081920);color:#badcda;font:500 11px/1.4 system-ui,sans-serif}
 .ps-seat-guard button{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;background:none;color:#e2fffb;font-weight:750;text-align:left;touch-action:manipulation}
@@ -14386,6 +14386,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
     'data-iphone': onIPhone ? 'true' : undefined,
     'data-iphone-home': onIPhone && !window.__POCKETSEVEN_NATIVE__ && (navigator.standalone === true || isInstalledAppDisplay()) || undefined,
     'data-table-finish': 'true',
+    'data-ps-back': skin.back || 'auto',
     'data-tournament-table': tour ? 'true' : undefined,
     'data-desktop-client': desktopTable?'true':undefined,
     'data-multitable':showSideTables?'true':undefined,
@@ -14453,18 +14454,15 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   }, "🔁 Run It Twice — ALWAYS, never ask me")), React.createElement("div", {
     className: "text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5"
   }, "Card back"), React.createElement("div", {
-    className: "flex gap-2 mb-4"
-  }, [['silver', '#d3d9e2'], ['red', '#b91c1c'], ['blue', '#1d4ed8'], ['gold', '#d4af37'], ['black', '#0f172a']].map(([k, col]) => React.createElement("button", {
-    key: k,
-    onClick: () => saveSkin({
-      ...skin,
-      back: k === 'silver' ? null : k
-    }),
-    className: `w-9 h-12 rounded-lg border-2 ${(skin.back || 'silver') === k ? 'border-amber-400 scale-110' : 'border-white/20'} transition-transform`,
-    style: {
-      background: `repeating-linear-gradient(45deg, rgba(255,255,255,0.25) 0 1.5px, transparent 1.5px 5px), linear-gradient(160deg, ${col} 0%, ${col} 100%)`
-    }
-  }))), React.createElement("div", {
+    className: "ps-back-choices", role: "group", 'aria-label': 'Card back'
+  }, ['auto','silver','red','blue','gold','black'].map(k => {
+    const label=k[0].toUpperCase()+k.slice(1);
+    return React.createElement("button", {
+      key:k, type:'button', 'data-ps-back':k, 'aria-label':'Card back: '+label,
+      'aria-pressed':(skin.back||'auto')===k,
+      onClick:()=>saveSkin({...skin,back:k==='auto'?null:k})
+    }, React.createElement("span",{'aria-hidden':true}),label);
+  })), React.createElement("div", {
     className: "text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 mt-3"
   }, "Card colors"), React.createElement("div", {
     className: "flex gap-2 mb-4"
@@ -14581,36 +14579,6 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
         turquoise: ['#239d9d', '#13737e', '#0a3d52']
       };
       const c = skin.felt && FELT_CHOICES[skin.felt] || F[gs.currentGameType || setts.baseGameType] || ['#2e6089', '#1f4a6e', '#132f47'];
-      const CB = {
-        red: {
-          '--cbA': '#dc2626',
-          '--cbB': '#991b1b',
-          '--cbC': '#5f1111',
-          '--cbEdge': '#fecaca',
-          '--cbLine': 'rgba(255,255,255,0.32)'
-        },
-        blue: {
-          '--cbA': '#2563eb',
-          '--cbB': '#1e3a8a',
-          '--cbC': '#172554',
-          '--cbEdge': '#bfdbfe',
-          '--cbLine': 'rgba(255,255,255,0.30)'
-        },
-        gold: {
-          '--cbA': '#d4af37',
-          '--cbB': '#a8842a',
-          '--cbC': '#6e551a',
-          '--cbEdge': '#f8dc8f',
-          '--cbLine': 'rgba(255,255,255,0.35)'
-        },
-        black: {
-          '--cbA': '#334155',
-          '--cbB': '#0f172a',
-          '--cbC': '#020617',
-          '--cbEdge': '#64748b',
-          '--cbLine': 'rgba(148,163,184,0.35)'
-        }
-      }[skin.back] || {};
       const hx = String(c[0] || '#447d3d').replace('#', '');
       const rr = parseInt(hx.slice(0, 2), 16) / 255,
         gg = parseInt(hx.slice(2, 4), 16) / 255,
@@ -14634,7 +14602,6 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
         '--fHue': `${Math.round(hh - 110)}deg`,
         '--fSat': Math.max(0.15, Math.min(3, ss / 0.27)).toFixed(2),
         '--fBri': Math.max(0.65, Math.min(1.5, ll / 0.33)).toFixed(2),
-        ...CB
       };
     })()
   }, React.createElement("div", {

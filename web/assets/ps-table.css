@@ -10,8 +10,15 @@ body.poker-theme :is(.poker-room, .poker-menu-overlay, .poker-info-overlay) {
   --ps-table-inset: inset 0 1px #ffffff21, 0 3px 8px #0005;
 }
 
-/* Keep the personalized felt and the tournament final intact. Fit the
-   default leather rail to the measured table, including in split-screen. */
+/* A chosen hue changes only the felt and rail artwork. The automatic
+   tournament final keeps its dedicated silver finish. */
+.poker-table[data-felt=green]     { --ps-felt-filter:hue-rotate(-47deg) saturate(.8) brightness(1.08) }
+.poker-table[data-felt=blue]      { --ps-felt-filter:hue-rotate(47deg) saturate(.93) brightness(1.07) }
+.poker-table[data-felt=red]       { --ps-felt-filter:hue-rotate(177deg) saturate(.86) brightness(.86) }
+.poker-table[data-felt=purple]    { --ps-felt-filter:hue-rotate(102deg) saturate(.85) brightness(1.03) }
+.poker-table[data-felt=gold]      { --ps-felt-filter:hue-rotate(-123deg) saturate(.81) brightness(1.12) }
+.poker-table[data-felt=slate]     { --ps-felt-filter:hue-rotate(44deg) saturate(.18) brightness(1.03) }
+.poker-table[data-felt=turquoise] { --ps-felt-filter:hue-rotate(-6deg) saturate(1.1) brightness(1.28) }
 body.poker-theme #root .poker-room[data-table-finish] {
   background: #030b0e !important;
 }
@@ -19,13 +26,14 @@ body.poker-theme #root .poker-room[data-table-finish] {
   background: linear-gradient(180deg,#041012a3,#02090de8 42%,#030a0e),
               #061216 url('./club-room.webp') center top / cover no-repeat;
 }
-#root .poker-room[data-table-finish] .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-table {
+#root .poker-room[data-table-finish] .poker-table[data-felt]:not(.final-table[data-felt="auto"]) .approved-poker-table {
   background: #020609 url('./ps-felt.webp') center / 100% 100% no-repeat;
+  filter:var(--ps-felt-filter,none);
 }
-#root .poker-room[data-desktop-client="true"] .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-table {
+#root .poker-room[data-desktop-client="true"] .poker-table[data-felt]:not(.final-table[data-felt="auto"]) .approved-poker-table {
   background-image: url('./game-table-wide.webp');
 }
-#root .poker-room[data-table-finish] .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-material {
+#root .poker-room[data-table-finish] .poker-table[data-felt]:not(.final-table[data-felt="auto"]) .approved-poker-material {
   visibility: hidden;
 }
 #root .poker-room .poker-desktop-heading img,
@@ -318,7 +326,7 @@ body.poker-theme :is(.poker-menu-overlay,.poker-info-dialog,.pt-buyin-dialog,.po
   #root .poker-room:not([data-desktop-client]) .poker-table {
     max-width: 95vw !important;
   }
-  #root .poker-room:not([data-desktop-client]) .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-table {
+  #root .poker-room:not([data-desktop-client]) .poker-table[data-felt]:not(.final-table[data-felt="auto"]) .approved-poker-table {
     background-image: url('./game-table-wide.webp');
   }
   #root .poker-room:not([data-desktop-client]) .poker-seat:not(.poker-seat-hero) > .relative {
@@ -513,7 +521,7 @@ body.poker-theme #root .poker-room[data-table-finish] .poker-seat .poker-seat-pl
 /* Phone and tablet portrait. Fit the artwork to the original oval without
    resizing the coordinate space used by the board, seats and chip stacks. */
 @media(orientation:portrait) {
-  #root .poker-room[data-table-finish]:not([data-desktop-client]) .poker-table[data-felt="auto"]:not(.final-table) .approved-poker-table{
+  #root .poker-room[data-table-finish]:not([data-desktop-client]) .poker-table[data-felt]:not(.final-table[data-felt="auto"]) .approved-poker-table{
     background:radial-gradient(ellipse 88% 27% at 48% 0%,#0b242a 0%,#050f157a 52%,transparent 100%),#000 url("./ps-felt.webp") 50% 76% / 110% 82% no-repeat
   }
   #root .poker-room[data-table-finish]:not([data-desktop-client]) .poker-table:not(:has(.poker-seat[data-seat-row=top],.poker-empty-seat)) .ps-felt-brand{
@@ -626,8 +634,22 @@ body.poker-theme #root .poker-room[data-table-finish] .poker-seat .poker-seat-pl
   }
 }
 /* PocketSeven V7 deck. Use the same artwork on deals, squeeze and board flips. */
-#root .poker-room[data-table-finish] .card-back{
-  background:#042426 url("./ps-card-v7.webp?v=471") center / 100% 100% no-repeat!important;
+[data-ps-back=silver] {--ps-ink:#c4cfdc;--ps-lift:#787878}
+[data-ps-back=red]    {--ps-ink:#a62b38;--ps-lift:#212121}
+[data-ps-back=blue]   {--ps-ink:#1947af;--ps-lift:#212121}
+[data-ps-back=gold]   {--ps-ink:#d9a434;--ps-lift:#505050}
+[data-ps-back=black]  {--ps-ink:#1a1e29;--ps-lift:#000}
+.ps-back-choices {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.ps-back-choices button {display:grid;place-items:center;gap:4px;min-width:0;padding:5px 0 3px;
+  background:#09191d;color:#b4c5c8;border:1px solid #3d545d;border-radius:7px;font-weight:600;font-size:10px}
+.ps-back-choices button[aria-pressed=true] {background:#332e1e;color:#ffe5a6;border-color:#ffda81;box-shadow:inset 0 0 0 1px #ffda81}
+.ps-back-choices button:focus-visible {outline:2px solid #75ffec;outline-offset:1px}
+.ps-back-choices button>span {display:block;width:min(30px,85%);aspect-ratio:5/7}
+#root .poker-room[data-table-finish] .card-back,
+.ps-back-choices button>span{
+  background:linear-gradient(var(--ps-ink,transparent),var(--ps-ink,transparent)),
+    var(--ps-lift,#0b1212) url("./ps-card-v7.webp?v=471") center / 100% 100% no-repeat!important;
+  background-blend-mode:color,screen;
   box-sizing:border-box!important;border:1px solid #f5e0a9!important;
   box-shadow:0 1px 2px #0009,0 2px 6px #020e1180!important;border-radius:9% / 6.43%!important
 }
