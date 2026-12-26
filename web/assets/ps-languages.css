@@ -1,0 +1,49 @@
+/* The seat coordinates, cards, chip amounts and action bar have a fixed reading order. */
+html[dir=rtl] body {direction:ltr}
+html[dir=rtl] body :is(.login-title,.login-intro,.login-actions,.ps-news,.ps-pop,.ps-club-profile,.ps-install-sheet,.auth-error,.ps-filter-options,.ps-my-clubs,.cl-code-title,.pt-tournaments-heading,.ps-warn,.ps-game small,.ps-stats,.app-update-notice) {direction:rtl;letter-spacing:normal!important}
+html[dir=rtl] body :is(input[type=text],input[type=search],textarea,h1,h2,h3,h4,p,.poker-menu-label,.pt-theme button:not([dir]) span:not([dir])) {unicode-bidi:plaintext}
+html[dir=rtl] body :is(input[inputmode=numeric],input[type=number],.cl-code,.poker-room,.ps-cashlist,.ps-variants,.ps-money,.poker-action-actor,.poker-menu-heading) {direction:ltr}
+html[dir=rtl] body :is(.tracking-widest,.tracking-wide,.poker-menu-label,.poker-menu-status,.ps-shortcuts,.login-button,.cl-code-title,.uppercase) {letter-spacing:normal!important}
+html[dir=rtl] body :is(.ps-pop,.ps-club-profile) {text-align:right}
+html[dir=rtl] .ps-lobby .ps-pop button {text-align:start}
+html body.poker-theme :is(#root,.poker-menu-panel) label.ps-language {
+  position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  flex:0 0 auto;min-width:62px;min-height:40px;padding:0 10px;margin:0;
+  border:1px solid #71ddd34d!important;border-radius:22px;background:#07292eef!important;
+  font:700 13px/1.2 Arial,sans-serif;letter-spacing:normal;text-transform:none;
+  color:#dcfff9!important;cursor:pointer;box-shadow:0 2px 9px #0002;
+}
+html body.poker-theme :is(#root,.poker-menu-panel) label.ps-language svg {color:#75f3da;display:block;flex:none}
+html body.poker-theme :is(#root,.poker-menu-panel) label.ps-language select {
+  position:absolute;inset:0;opacity:0;width:100%!important;height:100%!important;min-width:0;
+  padding:0;margin:0;font-size:16px;cursor:pointer;touch-action:manipulation;
+}
+html body.poker-theme :is(#root,.poker-menu-panel) label.ps-language:focus-within {outline:2px solid #81ffe4;outline-offset:2px}
+html body.poker-theme #root .login-content {position:relative}
+html body.poker-theme #root .login-content label.ps-language-login {margin:0 auto 8px;min-height:38px;min-width:106px}
+.ps-language-login::after {content:'';display:block;width:6px;height:6px;transform:rotate(45deg);border-bottom:1.5px solid currentColor;border-right:1.5px solid currentColor;margin:-3px 3px 0 1px}
+html body.poker-theme #root label.ps-language-clubs {grid-column:1/-1;justify-self:center;margin:3px auto 0}
+html body.poker-theme #root .ps-shortcuts label.ps-language-lobby {background:transparent!important;border:0!important;border-left:1px solid #498488!important;border-radius:0;min-height:36px;min-width:54px;padding:0 7px;box-shadow:none}
+html body.poker-theme .poker-menu-panel label.ps-language-table {margin-left:auto;margin-right:10px}
+html:not(:lang(en)) .ps-lobby .ps-shortcuts button {line-height:1.12;text-align:center;min-width:0;white-space:normal;gap:4px;font-size:clamp(11px,3.2vw,15px)}
+html:not(:lang(en)) .ps-lobby .ps-shortcuts button i {font-size:1em}
+html:not(:lang(en)) .ps-lobby .ps-variants button {white-space:nowrap}
+html:not(:lang(en)) .ps-lobby .ps-stats {white-space:normal;line-height:1.22}
+html:not(:lang(en)) #root .poker-menu-label {font-size:clamp(11px,3.05vw,14px);line-height:1.14;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:389px) {
+  html body.poker-theme #root .ps-shortcuts label.ps-language-lobby span {display:none}
+  html body.poker-theme #root .ps-shortcuts label.ps-language-lobby {min-width:42px}
+  html:not(:lang(en)) .ps-lobby .ps-shortcuts button {flex-direction:column;gap:3px}
+}
+@media(max-height:740px) {
+  html body.poker-theme #root .login-screen .login-content .login-hero {height:min(27svh,76vw)}
+}
+/* Reserve both rows of the spectator footer even on short mobile screens. */
+#root .poker-room.is-spectating:not([data-desktop-client]) .poker-action-dock {
+  height:calc(94px + env(safe-area-inset-bottom,0px));
+  min-height:calc(94px + env(safe-area-inset-bottom,0px));
+}
+html[dir=rtl] .login-code-panel form {text-align:right}
+html[dir=rtl] .ps-game>small:not(.ps-warn){text-align:start}
+html:not(:lang(en)) .ps-game>span {text-wrap:balance}
+html:not(:lang(en)) :is(.poker-felt-choices,.ps-back-choices) button {white-space:normal;overflow-wrap:anywhere}

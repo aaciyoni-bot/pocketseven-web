@@ -33,12 +33,12 @@
         setBlob(new Blob([bytes],{type:r.mime}));
         clearTimeout(clock.current);
         clock.current=setTimeout(()=>{setBlob(null);setExpired(true);},Math.min(90000,Math.max(0,r.remainingMs)));
-      }catch(e){if(mounted.current){setError(e.message||'Unable to open clip.');if(String(e.code).endsWith('not-found'))setExpired(true);}}
+      }catch(e){if(mounted.current){setError(e.message||PSLanguage.text("Unable to open clip."));if(String(e.code).endsWith('not-found'))setExpired(true);}}
       finally{if(mounted.current)setBusy(false);}
     }
     return h('div',{className:'table-clip'},url&&!expired?h('video',{src:url,playsInline:true,controls:true,autoPlay:true,muted:true,preload:'metadata'}):null,
       canWatch&&!expired&&button(url?'Close video':'Watch clip',()=>url?setBlob(null):act('get'),busy),
-      !expired&&canRemove&&button('Remove clip',()=>act('remove'),busy),expired?'Clip expired or removed.':null,error&&!expired&&h('span',{role:'status'},error));
+      !expired&&canRemove&&button('Remove clip',()=>act('remove'),busy),expired?PSLanguage.text("Clip expired or removed."):null,error&&!expired&&h('span',{role:'status'},error));
   }
   function Composer({tableId}){
     const [open,setOpen]=useState(false),[status,setStatus]=useState(''),[draft,setDraft]=useState(null),[recording,setRecording]=useState(false),[busy,setBusy]=useState(false);
@@ -116,11 +116,11 @@
     }
     if(!open)return h('div',{className:'table-clip'},button('SnapCam',()=>{setOpen(true);setStatus('');}),status&&h('span',{role:'status'},status));
     const canRecord=!!(navigator.mediaDevices?.getUserMedia&&root.MediaRecorder);
-    return h('div',{className:'table-clip'},h('span',null,'Share a 3-second clip with seated players for 90 seconds.'),
+    return h('div',{className:'table-clip'},h('span',null,PSLanguage.text("Share a 3-second clip with seated players for 90 seconds.")),
       h('video',{ref:camera,hidden:!recording,muted:true,playsInline:true,autoPlay:true}),
       preview&&h('video',{src:preview,controls:true,playsInline:true,muted:true}),
       canRecord&&button(recording?'Stop':'Record without sound',()=>recording?release():record(),busy),
-      !recording&&!busy&&h('label',null,'Choose clip',h('input',{type:'file',accept:'video/mp4,video/webm',onChange:e=>{const file=e.target.files[0];e.target.value='';choose(file);}})),
+      !recording&&!busy&&h('label',null,PSLanguage.text("Choose clip"),h('input',{type:'file',accept:'video/mp4,video/webm',onChange:e=>{const file=e.target.files[0];e.target.value='';choose(file);}})),
       draft&&button('Share with table',send,busy||recording),button('Cancel',reset,sending.current),status&&h('span',{role:'status'},status));
   }
   root.PokerTableClips={Composer,ClipPlayer};

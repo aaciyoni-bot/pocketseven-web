@@ -115,20 +115,20 @@
     }
     function rowChange(kind,i,key,v) { update({...d,[kind]:d[kind].map((r,j)=>i===j?{...r,[key]:v}:r)}); }
     function input(kind,i,row,key,props={}) {return h('input',{type:'text',value:row[key]??'',onChange:e=>rowChange(kind,i,key,e.target.value),...props});}
-    function rank(kind,row,i){return field('Place',input(kind,i,row,'rank',{type:'number',min:1,max,step:1,'aria-label':(kind==='cash'?'Pool':'External')+' place '+(i+1)}));}
+    function rank(kind,row,i){return field(PSLanguage.text("Place"),input(kind,i,row,'rank',{type:'number',min:1,max,step:1,'aria-label':(kind==='cash'?'Pool':'External')+' place '+(i+1)}));}
     function remove(kind,i){return button('Remove',()=>update({...d,[kind]:d[kind].filter((_,j)=>i!==j)}),{className:'prize-remove','aria-label':'Remove '+(kind==='cash'?'pool share':'external prize')+' '+(i+1)});}
     const addCash=d&&nextPlace(d.cash), addExtra=d&&(nextPlace(d.external,d.cash)||nextPlace(d.external));
-    return h('section',{className:'pt-prize-editor-box','aria-label':'Prize schedule'},
-      h('label',{className:'prize-switch'},h('input',{type:'checkbox',checked:!!d,onChange:e=>update(e.target.checked?initialDraft(value):null)}),h('strong',null,'Customize prizes by finishing place')),
+    return h('section',{className:'pt-prize-editor-box','aria-label':PSLanguage.text("Prize schedule")},
+      h('label',{className:'prize-switch'},h('input',{type:'checkbox',checked:!!d,onChange:e=>update(e.target.checked?initialDraft(value):null)}),h('strong',null,PSLanguage.text("Customize prizes by finishing place"))),
       d&&h(React.Fragment,null,
-        h('h4',null,'Prize pool shares'),h('p',null,'Assign 100% of the chip pool to the places you choose. For an external-only event, leave the chip pool and its list empty.'),
-        d.cash.map((r,i)=>h('div',{key:i,className:'prize-pool-row'},rank('cash',r,i),field('Share (%)',input('cash',i,r,'percent',{inputMode:'decimal','aria-label':'Pool percentage '+(i+1)})),remove('cash',i))),
-        h('div',{className:'prize-toolbar'},button('Add pool share',()=>update({...d,cash:[...d.cash,{rank:String(addCash),percent:''}]}),{disabled:!addCash}),h('output',null,'Total ',number(d.cash.reduce((s,r)=>s+(Number(r.percent)||0),0)),'%')),
-        h('h4',null,'External prizes'),h('p',null,'The organizer delivers these awards. Their declared value is separate from the chip pool.'),
+        h('h4',null,PSLanguage.text("Prize pool shares")),h('p',null,PSLanguage.text("Assign 100% of the chip pool to the places you choose. For an external-only event, leave the chip pool and its list empty.")),
+        d.cash.map((r,i)=>h('div',{key:i,className:'prize-pool-row'},rank('cash',r,i),field(PSLanguage.text("Share (%)"),input('cash',i,r,'percent',{inputMode:'decimal','aria-label':'Pool percentage '+(i+1)})),remove('cash',i))),
+        h('div',{className:'prize-toolbar'},button('Add pool share',()=>update({...d,cash:[...d.cash,{rank:String(addCash),percent:''}]}),{disabled:!addCash}),h('output',null,(PSLanguage.text("Total")+" "),number(d.cash.reduce((s,r)=>s+(Number(r.percent)||0),0)),'%')),
+        h('h4',null,PSLanguage.text("External prizes")),h('p',null,PSLanguage.text("The organizer delivers these awards. Their declared value is separate from the chip pool.")),
         d.external.map((r,i)=>h('div',{key:i,className:'prize-external-row'},rank('external',r,i),
-          field('Prize name',input('external',i,r,'label',{maxLength:100,placeholder:'e.g. Smart TV','aria-label':'External prize name '+(i+1)})),
-          field('Declared value (optional)',input('external',i,r,'amount',{inputMode:'decimal','aria-label':'External prize value '+(i+1)})),
-          field('Currency',h('select',{'aria-label':'External prize currency '+(i+1),value:r.currency,onChange:e=>rowChange('external',i,'currency',e.target.value)},currencyCodes.map(c=>h('option',{key:c,value:c},c)))),remove('external',i))),
+          field(PSLanguage.text("Prize name"),input('external',i,r,'label',{maxLength:100,placeholder:'e.g. Smart TV','aria-label':'External prize name '+(i+1)})),
+          field(PSLanguage.text("Declared value (optional)"),input('external',i,r,'amount',{inputMode:'decimal','aria-label':'External prize value '+(i+1)})),
+          field(PSLanguage.text("Currency"),h('select',{'aria-label':(PSLanguage.text("External prize currency")+" ")+(i+1),value:r.currency,onChange:e=>rowChange('external',i,'currency',e.target.value)},currencyCodes.map(c=>h('option',{key:c,value:c},c)))),remove('external',i))),
         button('Add external prize',()=>update({...d,external:[...d.external,{rank:String(addExtra),label:'',amount:'',currency:'ILS'}]}),{disabled:!addExtra})
       ));
   }
@@ -137,15 +137,15 @@
     const plan=t.prizeSchedule, amounts=cashByRank(t), ranks=[...new Set([...plan.cash,...plan.external].map(r=>r.rank))].sort((a,b)=>a-b);
     const fieldSize=Object.values(t.players||{}).filter(p=>p&&!p.removed).length;
     const paid=t.prizeAsBonus?'bonus chips':'club chips';
-    return h('section',{className:'pt-prize-schedule','aria-label':'Tournament prize schedule'},
-      h('header',null,h('h4',null,'Prize schedule'),plan.cash.length>0&&h('span',null,number(t.prizePool),' ',paid)),
+    return h('section',{className:'pt-prize-schedule','aria-label':PSLanguage.text("Tournament prize schedule")},
+      h('header',null,h('h4',null,PSLanguage.text("Prize schedule")),plan.cash.length>0&&h('span',null,number(t.prizePool),' ',paid)),
       h('ol',null,ranks.map(rank=>{
         const cash=plan.cash.find(r=>r.rank===rank),external=awardAt(t,rank),unreached=t.status==='running'&&fieldSize>0&&rank>fieldSize;
-        return h('li',{key:rank,value:rank,'data-prize-rank':rank},h('span',{className:'prize-rank'},'Place '+rank),
-          h('span',{className:'prize-lines'},cash&&h('span',null,h('strong',null,unreached?'Outside the current field':number(amounts[rank-1])+' '+paid),h('small',null,number(cash.bps/100)+'% of scheduled pool')),
-            external&&h('span',null,h('strong',null,external.label),h('small',null,[describeAward(external).slice(external.label.length).replace(/^ · /,''),unreached?'Outside the current field':''].filter(Boolean).join(' · ')||'External prize'))));
-      })),plan.external.length>0&&h('p',null,'External prizes are delivered by the organizer.'),
-      plan.cash.length>0&&h('p',null,'If fewer players finish, the full pool is divided among the eligible pool places.'));
+        return h('li',{key:rank,value:rank,'data-prize-rank':rank},h('span',{className:'prize-rank'},PSLanguage.text("Place {0}",rank)),
+          h('span',{className:'prize-lines'},cash&&h('span',null,h('strong',null,unreached?PSLanguage.text("Outside the current field"):number(amounts[rank-1])+' '+paid),h('small',null,number(cash.bps/100)+PSLanguage.text("% of scheduled pool"))),
+            external&&h('span',null,h('strong',null,external.label),h('small',null,[describeAward(external).slice(external.label.length).replace(/^ · /,''),unreached?'Outside the current field':''].filter(Boolean).join(' · ')||PSLanguage.text("External prize")))));
+      })),plan.external.length>0&&h('p',null,PSLanguage.text("External prizes are delivered by the organizer.")),
+      plan.cash.length>0&&h('p',null,PSLanguage.text("If fewer players finish, the full pool is divided among the eligible pool places.")));
   }
   window.TournamentPrizes={Editor,Schedule,draftOf,validate,createSettings,editFields,describeAward,awardAt,cashByRank};
 })();

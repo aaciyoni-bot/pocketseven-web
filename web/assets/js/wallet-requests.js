@@ -22,7 +22,7 @@
           loaded.push(...page.rows);cursor=page.nextCursor;seen.add(cursor);
         } while (cursor);
         setRows(loaded);setComplete(true);
-      })().catch(e => {if(active)setMessage(e.message || 'Could not read requests.');}).finally(() => {if(active)setLoading(false);});
+      })().catch(e => {if(active)setMessage(e.message || PSLanguage.text("Could not read requests."));}).finally(() => {if(active)setLoading(false);});
       return () => {active=false;};
     },[clubId,uid,queue,version]);
     const submit = async (op,row) => {
@@ -40,28 +40,28 @@
         } else payload.id=row.id;
         await call('pkWalletRequest',payload);
         if(op==='submit')root.sessionStorage.removeItem(storageKey);
-        if(alive.current) {setAmount('');setMessage(op==='submit'?'Request submitted.':op==='approve'?'Transfer approved.':'Request rejected.');refresh(n=>n+1);refreshBalance?.();}
-      } catch(e) {if(alive.current){setMessage(e.message || 'Request could not be confirmed. Refresh to check its status.');refresh(n=>n+1);}}
+        if(alive.current) {setAmount('');setMessage(op==='submit'?PSLanguage.text("Request submitted."):op==='approve'?PSLanguage.text("Transfer approved."):PSLanguage.text("Request rejected."));refresh(n=>n+1);refreshBalance?.();}
+      } catch(e) {if(alive.current){setMessage(e.message || PSLanguage.text("Request could not be confirmed. Refresh to check its status."));refresh(n=>n+1);}}
       finally {lock.current=false;if(alive.current)setBusy(false);}
     };
     const button='btn-outline rounded-xl px-3 py-2', input='bg-slate-900 rounded-lg px-2 py-2 text-white border border-white/20';
     const visible=rows.filter(r=>(filter==='all'||r.status===filter)&&[r.id,r.name,r.direction,r.amount].some(v=>String(v).toLowerCase().includes(search.trim().toLowerCase())));
-    return h('section',{className:'glass-panel p-4 my-3 rounded-xl space-y-3','aria-label':queue?'Club transfer requests':'My transfer requests'},
-      h('h3',{className:'font-bold'},queue?'Pending transfer requests':'My chip requests'),
+    return h('section',{className:'glass-panel p-4 my-3 rounded-xl space-y-3','aria-label':queue?PSLanguage.text("Club transfer requests"):PSLanguage.text("My transfer requests")},
+      h('h3',{className:'font-bold'},queue?PSLanguage.text("Pending transfer requests"):PSLanguage.text("My chip requests")),
       !queue&&h('form',{className:'flex gap-2 flex-wrap',onSubmit:e=>{e.preventDefault();submit('submit');}},
-        h('select',{'aria-label':'Request type',className:input,value:direction,onChange:e=>setDirection(e.target.value)},h('option',{value:'deposit'},'Add chips'),h('option',{value:'withdraw'},'Withdraw chips')),
-        h('input',{className:input,'aria-label':'Chip amount',type:'number',inputMode:'decimal',min:.01,max:10000000,step:.01,required:true,value:amount,onChange:e=>setAmount(e.target.value),placeholder:'Chips'}),
-        h('button',{type:'submit',className:button,disabled:busy||!complete||rows.some(r=>r.status==='pending')},'Send request'),
-        h('p',{className:'text-xs w-full'},'0.01–10,000,000 chips per request. No fee. Withdrawals use available regular chips when approved.')),
-      h('button',{className:button,type:'button',disabled:loading||busy,onClick:()=>{setMessage('');refresh(n=>n+1);}},'Refresh requests'),
-      loading&&h('p',{role:'status'},'Loading requests…'),message&&h('p',{role:'status'},message),
-      rows.length>0&&h('div',{className:'flex flex-wrap gap-2'},h('input',{className:input,'aria-label':'Search requests',placeholder:'Search requests',value:search,onChange:e=>setSearch(e.target.value)}),
-        !queue&&h('select',{className:input,'aria-label':'Request status',value:filter,onChange:e=>setFilter(e.target.value)},['all','pending','approved','rejected'].map(s=>h('option',{key:s,value:s},s)))),
-      complete&&!visible.length&&h('p',null,rows.length?'No matching requests.':'No requests.'),
-      visible.map(r=>h('article',{key:r.id,className:'border-t border-white/10 pt-2'},h('strong',null,(queue?r.name+' · ':'')+(r.direction==='withdraw'?'Withdraw':'Add')+' '+r.amount.toLocaleString('en-US')+' chips'),
+        h('select',{'aria-label':PSLanguage.text("Request type"),className:input,value:direction,onChange:e=>setDirection(e.target.value)},h('option',{value:'deposit'},PSLanguage.text("Add chips")),h('option',{value:'withdraw'},PSLanguage.text("Withdraw chips"))),
+        h('input',{className:input,'aria-label':PSLanguage.text("Chip amount"),type:'number',inputMode:'decimal',min:.01,max:10000000,step:.01,required:true,value:amount,onChange:e=>setAmount(e.target.value),placeholder:PSLanguage.text("Chips")}),
+        h('button',{type:'submit',className:button,disabled:busy||!complete||rows.some(r=>r.status==='pending')},PSLanguage.text("Send request")),
+        h('p',{className:'text-xs w-full'},PSLanguage.text("0.01–10,000,000 chips per request. No fee. Withdrawals use available regular chips when approved."))),
+      h('button',{className:button,type:'button',disabled:loading||busy,onClick:()=>{setMessage('');refresh(n=>n+1);}},PSLanguage.text("Refresh requests")),
+      loading&&h('p',{role:'status'},PSLanguage.text("Loading requests…")),message&&h('p',{role:'status'},message),
+      rows.length>0&&h('div',{className:'flex flex-wrap gap-2'},h('input',{className:input,'aria-label':PSLanguage.text("Search requests"),placeholder:PSLanguage.text("Search requests"),value:search,onChange:e=>setSearch(e.target.value)}),
+        !queue&&h('select',{className:input,'aria-label':PSLanguage.text("Request status"),value:filter,onChange:e=>setFilter(e.target.value)},['all','pending','approved','rejected'].map(s=>h('option',{key:s,value:s},s)))),
+      complete&&!visible.length&&h('p',null,rows.length?PSLanguage.text("No matching requests."):PSLanguage.text("No requests.")),
+      visible.map(r=>h('article',{key:r.id,className:'border-t border-white/10 pt-2'},h('strong',null,(queue?r.name+' · ':'')+(r.direction==='withdraw'?PSLanguage.text("Withdraw"):PSLanguage.text("Add"))+' '+r.amount.toLocaleString('en-US')+(" "+PSLanguage.text("chips"))),
         h('p',{className:'text-xs'},new Date(r.createdAt).toLocaleString()+' · '+r.status),
-        h('details',null,h('summary',null,'Request details'),h('p',null,'Reference '+r.id),h('p',null,'Fee '+r.fee),r.reviewedAt&&h('p',null,'Reviewed '+new Date(r.reviewedAt).toLocaleString())),
-        queue&&h('div',{className:'flex gap-2'},['approve','reject'].map(op=>h('button',{key:op,type:'button',className:button,disabled:busy||loading,onClick:()=>submit(op,r)},op==='approve'?'Approve':'Reject'))))));
+        h('details',null,h('summary',null,PSLanguage.text("Request details")),h('p',null,(PSLanguage.text("Reference")+" ")+r.id),h('p',null,(PSLanguage.text("Fee")+" ")+r.fee),r.reviewedAt&&h('p',null,(PSLanguage.text("Reviewed")+" ")+new Date(r.reviewedAt).toLocaleString())),
+        queue&&h('div',{className:'flex gap-2'},['approve','reject'].map(op=>h('button',{key:op,type:'button',className:button,disabled:busy||loading,onClick:()=>submit(op,r)},op==='approve'?PSLanguage.text("Approve"):PSLanguage.text("Reject")))))));
   }
   function AccountMovements({clubId,call}) {
     const {createElement:h,useState,useEffect}=root.React;
@@ -81,7 +81,7 @@
           loaded.push(...page.records);cursor=page.nextCursor;seen.add(cursor);
         }while(cursor);
         setRecords(loaded.sort((a,b)=>b.at-a.at||a.id.localeCompare(b.id)));
-      })().catch(()=>{if(active)setError('Could not load your account history.');});
+      })().catch(()=>{if(active)setError(PSLanguage.text("Could not load your account history."));});
       return ()=>{active=false;};
     },[open,revision,clubId]);
     const date=r=>r.at?new Date(r.at).toISOString():'';
@@ -92,15 +92,15 @@
       a.href=url;a.download='pocketseven-chip-movements.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
     };
     const button='btn-outline rounded-lg px-3 py-2',input='bg-slate-900 rounded-lg p-2';
-    return h('section',{className:'glass-panel p-4 rounded-xl my-3'},h('button',{type:'button',className:button,'aria-expanded':open,onClick:()=>setOpen(!open)},'Account movements'),
-      open&&h(root.React.Fragment,null,error?h('p',{role:'alert'},error,h('button',{className:button,onClick:()=>retry(n=>n+1)},'Retry')):records===null?h('p',{role:'status'},'Loading account history…'):
+    return h('section',{className:'glass-panel p-4 rounded-xl my-3'},h('button',{type:'button',className:button,'aria-expanded':open,onClick:()=>setOpen(!open)},PSLanguage.text("Account movements")),
+      open&&h(root.React.Fragment,null,error?h('p',{role:'alert'},error,h('button',{className:button,onClick:()=>retry(n=>n+1)},PSLanguage.text("Retry"))):records===null?h('p',{role:'status'},PSLanguage.text("Loading account history…")):
         h(root.React.Fragment,null,h('div',{className:'flex flex-wrap gap-2 my-2'},
-          h('input',{className:input,'aria-label':'Search account movements',placeholder:'Date, amount or reference',value:search,onChange:e=>{setSearch(e.target.value);setLimit(30);}}),
-          h('select',{className:input,'aria-label':'Movement direction',value:filter,onChange:e=>{setFilter(e.target.value);setLimit(30);}},[['all','All movements'],['in','Chips in'],['out','Chips out']].map(([v,label])=>h('option',{key:v,value:v},label))),
-          h('button',{className:button,disabled:!rows.length,onClick:exportCsv},'Export CSV')),
-          !rows.length&&h('p',null,'No matching movements.'),
-          rows.slice(0,limit).map(r=>h('details',{key:r.id,className:'border-t border-white/10 py-2'},h('summary',null,(r.at?new Date(r.at).toLocaleDateString():'')+' · '+r.type+' · '+(r.amount>0?'+':'')+r.amount),h('p',null,date(r)),h('p',null,'Reference '+r.id))),
-          rows.length>limit&&h('button',{className:button,onClick:()=>setLimit(limit+30)},'Show more'))));
+          h('input',{className:input,'aria-label':PSLanguage.text("Search account movements"),placeholder:PSLanguage.text("Date, amount or reference"),value:search,onChange:e=>{setSearch(e.target.value);setLimit(30);}}),
+          h('select',{className:input,'aria-label':PSLanguage.text("Movement direction"),value:filter,onChange:e=>{setFilter(e.target.value);setLimit(30);}},[['all','All movements'],['in','Chips in'],['out','Chips out']].map(([v,label])=>h('option',{key:v,value:v},label))),
+          h('button',{className:button,disabled:!rows.length,onClick:exportCsv},PSLanguage.text("Export CSV"))),
+          !rows.length&&h('p',null,PSLanguage.text("No matching movements.")),
+          rows.slice(0,limit).map(r=>h('details',{key:r.id,className:'border-t border-white/10 py-2'},h('summary',null,(r.at?new Date(r.at).toLocaleDateString():'')+' · '+r.type+' · '+(r.amount>0?'+':'')+r.amount),h('p',null,date(r)),h('p',null,(PSLanguage.text("Reference")+" ")+r.id))),
+          rows.length>limit&&h('button',{className:button,onClick:()=>setLimit(limit+30)},PSLanguage.text("Show more")))));
   }
   root.AccountMovements=AccountMovements;
   root.WalletRequests=WalletRequests;

@@ -67,7 +67,7 @@
       lock.current=true;setBusy(true);setError('');
       if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()};
       try{await task(request.current.id);if(alive.current){request.current=null;window.PokerUnions.signal();}}
-      catch(e){if(alive.current){setError(e.message||'Could not update this table.');resource.retry();}}
+      catch(e){if(alive.current){setError(e.message||PSLanguage.text("Could not update this table."));resource.retry();}}
       finally{if(alive.current){lock.current=false;setBusy(false);}}
     };
     const join=t=>{
@@ -78,31 +78,31 @@
     const valid=buy && /^\d+(\.\d{1,2})?$/.test(amount) && Number(amount)>0 && Number(amount)>=buyInMin(buy.settings||{}) && Number(amount)<=buyInMax(buy.settings||{}) && Number(amount)<=Number(user.balance||0);
     const game=t=>gameOf(t);
     const name=t=>t.settings?.tableName||t.settings?.name||game(t);
-    return h('section',{className:'pu-tables','aria-label':'Union tables'},h('h3',null,'Union cash tables'),
-      resource.error&&h('div',{role:'alert'},resource.error,' ',h('button',{type:'button',onClick:resource.retry},'Retry')),
-      !host&&!resource.data&&!resource.error?h('p',{role:'status'},'Loading tables…'):
+    return h('section',{className:'pu-tables','aria-label':PSLanguage.text("Union tables")},h('h3',null,PSLanguage.text("Union cash tables")),
+      resource.error&&h('div',{role:'alert'},resource.error,' ',h('button',{type:'button',onClick:resource.retry},PSLanguage.text("Retry"))),
+      !host&&!resource.data&&!resource.error?h('p',{role:'status'},PSLanguage.text("Loading tables…")):
       partner.length?h('ul',null,partner.map((t,index,all)=>h('li',{key:t.id||t.docId,className:'pu-row','data-lobby-game':gameOf(t)},
-        h('span',null,h('strong',{dir:'auto'},name(t)),h('small',null,(t.hostClubName||t.clubName||'Union Master')+' · '+game(t)+' · '+Object.keys(t.players||{}).length+'/'+(t.settings?.maxPlayers||6)+' seats')),
-        h('button',{type:'button',disabled:busy||(!t.viewerSeated && (t.closeRequested||Object.keys(t.players||{}).length>=(t.settings?.maxPlayers||6))),onClick:()=>join(t)},t.viewerSeated?'Resume':'Buy in')))):
-      (host||(resource.data&&!resource.next))&&h('p',{className:'pu-muted'},host?'Your shared tables appear in the member clubs’ lobbies.':variant&&variant!=='all'?'No matching shared tables.':'The Union Master has no shared cash tables available.'),
-      resource.next&&!host&&h('button',{type:'button',onClick:resource.more,disabled:resource.busy||busy},resource.loadingMore?'Loading more…':'Load more tables'),
-      options.length>0&&h('details',null,h('summary',null,'Share a home table'),h('ul',null,options.map(t=>{
+        h('span',null,h('strong',{dir:'auto'},name(t)),h('small',null,(t.hostClubName||t.clubName||PSLanguage.text("Union Master"))+' · '+game(t)+' · '+Object.keys(t.players||{}).length+'/'+(t.settings?.maxPlayers||6)+(" "+PSLanguage.text("seats")))),
+        h('button',{type:'button',disabled:busy||(!t.viewerSeated && (t.closeRequested||Object.keys(t.players||{}).length>=(t.settings?.maxPlayers||6))),onClick:()=>join(t)},t.viewerSeated?PSLanguage.text("Resume"):PSLanguage.text("Buy in"))))):
+      (host||(resource.data&&!resource.next))&&h('p',{className:'pu-muted'},host?PSLanguage.text("Your shared tables appear in the member clubs’ lobbies."):variant&&variant!=='all'?PSLanguage.text("No matching shared tables."):PSLanguage.text("The Union Master has no shared cash tables available.")),
+      resource.next&&!host&&h('button',{type:'button',onClick:resource.more,disabled:resource.busy||busy},resource.loadingMore?PSLanguage.text("Loading more…"):PSLanguage.text("Load more tables")),
+      options.length>0&&h('details',null,h('summary',null,PSLanguage.text("Share a home table")),h('ul',null,options.map(t=>{
         const shared=t.unionId===badge.id;
         const tableId=t.docId||t.id;
-        return h('li',{key:tableId,className:'pu-row'},h('span',{dir:'auto'},name(t)),h('button',{type:'button',disabled:busy || (shared && (Object.keys(t.players||{}).length>0 || !!t.waitlist?.length)),onClick:()=>handle(JSON.stringify([tableId,shared]),rid=>call('pkUnionPlay',{op:'share',clubId,tableId,enabled:!shared,requestId:rid}))},shared?'Stop sharing':'Share with union'));
+        return h('li',{key:tableId,className:'pu-row'},h('span',{dir:'auto'},name(t)),h('button',{type:'button',disabled:busy || (shared && (Object.keys(t.players||{}).length>0 || !!t.waitlist?.length)),onClick:()=>handle(JSON.stringify([tableId,shared]),rid=>call('pkUnionPlay',{op:'share',clubId,tableId,enabled:!shared,requestId:rid}))},shared?PSLanguage.text("Stop sharing"):PSLanguage.text("Share with union")));
       }))),
       error&&!buy&&h('p',{role:'alert'},error),
-      buy&&h(Dialog,{title:'Buy in to '+name(buy),busy,onClose:()=>{if(!lock.current){setBuy(null);setError('');}}},h('form',{className:'pu-dialog',onSubmit:e=>{
+      buy&&h(Dialog,{title:(PSLanguage.text("Buy in to")+" ")+name(buy),busy,onClose:()=>{if(!lock.current){setBuy(null);setError('');}}},h('form',{className:'pu-dialog',onSubmit:e=>{
         e.preventDefault();if(!valid)return;
         handle(JSON.stringify(['join',buy.docId,clubId,amount]),async rid=>{
           await call('pkSeat',{op:'join',tableId:buy.docId,homeClubId:clubId,amount:Number(amount),requestId:rid});
           if(alive.current){setBuy(null);onOpen(buy);}
         });
-      }},h('p',null,'Paid from your '+club.name+' balance of '+money(user.balance||0)+'.'),
-        h('label',{className:'pu-field'},'Buy-in amount',h('input',{type:'number',inputMode:'decimal',required:true,step:'.01',min:buyInMin(buy.settings||{}),max:buyInMax(buy.settings||{}),value:amount,onChange:e=>setAmount(e.target.value)})),
-        h('small',null,'Table limits '+money(buyInMin(buy.settings||{}))+' – '+money(buyInMax(buy.settings||{}))),
-        error&&h('p',{role:'alert'},error),h('div',{className:'pu-actions'},h('button',{type:'button',disabled:busy,onClick:()=>{setBuy(null);setError('');}},'Cancel'),
-          h('button',{className:'pu-primary',disabled:busy||!valid},busy?'Joining…':'Confirm buy-in')))));
+      }},h('p',null,(PSLanguage.text("Paid from your")+" ")+club.name+' balance of '+money(user.balance||0)+'.'),
+        h('label',{className:'pu-field'},PSLanguage.text("Buy-in amount"),h('input',{type:'number',inputMode:'decimal',required:true,step:'.01',min:buyInMin(buy.settings||{}),max:buyInMax(buy.settings||{}),value:amount,onChange:e=>setAmount(e.target.value)})),
+        h('small',null,(PSLanguage.text("Table limits")+" ")+money(buyInMin(buy.settings||{}))+' – '+money(buyInMax(buy.settings||{}))),
+        error&&h('p',{role:'alert'},error),h('div',{className:'pu-actions'},h('button',{type:'button',disabled:busy,onClick:()=>{setBuy(null);setError('');}},PSLanguage.text("Cancel")),
+          h('button',{className:'pu-primary',disabled:busy||!valid},busy?PSLanguage.text("Joining…"):PSLanguage.text("Confirm buy-in"))))));
   }
   window.PokerUnionTables={Tables};
 })(window,window.React);

@@ -77,21 +77,21 @@
   function Counts({card,club}) {
     const stat=(key,label,icon)=>h('span',{className:'pu-stat'},
       h('span',{className:'pu-stat-value'},h(Mark,{name:icon}),h('b',null,numberText(card?.[key]))),
-      h('span',{className:'pu-stat-label'},label));
-    return h('span',{className:'pu-counts',role:'group','aria-label':(card?.id||club?.unionBadge?.id)?'Union activity':'Club activity',title:countsHint},
+      h('span',{className:'pu-stat-label'},PSLanguage.text(label)));
+    return h('span',{className:'pu-counts',role:'group','aria-label':(card?.id||club?.unionBadge?.id)?PSLanguage.text("Union activity"):PSLanguage.text("Club activity"),title:countsHint},
       h('span',{className:'pu-live-counts'},stat('playingNow','Playing now','people'),stat('openTables','Open tables','table')),
-      h('span',{className:'pu-total'},h('span',null,'Total players'),h('strong',null,numberText(card?.totalPlayers)),(card?.id||club?.unionBadge?.id)&&h('span',{className:'pu-pool'},'Union pool')));
+      h('span',{className:'pu-total'},h('span',null,PSLanguage.text("Total players")),h('strong',null,numberText(card?.totalPlayers)),(card?.id||club?.unionBadge?.id)&&h('span',{className:'pu-pool'},PSLanguage.text("Union pool"))));
   }
   function CountHelp({error,onRetry}) {
     return h('div',{className:'pu-count-help'},
-      h('details',null,h('summary',null,'About these counts'),h('p',null,countsHint)),
-      error&&h('div',{role:'status'},'Activity counts are unavailable. ',button('Retry',onRetry)));
+      h('details',null,h('summary',null,PSLanguage.text("About these counts")),h('p',null,countsHint)),
+      error&&h('div',{role:'status'},(PSLanguage.text("Activity counts are unavailable.")+" "),button('Retry',onRetry)));
   }
   function PickerCard({club,card,code,owner}) {
     return h('div',{className:'pu-picker-card'},
       h('span',{className:'pu-picker-art'},club.logo?h('img',{src:club.logo,alt:'',draggable:false,decoding:'async'}):
         h('span',{className:'pu-picker-monogram','aria-hidden':true},(club.name||'Club').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0)).join('').toUpperCase()),h(Badge,{club,card,compact:true})),
-      h('span',{className:'pu-picker-identity'},h('strong',{dir:'auto'},club.name),h('span',null,'ID ',code,owner?' · Your club':'')),
+      h('span',{className:'pu-picker-identity'},h('strong',{dir:'auto'},club.name),h('span',null,'ID ',code,owner?(" "+PSLanguage.text("· Your club")):'')),
       h(Counts,{card,club}));
   }
   function Discovery({clubs,uid,call,onSelect}) {
@@ -100,8 +100,8 @@
     const found=publicClubs.filter(c=>(c.name+' '+(c.unionBadge?.name||'')).toLowerCase().includes(query.trim().toLowerCase()));
     const summary=useCards(found.slice(0,limit),uid,call),cards=summary.data||{};
     if(!publicClubs.length)return null;
-    return h('section',{className:'pu-directory','aria-label':'Discover clubs'},
-      h('h2',null,'Discover clubs'),field('Find a club or union',{type:'search',value:query,onChange:e=>{setQuery(e.target.value);setLimit(8);}}),
+    return h('section',{className:'pu-directory','aria-label':PSLanguage.text("Discover clubs")},
+      h('h2',null,PSLanguage.text("Discover clubs")),field(PSLanguage.text("Find a club or union"),{type:'search',value:query,onChange:e=>{setQuery(e.target.value);setLimit(8);}}),
       h(CountHelp,{error:summary.error,onRetry:summary.retry}),
       found.length?h('ul',{className:'pu-directory-grid'},found.slice(0,limit).map(c=>h('li',{key:c.id},
         button(h(React.Fragment,null,c.logo?h('img',{src:c.logo,alt:''}):h('span',{className:'pu-monogram','aria-hidden':true},(c.name||'C').slice(0,1)),
@@ -110,7 +110,7 @@
       found.length>limit&&button('More clubs',()=>setLimit(n=>n+8)));
   }
   function Roster({union}) {
-    return h('details',{className:'pu-roster'},h('summary',null,fmtCount(union.clubCount)+' clubs · '+fmtCount(union.playerCount)+' players'),
+    return h('details',{className:'pu-roster'},h('summary',null,fmtCount(union.clubCount)+(" "+PSLanguage.text("clubs ·")+" ")+fmtCount(union.playerCount)+(" "+PSLanguage.text("players"))),
       h('ul',null,(union.clubs||[]).map(c=>h('li',{key:c.clubId},h('span',{dir:'auto'},c.name),h('small',null,roleName(c.role))))));
   }
   function Rate({value,onChange,label='Club share of its players’ rake'}) {
@@ -126,8 +126,8 @@
   function TermsRow({term,edit,run,busy}) {
     const [rate,setRate]=useState(pct(term.clubRakeShareBps));
     useEffect(()=>{setRate(pct(term.clubRakeShareBps));},[term.rateVersion,term.clubRakeShareBps]);
-    return h('li',{className:'pu-box'},h('strong',{dir:'auto'},term.name),h('span',null,pct(term.clubRakeShareBps)+'% club share'),
-      edit&&h('details',null,h('summary',null,'Change future rate'),h(Rate,{value:rate,onChange:setRate}),
+    return h('li',{className:'pu-box'},h('strong',{dir:'auto'},term.name),h('span',null,pct(term.clubRakeShareBps)+PSLanguage.text("% club share")),
+      edit&&h('details',null,h('summary',null,PSLanguage.text("Change future rate")),h(Rate,{value:rate,onChange:setRate}),
         button('Save rate for future hands',()=>run('setRakeShare',{targetClubId:term.clubId,expectedEpoch:term.epoch,expectedRateVersion:term.rateVersion,clubRakeShareBps:parseBps(rate)}),
           {disabled:busy||parseBps(rate)===null||parseBps(rate)===term.clubRakeShareBps})));
   }
@@ -136,12 +136,12 @@
     const members=useRead(open?clubId:'',()=>call('pkClubDirectory',{clubId,directoryOnly:true}));
     const candidates=(members.data?.members || members.data?.users || []).filter(m=>m.uid && m.status==='approved' && !m.isBot && !managers.some(x=>x.uid===m.uid) &&
       (m.username+' '+m.playerId).toLowerCase().includes(query.toLowerCase()));
-    return h('section',{className:'pu-group'},h('h3',null,'Union managers'),
+    return h('section',{className:'pu-group'},h('h3',null,PSLanguage.text("Union managers")),
       h('ul',null,managers.map(m=>h('li',{key:m.uid,className:'pu-row'},h('span',null,m.name||m.playerId||m.uid),button('Revoke',()=>run('revokeManager',{targetUid:m.uid}),{disabled:busy,'aria-label':'Revoke '+m.name})))),
       button('Assign manager',()=>setOpen(v=>!v),{'aria-expanded':open}),open&&h('div',null,
-        field('Find an approved master-club member',{type:'search',value:query,onChange:e=>{setQuery(e.target.value);setChoice('');}}),
-        members.error?info(members.error,true):!members.data?info('Loading members…'):h('label',{className:'pu-field'},'Member',
-          h('select',{'aria-label':'Member',value:choice,onChange:e=>setChoice(e.target.value)},h('option',{value:''},'Select a member'),candidates.map(m=>h('option',{key:m.uid,value:m.uid},(m.username||m.uid)+(m.playerId?' · '+m.playerId:''))))),
+        field(PSLanguage.text("Find an approved master-club member"),{type:'search',value:query,onChange:e=>{setQuery(e.target.value);setChoice('');}}),
+        members.error?info(members.error,true):!members.data?info('Loading members…'):h('label',{className:'pu-field'},PSLanguage.text("Member"),
+          h('select',{'aria-label':PSLanguage.text("Member"),value:choice,onChange:e=>setChoice(e.target.value)},h('option',{value:''},PSLanguage.text("Select a member")),candidates.map(m=>h('option',{key:m.uid,value:m.uid},(m.username||m.uid)+(m.playerId?' · '+m.playerId:''))))),
         button('Grant union access',async()=>{if(await run('grantManager',{targetUid:choice})){setOpen(false);setChoice('');}},{disabled:busy||!choice})));
   }
   function Hub({club,user,call,Dialog,showToast,location='lobby'}) {
@@ -161,16 +161,16 @@
         await call('pkUnionAdmin',{...args,requestId:retryKey.current.requestId});
         if(!mounted.current)return false;
         retryKey.current=null;setConfirm(null);setLookup(null);setName('');setCode('');signal();
-        showToast?.(({create:'Union created.',request:'Application sent.',approve:'Club approved.',reject:'Application rejected.',withdraw:'Application withdrawn.',setRakeShare:'Rate saved for future hands.'})[op]||'Union updated.','success');
+        showToast?.(({create:'Union created.',request:'Application sent.',approve:'Club approved.',reject:'Application rejected.',withdraw:'Application withdrawn.',setRakeShare:'Rate saved for future hands.'})[op]||PSLanguage.text("Union updated."),'success');
         return true;
-      }catch(err){if(mounted.current){setError(err.message||'Could not update the union.');resource.retry();}return false;}
+      }catch(err){if(mounted.current){setError(err.message||PSLanguage.text("Could not update the union."));resource.retry();}return false;}
       finally{if(mounted.current){lock.current=false;setBusy(false);}}
     };
     const find=async()=>{
       if(!/^\d{5}$/.test(code))return;
       const ticket=++serial.current;setError('');setLookup(null);
-      try{const r=await call('pkUnionView',{clubId,unionId:code});if(mounted.current&&serial.current===ticket){setLookup(r.lookup);if(!r.lookup)setError('No active union has this code.');}}
-      catch(err){if(mounted.current&&serial.current===ticket)setError(err.message||'Unable to find that union.');}
+      try{const r=await call('pkUnionView',{clubId,unionId:code});if(mounted.current&&serial.current===ticket){setLookup(r.lookup);if(!r.lookup)setError(PSLanguage.text("No active union has this code."));}}
+      catch(err){if(mounted.current&&serial.current===ticket)setError(err.message||PSLanguage.text("Unable to find that union."));}
     };
     if(!knownOwner && !club.unionBadge && !union && !permissions.manageUnion)return null;
     const pending=data?.incoming?.length||0;
@@ -183,35 +183,35 @@
       (union?.name||club.unionBadge?.name||(location==='admin'?'Union management':'Club union'));
     return h('div',{className:'pu-hub'},button(h(React.Fragment,null,
       publicBadge?h(Badge,{card:affiliation}):h(React.Fragment,null,h(Mark,{name:'link'}),h('span',null,hubLabel)),
-      !publicBadge&&union&&h('small',null,roleName(data.role)+' · '+fmtCount(union.playerCount)+' players'),
-      pending>0&&h('b',{className:'pu-pending'},pending+' pending')),
+      !publicBadge&&union&&h('small',null,roleName(data.role)+' · '+fmtCount(union.playerCount)+(" "+PSLanguage.text("players"))),
+      pending>0&&h('b',{className:'pu-pending'},pending+(" "+PSLanguage.text("pending")))),
       ()=>{setOpen(true);resource.retry();},{'aria-haspopup':'dialog','aria-label':hubLabel+(pending?' · '+pending+' pending requests':'')}),
-      open&&h(Dialog,{title:publicBadge?hubLabel:(union?.name||'Club union'),busy,onClose:close},
+      open&&h(Dialog,{title:publicBadge?hubLabel:(union?.name||PSLanguage.text("Club union")),busy,onClose:close},
         h('div',{className:'pu-dialog'},
           h('div',{className:'pu-row'},h('strong',{dir:'auto'},club.name),button('Close',close,{disabled:busy})),
           resource.error&&h('div',null,info(resource.error,true),button('Retry',resource.retry)),
           !resource.error&&!data&&info('Loading union…'),
           error&&info(error,true),
-          data&&h(React.Fragment,null,h('div',{className:'pu-tabs','aria-label':'Union sections'},tabs.map(t=>button(t==='Requests'&&pending?'Requests ('+pending+')':t,()=>{setTab(t);setConfirm(null);},{key:t,'aria-pressed':actualTab===t}))),
+          data&&h(React.Fragment,null,h('div',{className:'pu-tabs','aria-label':PSLanguage.text("Union sections")},tabs.map(t=>button(t==='Requests'&&pending?'Requests ('+pending+')':t,()=>{setTab(t);setConfirm(null);},{key:t,'aria-pressed':actualTab===t}))),
             actualTab==='Union'&&(!union?
               permissions.clubOwner&&h(React.Fragment,null,outgoing?.status==='pending'?h('section',{className:'pu-group'},
-                h('h3',null,'Application pending'),h('p',null,outgoing.name+' · '+outgoing.unionId),button('Withdraw application',()=>run('withdraw',{unionId:outgoing.unionId,applicationId:outgoing.applicationId}),{disabled:busy})):
+                h('h3',null,PSLanguage.text("Application pending")),h('p',null,outgoing.name+' · '+outgoing.unionId),button('Withdraw application',()=>run('withdraw',{unionId:outgoing.unionId,applicationId:outgoing.applicationId}),{disabled:busy})):
                 h(React.Fragment,null,outgoing?.status==='rejected'&&info('Your application to '+outgoing.name+' was declined.'),
-                  h('form',{className:'pu-group',onSubmit:e=>{e.preventDefault();find();}},h('h3',null,'Join a union'),
-                    field('Five-digit union code',{inputMode:'numeric',pattern:'[0-9]{5}',maxLength:5,value:code,required:true,dir:'ltr',onChange:e=>{serial.current++;setLookup(null);setError('');setCode(e.target.value.replace(/\D/g,'').slice(0,5));}}),
-                    h('button',{type:'submit',disabled:busy||code.length!==5},'Find union'),
-                    lookup&&h('div',{className:'pu-box'},h('strong',null,lookup.name),h('small',null,'Union Master · '+lookup.masterClubName),
-                      h('p',{id:'pu-application-terms'},'Once approved, the Union Master opens and manages all tables and tournaments. Your club keeps managing its players, and games underway can finish.'),
+                  h('form',{className:'pu-group',onSubmit:e=>{e.preventDefault();find();}},h('h3',null,PSLanguage.text("Join a union")),
+                    field(PSLanguage.text("Five-digit union code"),{inputMode:'numeric',pattern:'[0-9]{5}',maxLength:5,value:code,required:true,dir:'ltr',onChange:e=>{serial.current++;setLookup(null);setError('');setCode(e.target.value.replace(/\D/g,'').slice(0,5));}}),
+                    h('button',{type:'submit',disabled:busy||code.length!==5},PSLanguage.text("Find union")),
+                    lookup&&h('div',{className:'pu-box'},h('strong',null,lookup.name),h('small',null,(PSLanguage.text("Union Master ·")+" ")+lookup.masterClubName),
+                      h('p',{id:'pu-application-terms'},PSLanguage.text("Once approved, the Union Master opens and manages all tables and tournaments. Your club keeps managing its players, and games underway can finish.")),
                       button('Apply to join',()=>run('request',{unionId:lookup.id}),{disabled:busy,className:'pu-primary','aria-describedby':'pu-application-terms'}))),
-                  h('form',{className:'pu-group',onSubmit:e=>{e.preventDefault();if(name.trim())run('create',{name:name.trim()});}},h('h3',null,'Create a union'),
-                    field('Union name',{required:true,minLength:2,maxLength:60,value:name,onChange:e=>setName(e.target.value)}),h('button',{className:'pu-primary',disabled:busy||name.trim().length<2},'Create union')))):
-              h('section',{className:'pu-group'},h('p',{className:'pu-code'},'Union code ',h('b',{dir:'ltr'},union.id),' ',button('Copy code',async()=>{try{await navigator.clipboard.writeText(union.id);showToast?.('Union code copied.','success');}catch{setError('Select the five-digit code to copy it.');}})),h(Roster,{union}),
-                (data.terms||[]).length>0&&h('div',null,h('h3',null,'Club rake shares'),h('ul',null,data.terms.map(term=>h(TermsRow,{key:term.clubId,term,edit:permissions.masterOwner&&term.clubId!==union.masterClubId,busy,run})))),
+                  h('form',{className:'pu-group',onSubmit:e=>{e.preventDefault();if(name.trim())run('create',{name:name.trim()});}},h('h3',null,PSLanguage.text("Create a union")),
+                    field(PSLanguage.text("Union name"),{required:true,minLength:2,maxLength:60,value:name,onChange:e=>setName(e.target.value)}),h('button',{className:'pu-primary',disabled:busy||name.trim().length<2},PSLanguage.text("Create union"))))):
+              h('section',{className:'pu-group'},h('p',{className:'pu-code'},(PSLanguage.text("Union code")+" "),h('b',{dir:'ltr'},union.id),' ',button('Copy code',async()=>{try{await navigator.clipboard.writeText(union.id);showToast?.(PSLanguage.text("Union code copied."),'success');}catch{setError(PSLanguage.text("Select the five-digit code to copy it."));}})),h(Roster,{union}),
+                (data.terms||[]).length>0&&h('div',null,h('h3',null,PSLanguage.text("Club rake shares")),h('ul',null,data.terms.map(term=>h(TermsRow,{key:term.clubId,term,edit:permissions.masterOwner&&term.clubId!==union.masterClubId,busy,run})))),
                 permissions.masterOwner&&h(Managers,{call,clubId,managers:data.managers||[],run,busy}),
-                permissions.masterOwner&&union.clubs?.some(c=>c.clubId!==clubId)&&h('details',null,h('summary',null,'Manage affiliated clubs'),h('ul',null,union.clubs.filter(c=>c.clubId!==clubId).map(c=>h('li',{key:c.clubId,className:'pu-row'},c.name,button('Remove',()=>setConfirm({op:'remove',targetClubId:c.clubId,expectedEpoch:data.terms?.find(t=>t.clubId===c.clubId)?.epoch,label:'Remove '+c.name+' from this union?'}),{disabled:busy}))))),
+                permissions.masterOwner&&union.clubs?.some(c=>c.clubId!==clubId)&&h('details',null,h('summary',null,PSLanguage.text("Manage affiliated clubs")),h('ul',null,union.clubs.filter(c=>c.clubId!==clubId).map(c=>h('li',{key:c.clubId,className:'pu-row'},c.name,button('Remove',()=>setConfirm({op:'remove',targetClubId:c.clubId,expectedEpoch:data.terms?.find(t=>t.clubId===c.clubId)?.epoch,label:'Remove '+c.name+' from this union?'}),{disabled:busy}))))),
                 permissions.clubOwner&&button(permissions.masterOwner?'Close union':'Leave union',()=>setConfirm({op:permissions.masterOwner?'close':'leave',expectedEpoch:data.terms?.find(t=>t.clubId===clubId)?.epoch,label:permissions.masterOwner?'Close this union?':'Leave this union?'}),{disabled:busy}),
                 confirm&&h('div',{className:'pu-box'},h('strong',null,confirm.label),h('div',{className:'pu-actions'},button('Cancel',()=>setConfirm(null)),button('Confirm',()=>run(confirm.op,{...(confirm.targetClubId?{targetClubId:confirm.targetClubId}:{}),...(confirm.expectedEpoch?{expectedEpoch:confirm.expectedEpoch}:{})}),{disabled:busy}))))),
-            actualTab==='Requests'&&h('section',{className:'pu-group'},h('h3',null,'Incoming club requests'),pending?h('ul',null,data.incoming.map(r=>h(Application,{key:r.applicationId,request:r,busy,run}))):info('No pending applications.')),
+            actualTab==='Requests'&&h('section',{className:'pu-group'},h('h3',null,PSLanguage.text("Incoming club requests")),pending?h('ul',null,data.incoming.map(r=>h(Application,{key:r.applicationId,request:r,busy,run}))):info('No pending applications.')),
             actualTab==='Reports'&&window.PokerUnionReports&&h(window.PokerUnionReports.Panel,{call,clubId,unionId:union?.id,user,clubs:union?.clubs||[]}),
             actualTab==='Club inbox'&&window.PokerUnionReports&&h(window.PokerUnionReports.Inbox,{call,clubId,user})
           ))));

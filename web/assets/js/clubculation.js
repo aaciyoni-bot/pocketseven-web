@@ -272,17 +272,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         cursor: 'pointer',
         fontWeight: 750
       }
-    }, "Report dates \xB7 View history"), /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Report dates · View history")), /*#__PURE__*/React.createElement("p", {
       className: "st-muted"
-    }, "The current cycle stays open until a manager closes it manually. Viewing history does not reset the cycle or change balances."), /*#__PURE__*/React.createElement("form", {
+    }, PSLanguage.text("The current cycle stays open until a manager closes it manually. Viewing history does not reset the cycle or change balances.")), /*#__PURE__*/React.createElement("form", {
       className: "st-filters",
-      "aria-label": "Report date range",
+      "aria-label": PSLanguage.text("Report date range"),
       onSubmit: e => {
         e.preventDefault();
         const fromAt = clubDayStart(from),
           toAt = clubDayStart(to, true);
         if (!Number.isFinite(fromAt) || !Number.isFinite(toAt) || fromAt >= toAt) {
-          setError('Choose a valid start and end date. The end date must be on or after the start date.');
+          setError(PSLanguage.text("Choose a valid start and end date. The end date must be on or after the start date."));
           return;
         }
         setError('');
@@ -291,12 +291,12 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           toAt
         });
       }
-    }, /*#__PURE__*/React.createElement("label", null, "From date", /*#__PURE__*/React.createElement("input", {
+    }, /*#__PURE__*/React.createElement("label", null, PSLanguage.text("From date"), /*#__PURE__*/React.createElement("input", {
       type: "date",
       required: true,
       value: from,
       onChange: e => setFrom(e.target.value)
-    })), /*#__PURE__*/React.createElement("label", null, "To date (inclusive)", /*#__PURE__*/React.createElement("input", {
+    })), /*#__PURE__*/React.createElement("label", null, PSLanguage.text("To date (inclusive)"), /*#__PURE__*/React.createElement("input", {
       type: "date",
       required: true,
       value: to,
@@ -304,17 +304,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     })), /*#__PURE__*/React.createElement("button", {
       disabled: busy,
       className: "st-primary"
-    }, "View date range")), error && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("View date range"))), error && /*#__PURE__*/React.createElement("p", {
       role: "alert",
       className: "st-error"
     }, error), /*#__PURE__*/React.createElement("p", {
       className: "st-muted"
-    }, "All dates use club time (Asia/Jerusalem). Both selected dates are included. Historical reports use cash-outs and completed tournaments recorded within the selected dates. Chips shown are the current balance."), range && /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("All dates use club time (Asia/Jerusalem). Both selected dates are included. Historical reports use cash-outs and completed tournaments recorded within the selected dates. Chips shown are the current balance.")), range && /*#__PURE__*/React.createElement("div", {
       className: "st-actions"
-    }, /*#__PURE__*/React.createElement("strong", null, "Date range \xB7 Read only \xB7 ", rangeDates(range)), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("strong", null, (PSLanguage.text("Date range · Read only ·")+" "), rangeDates(range)), /*#__PURE__*/React.createElement("button", {
       disabled: busy,
       onClick: onCurrent
-    }, "Back to current cycle")));
+    }, PSLanguage.text("Back to current cycle"))));
   }
   function previousCycle(data) {
     const current = (data.cycles || []).find(c => c.id === data.currentCycleId);
@@ -331,24 +331,24 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "st-cycle-picker"
     }, /*#__PURE__*/React.createElement("div", {
       className: "st-tabs",
-      "aria-label": "Cycle period"
+      "aria-label": PSLanguage.text("Cycle period")
     }, /*#__PURE__*/React.createElement("button", {
       type: "button",
       "aria-pressed": selected === data.currentCycleId,
       onClick: () => setCycleId('')
-    }, "Current cycle"), /*#__PURE__*/React.createElement("button", {
+    }, PSLanguage.text("Current cycle")), /*#__PURE__*/React.createElement("button", {
       type: "button",
       disabled: !previous,
       "aria-pressed": !!previous && selected === previous.id,
       onClick: () => setCycleId(previous.id)
-    }, "Previous cycle")), /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", null, "Older cycles"), /*#__PURE__*/React.createElement("label", null, "Cycle", /*#__PURE__*/React.createElement("select", {
-      "aria-label": "Select cycle",
+    }, PSLanguage.text("Previous cycle"))), /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", null, PSLanguage.text("Older cycles")), /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Cycle"), /*#__PURE__*/React.createElement("select", {
+      "aria-label": PSLanguage.text("Select cycle"),
       value: selected,
       onChange: e => setCycleId(e.target.value)
     }, data.cycles.map(c => /*#__PURE__*/React.createElement("option", {
       key: c.id,
       value: c.id
-    }, c.id === data.currentCycleId ? 'Current cycle' : c.id === previous?.id ? 'Previous cycle' : 'Cycle ' + c.number, " \xB7 ", date(c.startAt), " \xB7 ", status[c.status]))))));
+    }, c.id === data.currentCycleId ? PSLanguage.text("Current cycle") : c.id === previous?.id ? PSLanguage.text("Previous cycle") : (PSLanguage.text("Cycle")+" ") + c.number, " \xB7 ", date(c.startAt), " \xB7 ", status[c.status]))))));
   }
   const number = new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 2
@@ -533,7 +533,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         const selected = excel.sheets.find(s => s.name === base.name);
         const result = selected && searchReport(selected, term, searchCol);
         if (!result || !result.rows.length) {
-          setNotice('No results to export.');
+          setNotice(PSLanguage.text("No results to export."));
           return;
         }
         const name = report.filename.replace('pocketseven-agents-', 'POCKETSEVEN-CLUBCULATION-').replace('.xlsx', '-' + sheet.name.replace(/[^a-z0-9_-]/gi, '_') + '.xlsx');
@@ -542,21 +542,21 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           sheets: [result]
         });
       } catch {
-        setNotice(kind === 'print' ? 'Printing could not open. Try your web browser.' : 'The Excel file could not be downloaded. Please try again.');
+        setNotice(kind === 'print' ? PSLanguage.text("Printing could not open. Try your web browser.") : PSLanguage.text("The Excel file could not be downloaded. Please try again."));
       }
     }
     return /*#__PURE__*/React.createElement("section", {
       className: "cc-panel",
-      "aria-label": "Clubculation report"
+      "aria-label": PSLanguage.text("Clubculation report")
     }, /*#__PURE__*/React.createElement("div", {
       className: "cc-tools"
-    }, /*#__PURE__*/React.createElement("label", null, "Report", /*#__PURE__*/React.createElement("select", {
+    }, /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Report"), /*#__PURE__*/React.createElement("select", {
       value: base.name,
       onChange: e => select(e.target.value)
     }, report.sheets.map(s => /*#__PURE__*/React.createElement("option", {
       key: s.name,
       value: s.name
-    }, s.name === 'Agents' ? 'Agent summary' : s.name === 'Players' ? 'Player totals' : s.notes[0].replace(/^POCKETSEVEN — /, ''))))), /*#__PURE__*/React.createElement("label", null, base.name === 'Agents' ? 'Search agents' : 'Search players', /*#__PURE__*/React.createElement("input", {
+    }, s.name === 'Agents' ? PSLanguage.text("Agent summary") : s.name === 'Players' ? PSLanguage.text("Player totals") : s.notes[0].replace(/^POCKETSEVEN — /, ''))))), /*#__PURE__*/React.createElement("label", null, base.name === 'Agents' ? PSLanguage.text("Search agents") : PSLanguage.text("Search players"), /*#__PURE__*/React.createElement("input", {
       type: "search",
       value: query,
       onChange: e => {
@@ -568,37 +568,37 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     })), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => output('excel')
-    }, "Export Excel"), /*#__PURE__*/React.createElement("button", {
+    }, PSLanguage.text("Export Excel")), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => output('print')
-    }, "Print report")), global.__POCKETSEVEN_NATIVE__ && /*#__PURE__*/React.createElement("a", {
+    }, PSLanguage.text("Print report"))), global.__POCKETSEVEN_NATIVE__ && /*#__PURE__*/React.createElement("a", {
       className: "cc-browser",
       href: "https://pocketseven.com/backoffice.html",
       target: "_blank",
       rel: "noopener noreferrer"
-    }, "Open in browser to print or save files"), notice && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Open in browser to print or save files")), notice && /*#__PURE__*/React.createElement("p", {
       role: "alert"
     }, notice), /*#__PURE__*/React.createElement("h2", null, base.notes[0].replace(/^POCKETSEVEN — /, '')), /*#__PURE__*/React.createElement("p", {
       className: "cc-muted"
-    }, base.notes[1], " \xB7 ", sheet.rows.length, " rows"), sheet.rows.length ? /*#__PURE__*/React.createElement("div", {
+    }, base.notes[1], " \xB7 ", sheet.rows.length, (" "+PSLanguage.text("rows"))), sheet.rows.length ? /*#__PURE__*/React.createElement("div", {
       className: "cc-scroll"
     }, /*#__PURE__*/React.createElement(ReportTable, {
       sheet: preview
     })) : /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "No matching records."), pages > 1 && /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("No matching records.")), pages > 1 && /*#__PURE__*/React.createElement("div", {
       className: "cc-pager"
     }, /*#__PURE__*/React.createElement("button", {
       disabled: !shownPage,
       onClick: () => changeFilters({
         page: shownPage - 1
       })
-    }, "Previous"), /*#__PURE__*/React.createElement("span", null, shownPage + 1, " / ", pages), /*#__PURE__*/React.createElement("button", {
+    }, PSLanguage.text("Previous")), /*#__PURE__*/React.createElement("span", null, shownPage + 1, " / ", pages), /*#__PURE__*/React.createElement("button", {
       disabled: shownPage >= pages - 1,
       onClick: () => changeFilters({
         page: shownPage + 1
       })
-    }, "Next")));
+    }, PSLanguage.text("Next"))));
   }
 
   // Report amounts are integer hundredths of a chip, including signed net results.
@@ -823,20 +823,20 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           requestId: crypto.randomUUID()
         });
         if (!answer?.ok) throw Error('Could not save the agreement.');
-        setMessage('Agreement saved.');
+        setMessage(PSLanguage.text("Agreement saved."));
         global.dispatchEvent(new Event('pk-club-changed'));
       } catch (error) {
-        setMessage(error.message || 'Could not save the agreement.');
+        setMessage(error.message || PSLanguage.text("Could not save the agreement."));
       } finally {
         setPending(false);
       }
     }
     return /*#__PURE__*/React.createElement("details", {
       className: "st-panel"
-    }, /*#__PURE__*/React.createElement("summary", null, "Tournament entry agreement"), /*#__PURE__*/React.createElement("form", {
+    }, /*#__PURE__*/React.createElement("summary", null, PSLanguage.text("Tournament entry agreement")), /*#__PURE__*/React.createElement("form", {
       className: "st-filters",
       onSubmit: save
-    }, /*#__PURE__*/React.createElement("label", null, "Tournament rake (%)", /*#__PURE__*/React.createElement("input", {
+    }, /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Tournament rake (%)"), /*#__PURE__*/React.createElement("input", {
       required: true,
       type: "number",
       min: "1",
@@ -844,7 +844,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       step: "1",
       value: rate,
       onChange: e => setRate(e.target.value)
-    })), /*#__PURE__*/React.createElement("label", null, "Effective from", /*#__PURE__*/React.createElement("input", {
+    })), /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Effective from"), /*#__PURE__*/React.createElement("input", {
       required: true,
       type: "date",
       value: date,
@@ -852,7 +852,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     })), /*#__PURE__*/React.createElement("button", {
       disabled: pending,
       type: "submit"
-    }, "Save tournament agreement")), message && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Save tournament agreement"))), message && /*#__PURE__*/React.createElement("p", {
       role: "status"
     }, message));
   }
@@ -887,7 +887,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       max: "100",
       step: "0.01",
       value: value,
-      placeholder: "Use agreement",
+      placeholder: PSLanguage.text("Use agreement"),
       onChange: e => set(e.target.value)
     }));
     async function commit(value) {
@@ -899,7 +899,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         await save(part, value);
         onClose();
       } catch (e) {
-        setError(e.message || 'Could not save this row.');
+        setError(e.message || PSLanguage.text("Could not save this row."));
       } finally {
         pending.current = false;
         setBusy(false);
@@ -912,7 +912,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }
     }, /*#__PURE__*/React.createElement("fieldset", {
       disabled: busy
-    }, rateField('Cash rake (%)', cash, setCash), split && rateField('Tournament rake (% of eligible buy-ins)', tournament, setTournament), /*#__PURE__*/React.createElement("label", null, "Discount on player debt (chips)", /*#__PURE__*/React.createElement("input", {
+    }, rateField(PSLanguage.text("Cash rake (%)"), cash, setCash), split && rateField(PSLanguage.text("Tournament rake (% of eligible buy-ins)"), tournament, setTournament), /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Discount on player debt (chips)"), /*#__PURE__*/React.createElement("input", {
       type: "number",
       min: "0",
       step: "0.01",
@@ -926,20 +926,20 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       type: "checkbox",
       checked: excluded,
       onChange: e => setExcluded(e.target.checked)
-    }), "Exclude from this settlement"), /*#__PURE__*/React.createElement("p", {
+    }), PSLanguage.text("Exclude from this settlement")), /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, excluded ? 'Excluded from totals' : 'Result ' + summaryMoney(preview.result) + ' · Rake ' + summaryMoney(addCents(preview.cashRake, preview.tournamentRake))), /*#__PURE__*/React.createElement("div", {
+    }, excluded ? PSLanguage.text("Excluded from totals") : (PSLanguage.text("Result")+" ") + summaryMoney(preview.result) + (" "+PSLanguage.text("· Rake")+" ") + summaryMoney(addCents(preview.cashRake, preview.tournamentRake))), /*#__PURE__*/React.createElement("div", {
       className: "cc-edit-actions"
     }, /*#__PURE__*/React.createElement("button", {
       type: "submit",
       className: "st-primary"
-    }, busy ? 'Saving…' : 'Save changes'), /*#__PURE__*/React.createElement("button", {
+    }, busy ? PSLanguage.text("Saving…") : PSLanguage.text("Save changes")), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: onClose
-    }, "Cancel"), original && /*#__PURE__*/React.createElement("button", {
+    }, PSLanguage.text("Cancel")), original && /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => commit(null)
-    }, "Restore original row"))), error && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Restore original row")))), error && /*#__PURE__*/React.createElement("p", {
       role: "alert"
     }, error));
   }
@@ -970,7 +970,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }
     }, /*#__PURE__*/React.createElement("h3", {
       id: "cc-row-title"
-    }, "Edit settlement \xB7 ", /*#__PURE__*/React.createElement("bdi", null, part.name)), parts.length > 1 && /*#__PURE__*/React.createElement("label", null, "Agent", /*#__PURE__*/React.createElement("select", {
+    }, (PSLanguage.text("Edit settlement ·")+" "), /*#__PURE__*/React.createElement("bdi", null, part.name)), parts.length > 1 && /*#__PURE__*/React.createElement("label", null, PSLanguage.text("Agent"), /*#__PURE__*/React.createElement("select", {
       value: index,
       onChange: e => setIndex(Number(e.target.value))
     }, parts.map((p, i) => /*#__PURE__*/React.createElement("option", {
@@ -1093,7 +1093,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       call: call
     }), data.role === 'owner' && /*#__PURE__*/React.createElement("label", {
       className: "cc-summary-filter"
-    }, "Filter by agent", /*#__PURE__*/React.createElement("select", {
+    }, PSLanguage.text("Filter by agent"), /*#__PURE__*/React.createElement("select", {
       value: agent,
       onChange: e => {
         setEditing(null);
@@ -1101,16 +1101,16 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }
     }, /*#__PURE__*/React.createElement("option", {
       value: ""
-    }, "Entire club"), [...agents].sort((a, b) => a[1].localeCompare(b[1], 'en')).map(([id, name]) => /*#__PURE__*/React.createElement("option", {
+    }, PSLanguage.text("Entire club")), [...agents].sort((a, b) => a[1].localeCompare(b[1], 'en')).map(([id, name]) => /*#__PURE__*/React.createElement("option", {
       key: id,
       value: id
     }, name)), agent && !agents.has(agent) && /*#__PURE__*/React.createElement("option", {
       value: agent
-    }, "Selected agent"))), /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("Selected agent")))), /*#__PURE__*/React.createElement("div", {
       className: "cc-paper"
     }, /*#__PURE__*/React.createElement("header", null, /*#__PURE__*/React.createElement("h2", {
       id: "cc-summary-heading"
-    }, "Player settlement"), /*#__PURE__*/React.createElement("span", {
+    }, PSLanguage.text("Player settlement")), /*#__PURE__*/React.createElement("span", {
       dir: "ltr"
     }, summaryDates(start, end))), /*#__PURE__*/React.createElement("div", {
       className: "cc-summary-scroll",
@@ -1119,19 +1119,19 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       "aria-labelledby": "cc-summary-heading"
     }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Player"), split && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Player")), split && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Cash"), /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Cash")), /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Cash rake", cashRate !== null && /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('cashBps') ? 'default ' : '', cashRate, "%)")), /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Cash rake"), cashRate !== null && /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('cashBps') ? (PSLanguage.text("default")+" ") : '', cashRate, "%)")), /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Tournament"), /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Tournament")), /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Tournament rake", /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('tournamentBps') ? 'default ' : '', split.percent, "%)"))), /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Tournament rake"), /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('tournamentBps') ? (PSLanguage.text("default")+" ") : '', split.percent, "%)"))), /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Total result"), /*#__PURE__*/React.createElement("th", {
+    }, PSLanguage.text("Total result")), /*#__PURE__*/React.createElement("th", {
       scope: "col"
-    }, "Total rake", !split && cashRate !== null && /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('cashBps') ? 'default ' : '', cashRate, "%)")))), /*#__PURE__*/React.createElement("tbody", null, rows.map(row => {
+    }, PSLanguage.text("Total rake"), !split && cashRate !== null && /*#__PURE__*/React.createElement("small", null, " (", hasCustomRate('cashBps') ? (PSLanguage.text("default")+" ") : '', cashRate, "%)")))), /*#__PURE__*/React.createElement("tbody", null, rows.map(row => {
       const due = Object.hasOwn(row, 'closing') ? row.closing : row.result;
       return /*#__PURE__*/React.createElement("tr", {
         key: row.id
@@ -1140,54 +1140,54 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       }, /*#__PURE__*/React.createElement("bdi", null, row.name), info?.canEdit && row.parts && /*#__PURE__*/React.createElement("button", {
         type: "button",
         className: "cc-row-more",
-        "aria-label": 'Edit settlement for ' + row.name,
+        "aria-label": (PSLanguage.text("Edit settlement for")+" ") + row.name,
         "aria-haspopup": "dialog",
         onClick: () => setEditing(row.parts)
       }, "\u22EF"), row.parts?.some(p => p.record?.edit) && /*#__PURE__*/React.createElement("small", {
         className: "cc-edited"
-      }, "Edited")), split && /*#__PURE__*/React.createElement(React.Fragment, null, money(row.tournamentNet === null ? null : addCents(row.originalResult ?? (row.adjustment ? 0 : null), -row.tournamentNet)), money(row.cashRake, rateNote(row, 'cashBps')), money(row.tournamentNet), money(row.tournamentRake, rateNote(row, 'tournamentBps'))), /*#__PURE__*/React.createElement("td", {
+      }, PSLanguage.text("Edited"))), split && /*#__PURE__*/React.createElement(React.Fragment, null, money(row.tournamentNet === null ? null : addCents(row.originalResult ?? (row.adjustment ? 0 : null), -row.tournamentNet)), money(row.cashRake, rateNote(row, 'cashBps')), money(row.tournamentNet), money(row.tournamentRake, rateNote(row, 'tournamentBps'))), /*#__PURE__*/React.createElement("td", {
         className: "cc-result"
       }, /*#__PURE__*/React.createElement("bdi", {
         dir: "ltr"
-      }, summaryMoney(row.result)), row.discount > 0 && /*#__PURE__*/React.createElement("small", null, "Discount +", summaryMoney(row.discount)), !row.adjustment && /*#__PURE__*/React.createElement("small", null, direction(due), due !== null && due !== row.result && /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement("bdi", {
+      }, summaryMoney(row.result)), row.discount > 0 && /*#__PURE__*/React.createElement("small", null, PSLanguage.text("Discount +"), summaryMoney(row.discount)), !row.adjustment && /*#__PURE__*/React.createElement("small", null, direction(due), due !== null && due !== row.result && /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement("bdi", {
         dir: "ltr"
       }, summaryMoney(Math.abs(due)))))), money(addCents(row.cashRake, row.tournamentRake), !split && rateNote(row, 'cashBps')));
     })), hasActivity && /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("th", {
       scope: "row",
       colSpan: split ? 5 : 1
-    }, "Total"), money(net), money(rake))))), hasActivity && /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("Total")), money(net), money(rake))))), hasActivity && /*#__PURE__*/React.createElement("div", {
       className: "cc-settlement-total",
-      "aria-label": "Settlement total"
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", null, "Total result + total rake"), /*#__PURE__*/React.createElement("span", {
+      "aria-label": PSLanguage.text("Settlement total")
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("strong", null, PSLanguage.text("Total result + total rake")), /*#__PURE__*/React.createElement("span", {
       dir: "ltr"
     }, summaryMoney(net), " + ", summaryMoney(rake))), /*#__PURE__*/React.createElement("bdi", {
       dir: "ltr"
     }, summaryMoney(total))), info?.canEdit && excluded.length > 0 && /*#__PURE__*/React.createElement("details", {
       className: "cc-excluded"
-    }, /*#__PURE__*/React.createElement("summary", null, "Excluded players (", excluded.length, ")"), excluded.map(p => /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("summary", null, PSLanguage.text("Excluded players ("), excluded.length, ")"), excluded.map(p => /*#__PURE__*/React.createElement("button", {
       type: "button",
       key: editKey(p.agentId, p.id),
       onClick: () => setEditing([p])
-    }, /*#__PURE__*/React.createElement("bdi", null, p.name), " \xB7 ", agents.get(p.agentId) || p.agentId, " \xB7 Review"))), editing && /*#__PURE__*/React.createElement(RowEditor, {
+    }, /*#__PURE__*/React.createElement("bdi", null, p.name), " \xB7 ", agents.get(p.agentId) || p.agentId, (" "+PSLanguage.text("· Review"))))), editing && /*#__PURE__*/React.createElement(RowEditor, {
       parts: editing,
       agents: agents,
       split: split,
       save: saveRow,
       onClose: () => setEditing(null)
-    }), frozen && cashTotal !== 0 && /*#__PURE__*/React.createElement("p", null, "Recorded rake is allocated in proportion to each player\u2019s recorded rake."), !hasActivity && /*#__PURE__*/React.createElement("p", {
+    }), frozen && cashTotal !== 0 && /*#__PURE__*/React.createElement("p", null, PSLanguage.text("Recorded rake is allocated in proportion to each player’s recorded rake.")), !hasActivity && /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "No activity for this period and selection."), cashTotal === null && needsTerms && !current && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("No activity for this period and selection.")), cashTotal === null && needsTerms && !current && /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "Loading agent agreements\u2026"), cashTotal === null && current?.error && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Loading agent agreements…")), cashTotal === null && current?.error && /*#__PURE__*/React.createElement("p", {
       role: "alert"
-    }, "Could not load agent agreements. ", /*#__PURE__*/React.createElement("button", {
+    }, (PSLanguage.text("Could not load agent agreements.")+" "), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => setRetry(n => n + 1)
-    }, "Retry")), split && tournamentRake === null && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Retry"))), split && tournamentRake === null && /*#__PURE__*/React.createElement("p", {
       role: "alert"
-    }, "A paid tournament entry could not be verified. The settlement total is pending."), total === null && tournamentRake !== null && !(cashTotal === null && needsTerms && (!current || current.error)) && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("A paid tournament entry could not be verified. The settlement total is pending.")), total === null && tournamentRake !== null && !(cashTotal === null && needsTerms && (!current || current.error)) && /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "A required amount or agent agreement is unavailable for this period.")));
+    }, PSLanguage.text("A required amount or agent agreement is unavailable for this period."))));
   }
   function readFilters(key) {
     const defaults = {
@@ -1348,26 +1348,26 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       dir: "ltr"
     }, /*#__PURE__*/React.createElement("header", {
       className: "cc-head"
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", null, "POCKETSEVEN \xB7 ", clubName || clubId), /*#__PURE__*/React.createElement("h1", null, summary ? 'Summary' : 'CLUBCULATION'), d && !summary && /*#__PURE__*/React.createElement("p", null, d.role === 'agent' ? 'Agent reports' : 'Club management reports')), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("p", null, "POCKETSEVEN \xB7 ", clubName || clubId), /*#__PURE__*/React.createElement("h1", null, summary ? PSLanguage.text("Summary") : 'CLUBCULATION'), d && !summary && /*#__PURE__*/React.createElement("p", null, d.role === 'agent' ? PSLanguage.text("Agent reports") : PSLanguage.text("Club management reports"))), /*#__PURE__*/React.createElement("div", {
       className: "cc-tools"
     }, d && /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: () => setSummary(!summary)
-    }, summary ? 'Detailed reports' : 'Summary'), /*#__PURE__*/React.createElement("button", {
+    }, summary ? PSLanguage.text("Detailed reports") : PSLanguage.text("Summary")), /*#__PURE__*/React.createElement("button", {
       type: "button",
       onClick: onBack
-    }, "Back to management"))), fresh?.error ? /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("Back to management")))), fresh?.error ? /*#__PURE__*/React.createElement("div", {
       className: "cc-panel",
       role: "alert"
     }, fresh.error, " ", /*#__PURE__*/React.createElement("button", {
       onClick: () => setAttempt(n => n + 1)
-    }, "Retry")) : !d ? /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Retry"))) : !d ? /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "Loading your club report\u2026") : /*#__PURE__*/React.createElement(React.Fragment, null, fresh?.refreshFailed && /*#__PURE__*/React.createElement("p", {
+    }, PSLanguage.text("Loading your club report…")) : /*#__PURE__*/React.createElement(React.Fragment, null, fresh?.refreshFailed && /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "Showing the last loaded report. Refresh is pending."), /*#__PURE__*/React.createElement("div", {
+    }, PSLanguage.text("Showing the last loaded report. Refresh is pending.")), /*#__PURE__*/React.createElement("div", {
       className: "cc-period"
-    }, React.createElement("button",{type:"button",onClick:()=>setAttempt(n=>n+1)},"Refresh report"), !range && d.cycles?.length > 0 && /*#__PURE__*/React.createElement(CyclePicker, {
+    }, React.createElement("button",{type:"button",onClick:()=>setAttempt(n=>n+1)},PSLanguage.text("Refresh report")), !range && d.cycles?.length > 0 && /*#__PURE__*/React.createElement(CyclePicker, {
       data: d,
       cycleId: cycle,
       setCycleId: setCycle
@@ -1385,7 +1385,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       busy: false
     })), d.needsPeriodStart || !d.legacy && !d.active ? /*#__PURE__*/React.createElement("p", {
       role: "status"
-    }, "A confirmed reporting period is required. Select a previous cycle or date range.") : summary ? /*#__PURE__*/React.createElement(PlayerSummary, {
+    }, PSLanguage.text("A confirmed reporting period is required. Select a previous cycle or date range.")) : summary ? /*#__PURE__*/React.createElement(PlayerSummary, {
       key: JSON.stringify([clubId, user.uid, d.cycle.id, d.cycle.startAt, d.dateRange?.toAt]),
       call: call,
       clubId: clubId,
@@ -1402,7 +1402,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       changeFilters: changeFilters
     })), (!d || fresh?.error) && (cycle || range) && /*#__PURE__*/React.createElement("button", {
       onClick: reset
-    }, "Back to current cycle"));
+    }, PSLanguage.text("Back to current cycle")));
   }
   global.PokerClubculation = {
     Office

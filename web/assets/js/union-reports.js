@@ -82,18 +82,18 @@
   const button=(label,onClick,disabled=false)=>h('button',{type:'button',className:'btn-outline rounded-lg px-3 py-2',onClick,disabled},label);
   function Result({report,send,working,status}){
     const {useState}=global.React,[target,choose]=useState(''),[exportError,setExportError]=useState('');
-    return h('section',{'aria-label':'Report results'},h('h3',{},report.clubId?'Private club report':'Consolidated Union report'),
-      h('p',{},utc(report.from)+' – '+utc(report.to-1)),h('p',{},'Player result already includes rake.'),
+    return h('section',{'aria-label':PSLanguage.text("Report results")},h('h3',{},report.clubId?PSLanguage.text("Private club report"):PSLanguage.text("Consolidated Union report")),
+      h('p',{},utc(report.from)+' – '+utc(report.to-1)),h('p',{},PSLanguage.text("Player result already includes rake.")),
       h('div',{style:{overflowX:'auto'}},h('table',{},h('thead',{},h('tr',{},...['Home club',...labels].map(label=>h('th',{key:label,scope:'col'},label)))),
         h('tbody',{},...report.clubs.map(c=>h('tr',{key:c.clubId},h('th',{scope:'row'},c.name),...amounts(c).map((v,i)=>h('td',{key:i},i<2?v:exact(c[fields[i]])))))),
-        h('tfoot',{},h('tr',{},h('th',{scope:'row'},'Total'),...fields.map((k,i)=>h('td',{key:k},i<2?report.totals[k]:exact(report.totals[k]))))))),
-      !report.totals.handCount&&h('p',{},'No completed shared hands in this period.'),
-      report.terms.length>0&&h('details',{},h('summary',{},'Recorded rake shares'),...report.terms.map((t,i)=>h('p',{key:i},t.clubName+' · '+t.clubRakeShareBps/100+'% · gross '+exact(t.grossRakeCents)+' · club '+exact(t.clubShareCents)+' · Union '+exact(t.unionFeeCents)))),
-      button('Download Excel',()=>{try{save(report);setExportError('');}catch{setExportError('The Excel file could not be downloaded.');}}),
+        h('tfoot',{},h('tr',{},h('th',{scope:'row'},PSLanguage.text("Total")),...fields.map((k,i)=>h('td',{key:k},i<2?report.totals[k]:exact(report.totals[k]))))))),
+      !report.totals.handCount&&h('p',{},PSLanguage.text("No completed shared hands in this period.")),
+      report.terms.length>0&&h('details',{},h('summary',{},PSLanguage.text("Recorded rake shares")),...report.terms.map((t,i)=>h('p',{key:i},t.clubName+' · '+t.clubRakeShareBps/100+(PSLanguage.text("% · gross")+" ")+exact(t.grossRakeCents)+(" "+PSLanguage.text("· club")+" ")+exact(t.clubShareCents)+(" "+PSLanguage.text("· Union")+" ")+exact(t.unionFeeCents)))),
+      button('Download Excel',()=>{try{save(report);setExportError('');}catch{setExportError(PSLanguage.text("The Excel file could not be downloaded."));}}),
       exportError&&h('p',{role:'alert'},exportError),
-      send&&report.clubs.length>0&&h('div',{},h('label',{},'Private report recipient ',h('select',{value:target,onChange:e=>choose(e.target.value)},
-        h('option',{value:''},'Choose a club'),...report.clubs.map(c=>h('option',{key:c.clubId,value:c.clubId},c.name+' ('+c.clubId+')')))),
-        button('Download club Excel',()=>{try{save(privateReport(report,target));setExportError('');}catch{setExportError('The club Excel file could not be downloaded.');}},!target||working),
+      send&&report.clubs.length>0&&h('div',{},h('label',{},(PSLanguage.text("Private report recipient")+" "),h('select',{value:target,onChange:e=>choose(e.target.value)},
+        h('option',{value:''},PSLanguage.text("Choose a club")),...report.clubs.map(c=>h('option',{key:c.clubId,value:c.clubId},c.name+' ('+c.clubId+')')))),
+        button('Download club Excel',()=>{try{save(privateReport(report,target));setExportError('');}catch{setExportError(PSLanguage.text("The club Excel file could not be downloaded."));}},!target||working),
         button('Send to club inbox',()=>send(target),!target||working)),status&&h('p',{role:'status'},status));
   }
   function PanelScoped({call,unionId}){
@@ -105,8 +105,8 @@
     const change=(setter,v)=>{serial.current++; setter(v);setReport(null);busy(false);notice('');};
     const show=()=>run(async current=>{setReport(null);const r=await readReport(call,'pkUnionReport',{op:'preview',unionId,from:Date.parse(from+'T00:00:00Z'),to:Date.parse(to+'T00:00:00Z')+86400000});if(current())setReport(r);});
     const send=cid=>run(async current=>{await call('pkUnionSendReport',{unionId,clubId:cid,reportId:report.reportId});if(current())notice('Delivered privately to '+(report.clubs.find(c=>c.clubId===cid)?.name||cid)+'.');});
-    return h('section',{},h('h3',{},'Union reports'),h('label',{},'From (UTC) ',h('input',{type:'date',value:from,max:to,onChange:e=>change(setFrom,e.target.value)})),
-      h('label',{},' Through (UTC) ',h('input',{type:'date',value:to,min:from,max:today,onChange:e=>change(setTo,e.target.value)})),
+    return h('section',{},h('h3',{},PSLanguage.text("Union reports")),h('label',{},(PSLanguage.text("From (UTC)")+" "),h('input',{type:'date',value:from,max:to,onChange:e=>change(setFrom,e.target.value)})),
+      h('label',{},(" "+PSLanguage.text("Through (UTC)")+" "),h('input',{type:'date',value:to,min:from,max:today,onChange:e=>change(setTo,e.target.value)})),
       button(working?'Working…':'View report',show,working||!from||!to||from>to),report?h(Result,{key:report.reportId,report,send,working,status:message}):message&&h('p',{role:'status'},message));
   }
   function InboxScoped({call,clubId}){
@@ -116,8 +116,8 @@
     const list=(after=null)=>run(async current=>{const res=await call('pkUnionInbox',{op:'list',clubId,...(after?{cursor:after}:{})});if(current()){setItems(prev=>after?[...prev,...res.items]:res.items);setCursor(res.nextCursor);}});
     R.useEffect(()=>{setItems([]);setReport(null);setCursor(null);list();return()=>{serial.current++;};},[clubId]);
     const open=id=>run(async current=>{setReport(null);const r=await readReport(call,'pkUnionInbox',{op:'open',clubId,reportId:id});if(current())setReport(r);});
-    return h('section',{},h('h3',{},'Private Union reports'),button('Refresh inbox',()=>list(),loading),
-      !items.length&&!loading&&!message&&h('p',{},'Your club has no delivered reports.'),h('ul',{},...items.map(r=>h('li',{key:r.id},button(r.unionName+' · '+dateOnly(r.from)+' – '+dateOnly(r.to-1)+' · received '+utc(r.deliveredAt),()=>open(r.id),loading)))),
+    return h('section',{},h('h3',{},PSLanguage.text("Private Union reports")),button('Refresh inbox',()=>list(),loading),
+      !items.length&&!loading&&!message&&h('p',{},PSLanguage.text("Your club has no delivered reports.")),h('ul',{},...items.map(r=>h('li',{key:r.id},button(r.unionName+' · '+dateOnly(r.from)+' – '+dateOnly(r.to-1)+' · received '+utc(r.deliveredAt),()=>open(r.id),loading)))),
       cursor&&button('Older reports',()=>list(cursor),loading),message&&h('p',{role:'status'},message),
       report&&h(Result,{key:report.reportId,report}));
   }
