@@ -1,0 +1,43 @@
+name: PocketSeven parity UI checks (no deploy)
+on:
+  push:
+    branches: ['repair/pocketseven-parity']
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            web/index.html
+            parity
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build candidate only; preserve active design
+        run: |
+          test "$(git hash-object web/index.html)" = ee4196c4c0e9ccd8c47b62f37e2342915dc88092
+          mkdir candidate
+          python3 parity/patch-client.py web/index.html candidate/index.html
+          test "$(git hash-object candidate/index.html)" = d473c16f35f062d62c964623b2963bc3d9646c59
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,subprocess
+          old=Path('web/index.html').read_text()
+          new=Path('candidate/index.html').read_text()
+          for pattern in (r'<style\b[^>]*>[\s\S]*?</style>',r'<link\b[^>]*>',r'<script\b[^>]*\bsrc=[^>]*>'):
+              assert re.findall(pattern,old,re.I)==re.findall(pattern,new,re.I),pattern
+          for js in re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',new,re.I):
+              if js.strip():
+                  subprocess.run(['node','--input-type=module','--check','-'],input=js,text=True,check=True)
+          print('All CSS/style/stylesheet/script references identical; inline scripts parse.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocketseven-feature-parity-ui-candidate
+          path: candidate/index.html
