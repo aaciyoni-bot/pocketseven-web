@@ -7,13 +7,14 @@ permissions:
 jobs:
   stage:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           sparse-checkout: |
             web/index.html
+            web/assets/js/ps-strings.js
             parity
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
@@ -37,7 +38,16 @@ jobs:
                   subprocess.run(['node','--input-type=module','--check','-'],input=js,text=True,check=True)
           print('All CSS/style/stylesheet/script references identical; inline scripts parse.')
           PY
+      - name: Assemble additional wallet and safe-update features
+        run: |
+          python3 parity/extend-client.py
+          node parity/wallet-test.js candidate/index.html
+      - name: Run browser profiles with mocked server safety responses
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium webkit
+          python3 parity/test-update.py
       - uses: actions/upload-artifact@v4
         with:
           name: pocketseven-feature-parity-ui-candidate
-          path: candidate/index.html
+          path: candidate/
