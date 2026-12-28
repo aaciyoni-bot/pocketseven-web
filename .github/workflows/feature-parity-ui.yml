@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 parity/extend-client.py
           node parity/wallet-test.js candidate/index.html
+          node parity/test-card.cjs candidate/index.html
       - name: Run browser profiles with mocked server safety responses
         run: |
           python3 -m pip install playwright

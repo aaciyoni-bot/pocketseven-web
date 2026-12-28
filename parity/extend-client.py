@@ -25,13 +25,8 @@ assert re.findall(r'<(?:script|link)\b[^>]*(?:src|href)=[^>]*>',s)==re.findall(r
 (cand/'sw.js').write_text((p/'safe-sw.js').read_text())
 strings=(base/'assets/js/ps-strings.js').read_text();addition=json.loads((p/'extra-strings.json').read_text())
 assert all(json.dumps(k,ensure_ascii=False)+':' not in strings for k in addition)
-strings=re.sub(r'\n\}\);\s*
- subprocess.run(['node','--check',str(f)],check=True)
-for m in re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>',s,re.S|re.I):
- attrs,js=m.groups()
- if js.strip() and not ('application/json' in attrs):subprocess.run(['node','--input-type='+('module' if 'type="module"' in attrs else 'commonjs'),'--check','-'],input=js,text=True,check=True,stdout=subprocess.DEVNULL)
-print('PASS Wallet and safe-update source syntax; original CSS and script links unchanged')
-,lambda _: ',\n'+',\n'.join('  '+json.dumps(k,ensure_ascii=False)+':'+json.dumps(v,ensure_ascii=False) for k,v in addition.items())+'\n});\n',strings)
+assert strings.rstrip().endswith('});')
+strings=strings.rstrip()[:-3].rstrip()+',\n'+',\n'.join('  '+json.dumps(k,ensure_ascii=False)+':'+json.dumps(v,ensure_ascii=False) for k,v in addition.items())+'\n});\n'
 (cand/'ps-strings.js').write_text(strings)
 for f in [cand/'app-update.js',cand/'sw.js',cand/'ps-strings.js']:
  subprocess.run(['node','--check',str(f)],check=True)
