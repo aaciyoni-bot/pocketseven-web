@@ -48,7 +48,14 @@ jobs:
           for rel,digest in expected.items():
               assert hashlib.sha256((root/rel).read_bytes()).hexdigest()==digest
           PY
-          test "$(git hash-object web/index.html)" = "ee4196c4c0e9ccd8c47b62f37e2342915dc88092"
+          test "$(git hash-object web/index.html)" = "d90564b5ee1a0af5a828d8eb16f7ee87d5a9a82c"
+          sha256sum -c <<'CHECKSUMS'
+          efbc9342d659e00ae8448b3425ca895826ead36d9ed4cd586f332f30cedc3075  web/assets/js/app-update.js
+          ed8f6bbeb8f4e282196f3bf36e6a4dc070a18fa64f8e8df842d23e8858831c73  web/index.html
+          b74d3cc208a77681a40693fe4e9303bac12e5527c07c422728e84542cbd5381c  web/assets/js/ps-strings.js
+          db25f27222f41c2c0f53cee9bf04e6c9b90bb676a1f9e67e102523f34c102802  web/assets/release.json
+          d31bf506c9e3fabe6dbe13aa5f7e71b42472c12ff48eb10c4a06892a828c1c8c  web/sw.js
+          CHECKSUMS
       - uses: actions/configure-pages@v5
         id: pages
       - name: Set public asset paths for this Pages site
@@ -87,3 +94,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Read back each exact public release asset
+        run: |
+          set -euo pipefail
+          verify() {
+            for attempt in $(seq 1 18); do
+              if curl -fsSL --max-time 30 "https://pocketseven.com/$1?release=475&run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/ps475-check && [ "$(sha256sum /tmp/ps475-check | cut -d' ' -f1)" = "$2" ]; then
+                echo "VERIFIED $1"
+                return 0
+              fi
+              sleep 10
+            done
+            echo "::error::Public content did not match $1"
+            return 1
+          }
+          verify 'assets/js/app-update.js' 'efbc9342d659e00ae8448b3425ca895826ead36d9ed4cd586f332f30cedc3075'
+          verify 'index.html' 'ed8f6bbeb8f4e282196f3bf36e6a4dc070a18fa64f8e8df842d23e8858831c73'
+          verify 'assets/js/ps-strings.js' 'b74d3cc208a77681a40693fe4e9303bac12e5527c07c422728e84542cbd5381c'
+          verify 'assets/release.json' 'db25f27222f41c2c0f53cee9bf04e6c9b90bb676a1f9e67e102523f34c102802'
+          verify 'sw.js' 'd31bf506c9e3fabe6dbe13aa5f7e71b42472c12ff48eb10c4a06892a828c1c8c'
+          echo "POCKETSEVEN 475 PUBLIC ASSETS VERIFIED"

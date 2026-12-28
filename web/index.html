@@ -2,8 +2,8 @@
 <html lang="en" dir="ltr" translate="no" class="notranslate">
 <head>
     <meta charset="UTF-8">
-<meta name="app-version" content="474">
-    <script src="assets/js/app-update.js?v=474" defer></script>
+<meta name="app-version" content="475">
+    <script src="assets/js/app-update.js?v=475" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="google" content="notranslate">
@@ -1072,7 +1072,7 @@
 
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="assets/js/ps-strings.js?v=474"></script>
+    <script src="assets/js/ps-strings.js?v=475"></script>
     <script src="assets/js/ps-languages.js?v=474"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
@@ -1847,7 +1847,7 @@ const pokerCommand=async(name,data,scope='',currentTurn=()=>true)=>{
   const operatorOnly=name==='pkTableCreate'||name==='pkBotLobbyConfigure'||name==='pkBotChat'||name==='pkBotTurn'||name==='pkBotGuard'||
     name==='pkClubSettings'&&Object.prototype.hasOwnProperty.call(data?.patch||{},'botsAuto')||
     name==='pkSeat'&&(data?.botUid||['addbot','fillbots'].includes(data?.op))||
-    name==='pkTableManage'&&['bot-seat','bot-rotation'].includes(data?.op)||
+    name==='pkTableManage'&&['bot-seat','bot-rotation','bot-sitout','seat-pause-capability','club-characters'].includes(data?.op)||
     name==='pkTournament'&&(data?.op==='fillbots'||data?.settings?.botFill||data?.settings?.demoOnly);
   const identity=window.fb?.auth?.currentUser;
   const checkAccess=()=>{if(operatorOnly&&!isGodUser(identity)) throw new Error('This action is unavailable.');};
@@ -2136,6 +2136,13 @@ const buyInMax = s => {
   return s.maxBuyIn != null ? round2(Number(s.maxBuyIn) || 0) : round2((Number(s.maxBuyInBB) || 200) * (Number(s.blinds) || 0.5) * 2);
 };
 const round2 = n => Math.round(n * 100) / 100;
+function psReturnBounds(s,t,uid,now=Date.now()) {
+ const baseMin=buyInMin(s),baseMax=buyInMax(s),last=t?.leftStacks?.[uid];
+ const active=!s.spinMode&&last&&Number.isFinite(last.amount)&&last.amount>0&&Number.isFinite(last.at)&&now>=last.at&&now-last.at<43200000;
+ const min=active?Math.max(baseMin,round2(last.amount)):baseMin;
+ return {min,max:Math.max(baseMax,min),active:!!active&&min>baseMin};
+}
+
 // --- Bonus accounting -------------------------------------------------------
 // A gift (wheel, scratch card, freeroll prize) lands in the player's real
 // balance so they can leverage it at the tables — but it was never their
@@ -4548,6 +4555,7 @@ const PlayerPeek = ({
   onTournamentRemove,
   onChatAs,
   guardControl,
+  botSitControl,
   onBotTopUp,
   tableResult,
   privateNote,
@@ -4594,7 +4602,7 @@ const PlayerPeek = ({
     privateNote && React.createElement(SeatNote,privateNote),
     onChatAs && React.createElement("button",{type:"button",className:"w-full mt-2.5 bg-teal-950 border border-teal-400/40 text-teal-200 py-2 rounded-xl font-black text-xs",onClick:()=>setCompose(v=>!v),"aria-expanded":compose},"Write as "+peek.name),onChatAs&&compose&&React.createElement(BotChatComposer,{name:peek.name,onSend:onChatAs,muted:chatMuted}),
     onBotTopUp && React.createElement('button',{type:'button',onClick:onBotTopUp,className:'w-full mt-2 bg-emerald-950 border border-emerald-400/40 text-emerald-200 py-2 rounded-xl font-black text-xs'},PSLanguage.text("Add chips")),
-    lineupActions,
+    botSitControl,lineupActions,
     React.createElement("div", {
     className: "text-[10px] font-black text-amber-300 mb-2"
   }, "💍 ", doneCount, "/", MISSIONS.length, " rings"), React.createElement("div", {
@@ -5980,6 +5988,93 @@ const PotAward = ({
     }))))
   );
 };
+// Club Wallet only. The selected dates are a read-only personal view.
+function walletPeriodDay(epoch) {
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(epoch)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  return p.year+'-'+p.month+'-'+p.day;
+}
+function walletPeriodBounds(from,to,today) {
+  if (!from || !to || from>to || to>today) return null;
+  const fromAt=playerHistoryDayStart(from),toAt=playerHistoryDayStart(to,true);
+  return Number.isFinite(fromAt)&&Number.isFinite(toAt)&&fromAt<toAt?{fromAt,toAt}:null;
+}
+function walletPeriodReport(reply,uid,range) {
+  if (reply?.readOnly!==true || reply.dateRange?.fromAt!==range.fromAt || reply.dateRange?.toAt!==range.toAt || reply.needsPeriodStart) throw Error('Unverified range');
+  if (!Array.isArray(reply.legacyReport?.players)) throw Error('Missing results');
+  const rows=reply.legacyReport.players.filter(p=>p.uid===uid);
+  if (rows.length!==1 || !Number.isSafeInteger(rows[0].result)) throw Error('Missing personal result');
+  return rows[0].result;
+}
+async function walletPeriodOwnHistory(call,clubId,uid,range,valid,now) {
+  let cursor=null,cents=0;
+  const ids=new Set(),seen=new Set();
+  do {
+    if (!valid()) throw Error('Wallet changed');
+    const p=await call('pkGameHistory',{clubId,targetUid:uid,...(cursor?{cursor}:{})},'wallet-period:'+clubId+':'+uid);
+    if (!valid() || !Array.isArray(p?.records) || !(p.nextCursor===null||typeof p.nextCursor==='string'&&p.nextCursor&&!seen.has(p.nextCursor))) throw Error('Incomplete personal history');
+    for (const row of p.records) {
+      if (!row || typeof row.id!=='string' || !row.id || ids.has(row.id) || row.uid!==uid || row.clubId!==clubId || !Number.isFinite(row.at)) throw Error('Unverified personal history');
+      ids.add(row.id);
+      if (row.at<range.fromAt || row.at>=range.toAt || row.at>now || row.rakeSource==='bot') continue;
+      if (!Number.isFinite(row.profit)) throw Error('Missing recorded result');
+      cents+=Math.round(row.profit*100);
+      if (!Number.isSafeInteger(cents)) throw Error('Invalid result');
+    }
+    cursor=p.nextCursor; if(cursor)seen.add(cursor);
+  } while(cursor);
+  return cents;
+}
+function PSWalletPeriod({user,clubId}) {
+  const h=React.createElement, uid=user.uid, storageKey='ps.wallet.period.v1:'+encodeURIComponent(clubId)+':'+encodeURIComponent(uid);
+  const today=walletPeriodDay(Date.now());
+  const [selected,setSelected]=useState(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
+      if(saved&&walletPeriodBounds(saved.from,saved.to,today))return {from:saved.from,to:saved.to};
+    }catch{}
+    const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-6);
+    return {from:d.toISOString().slice(0,10),to:today};
+  });
+  const [result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const mounted=useRef(true),inFlight=useRef(false);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  const valid=()=>mounted.current&&window.fb?.auth?.currentUser?.uid===uid&&CLUB_ID===clubId;
+  const range=walletPeriodBounds(selected.from,selected.to,today);
+  const change=(key,value)=>{setSelected(prev=>({...prev,[key]:value}));setResult(null);setError('');};
+  const request=async e=>{
+    e.preventDefault();if(!range||inFlight.current||!valid())return;
+    inFlight.current=true;setBusy(true);setError('');setResult(null);
+    try{
+      let value;
+      const call=(name,args,scope)=>window.PokerAuthUI.withTimeout(pokerCommand(name,args,scope),30000);
+      if(canOpenBackoffice(user)){
+        // Staff settlement reports may not contain their own row; always use their own history.
+        value=await walletPeriodOwnHistory(call,clubId,uid,range,valid,Date.now());
+      }else{
+        const reply=await call('pkSettlementReport',{clubId,...range},'wallet-period:'+clubId+':'+uid);
+        value=walletPeriodReport(reply,uid,range);
+      }
+      if(!valid())return;
+      setResult({value,from:selected.from,to:selected.to});
+      try{localStorage.setItem(storageKey,JSON.stringify(selected));}catch{}
+    }catch{if(valid())setError(PSLanguage.text("Your results could not be loaded. Please try again."));}
+    finally{inFlight.current=false;if(valid())setBusy(false);}
+  };
+  const inputClass='w-full rounded-xl border border-white/15 px-3 py-2 bg-slate-950 text-white';
+  return h('section',{className:'glass-panel p-4 sm:p-5 rounded-2xl mb-5','aria-label':PSLanguage.text("Personal results by date"),style:{minWidth:0}},
+    h('h2',{className:'text-lg font-bold text-white mb-3'},PSLanguage.text("My results by date")),
+    h('form',{onSubmit:request,style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,alignItems:'end'}},
+      h('label',{style:{minWidth:0}},PSLanguage.text("From date"),h('input',{type:'date',required:true,max:today,value:selected.from,disabled:busy,onChange:e=>change('from',e.target.value),className:inputClass})),
+      h('label',{style:{minWidth:0}},PSLanguage.text("To date"),h('input',{type:'date',required:true,min:selected.from||undefined,max:today,value:selected.to,disabled:busy,onChange:e=>change('to',e.target.value),className:inputClass})),
+      h('button',{type:'submit',className:'btn-gold rounded-xl px-4 py-3',disabled:busy||!range,style:{gridColumn:'1 / -1',minHeight:44}},busy?PSLanguage.text("Loading results…"):PSLanguage.text("Show results"))),
+    !range&&h('p',{role:'alert',className:'text-rose-300 mt-2'},PSLanguage.text("Choose a valid date range.")),
+    error&&h('p',{role:'alert',className:'text-rose-300 mt-2'},error),
+    result&&h('div',{className:'glass-panel mt-4 p-3 rounded-xl','aria-live':'polite'},
+      h('span',null,PSLanguage.text("Recorded net result")),h('strong',{dir:'ltr',style:{display:'block',fontSize:28,color:result.value>0?'#86efac':result.value<0?'#fda4af':'#f8fafc'}},(result.value>0?'+':'')+formatMoney(result.value/100)),
+      h('small',{dir:'ltr'},result.from+' – '+result.to)),
+    h('p',{className:'text-slate-400 text-sm mt-3'},PSLanguage.text("Both dates included (club time). Recorded poker sessions only. Your current chip balance and settlement cycle do not change.")));
+}
+
 function PlayerWallet({user,onResults,onCashier}) {
   const [state,setState]=useState({loading:true}),[retry,setRetry]=useState(0);
   const scope=user.uid+':'+CLUB_ID;
@@ -6001,6 +6096,7 @@ function PlayerWallet({user,onResults,onCashier}) {
       h('dl',{className:'classic-wallet-breakdown glass-panel p-5 rounded-2xl mb-5'},h('div',null,h('dt',null,PSLanguage.text("Wallet balance")),h('dd',{dir:'ltr'},amount(value?.balance))),h('div',null,h('dt',null,PSLanguage.text("Chips at tables")),h('dd',{dir:'ltr'},amount(value?.onTables))),
         h('div',null,h('dt',null,PSLanguage.text("Play-only bonus in wallet")),h('dd',{dir:'ltr'},amount(value?state.bonus:null))),
         h('div',null,h('dt',null,PSLanguage.text("Available to withdraw")),h('dd',{dir:'ltr'},amount(value&&Number.isFinite(state.bonus)?Math.max(0,round2(value.balance-state.bonus)):null)))),
+      h(PSWalletPeriod,{key:scope,user,clubId:CLUB_ID}),
       h('div',{className:'classic-wallet-service glass-panel p-5 rounded-2xl mb-5'},h('h2',null,PSLanguage.text("Add or withdraw chips")),window.WalletRequests&&h(window.WalletRequests,{key:scope,clubId:CLUB_ID,uid:user.uid,call:pokerCommand,refreshBalance:()=>setRetry(n=>n+1)}),
         canOpenBackoffice(user)&&onCashier&&h('button',{type:'button',className:'btn-gold rounded-xl px-4 py-3',onClick:onCashier},PSLanguage.text("Open club cashier"))),
       h('details',{className:'glass-panel p-4 rounded-xl my-3'},h('summary',null,PSLanguage.text("Club information & support")),
@@ -8655,14 +8751,86 @@ function BotBuyInField({settings,value,onChange,disabled}){
       'aria-label':PSLanguage.text("Buy-in per bot"),value,disabled,onChange:e=>onChange(e.target.value),dir:'ltr',
       className:'block w-full mt-1 rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-white'}));
 }
-function BotBuyInDialog({settings,count,fill,onClose,onConfirm}){
+
+// PocketSeven-only character tools. Uses the existing dialog, portraits and button styles.
+function psCharacterGame(s={}){
+ if(s.spinMode||s.demoOnly||s.isDealerChoice)return null;
+ const g=s.baseGameType||'NLH',m=/^Omaha ?([4567])$/.exec(g);
+ return g==='NLH'?'NLH':m?(s.omahaPotLimit===false&&m[1]!=='7'?'NLO':'PLO')+m[1]:null;
+}
+function psCharacterScope(user,cid){
+ return user?.uid===window.fb?.auth?.currentUser?.uid&&isGodUser(user)&&canManageGame(user,'poker')&&cid===CLUB_ID?JSON.stringify([user.uid,cid]):'';
+}
+function usePSCharacters(user,settings,count,table,disabled){
+ const h=React.createElement,cid=CLUB_ID,game=psCharacterGame(settings),scope=psCharacterScope(user,cid);
+ const valid=!!scope&&!!game&&count>0&&!table?.unionId&&!table?.tournamentId&&!table?.closeRequested&&!table?.archived;
+ const key=valid?JSON.stringify([scope,game,count,table?.docId||table?.id||'new']):'';
+ const [data,setData]=React.useState(null),[query,setQuery]=React.useState(''),[state,setState]=React.useState(null),[open,setOpen]=React.useState(false);
+ const picks=state?.key===key?state.names:[];
+ React.useEffect(()=>{let active=true;setData(null);setOpen(false);setQuery('');setState(null);
+  if(key)pokerCommand('pkTableManage',{op:'club-characters',clubId:cid,game,action:'read'}).then(v=>{
+   if(active&&scope===psCharacterScope(user,cid)&&v?.ok===true&&v.version===1&&Array.isArray(v.favorites)&&Array.isArray(v.firstNames)&&Array.isArray(v.lastNames)&&Array.isArray(v.nicknames))setData(v);
+  }).catch(()=>{});
+  return()=>{active=false};
+ },[key]);
+ const occupied=new Set(Object.values(table?.players||{}).map(p=>p.name));
+ const rows=data?Array.from(new Set([...data.favorites.map(p=>p.name),...data.nicknames,...data.firstNames.flatMap(f=>data.lastNames.map(l=>f+' '+l))])).filter(n=>n.toLowerCase().includes(query.toLowerCase())):[];
+ const toggle=n=>{if(disabled||scope!==psCharacterScope(user,cid)||occupied.has(n))return;
+  if(picks.includes(n))setState({key,names:picks.filter(p=>p!==n)});
+  else if(count===1)setState({key,names:[n]});
+  else if(picks.length<count)setState({key,names:[...picks,n]});
+ };
+ const btn=(txt,fn,extra={})=>h('button',{type:'button',className:'w-full mt-2 bg-slate-800 border border-white/15 text-white py-2 rounded-xl font-bold text-xs',onClick:fn,...extra},txt);
+ const picker=data&&key&&h('div',{className:'mt-2'},btn(PSLanguage.text('Choose characters')+' · '+picks.length+'/'+count,()=>setOpen(!open),{disabled,'aria-expanded':open}),
+  picks.length>0&&h('p',{className:'text-xs text-amber-200 mt-1'},picks.join(' · ')),
+  open&&h('div',null,h('input',{type:'search',placeholder:PSLanguage.text('Search by name'),value:query,onChange:e=>setQuery(e.target.value),className:'w-full mt-2 rounded-xl bg-slate-950 border border-white/15 text-white px-3 py-2'}),
+   h('div',{className:'max-h-48 overflow-y-auto'},rows.slice(0,query?75:40).map(n=>btn(h(React.Fragment,null,h('img',{src:avatarUrl({avatarSeed:data.favorites.find(p=>p.name===n)?.avatarSeed||'pt522:'+n}),width:26,height:26,alt:'',className:'inline-block mr-1 rounded-full'}),picks.includes(n)?'✓ ':'',data.favorites.some(p=>p.name===n)?'★ ':'',n),()=>toggle(n),{key:n,disabled:disabled||occupied.has(n)||(!picks.includes(n)&&count>1&&picks.length>=count),'aria-pressed':picks.includes(n)}))),
+   btn(PSLanguage.text('Use selection'),()=>setOpen(false))));
+ return {picker,payload:()=>{if(!picks.length)return {};if(!valid||scope!==psCharacterScope(user,cid)||picks.length>count)throw Error('Choose characters again');return {characterNames:picks,characterGame:game}}};
+}
+function PSSeatControls({user,tableId,settings,seat,disabled,showToast}){
+ const h=React.createElement,cid=CLUB_ID,game=psCharacterGame(settings),scope=psCharacterScope(user,cid),lock=React.useRef(false);
+ const [phase,setPhase]=React.useState('hidden'),[busy,setBusy]=React.useState(false),[support,setSupport]=React.useState(false);
+ const key=JSON.stringify([scope,tableId,game,seat.uid,seat.name,seat.seatIndex,seat.seatStartedAt??null]);
+ const live=React.useRef('');live.current=key;
+ const permitted=()=>!!scope&&scope===psCharacterScope(user,cid)&&!!game&&seat.isBot===true&&!!seat.fundingUid&&!seat.leaveReq&&!seat.leavingAt&&!seat.lineupRequest;
+ const command=extra=>pokerCommand('pkTableManage',{op:'club-characters',clubId:cid,game,...extra});
+ const read=async()=>{const v=await command({action:'read'});if(v?.ok!==true||v.game!==game||!Array.isArray(v.favorites))throw Error('Favorites unavailable');return v.favorites.some(p=>p.name===seat.name)};
+ React.useEffect(()=>{let active=true;setPhase('hidden');setSupport(false);
+  if(permitted()){
+   read().then(saved=>{if(active&&permitted())setPhase(saved?'done':'ready')}).catch(()=>{if(active&&permitted())setPhase('error')});
+   pokerCommand('pkTableManage',{op:'seat-pause-capability',tableId}).then(r=>{if(active&&permitted()&&r?.seatPauseVersion===1)setSupport(true)}).catch(()=>{});
+  }
+  return()=>{active=false};
+ },[key]);
+ const run=async mode=>{if(lock.current||disabled||!permitted())return;lock.current=true;setBusy(true);
+  const target={tableId,targetUid:seat.uid,seatIndex:seat.seatIndex,seatStartedAt:seat.seatStartedAt??null};
+  try{
+   if(mode==='star'){
+    const v=await command({action:'star',...target});if(v?.starred!==true||v.name!==seat.name||!await read())throw Error('Favorite not confirmed');
+    if(live.current===key&&permitted())setPhase('done');
+   }else{
+    const r=await pokerCommand('pkTableManage',{op:'bot-sitout',...target,enabled:!(seat.sitOut||seat.sitOutNext)});
+    if(r?.ok!==true)throw Error('Sit out not confirmed');
+   }
+  }catch(e){if(live.current===key&&permitted()){if(mode==='star')setPhase('error');showToast?.(e.message,'error')}}
+  finally{lock.current=false;if(live.current===key)setBusy(false)}
+ };
+ if(!permitted())return null;
+ const btn=(label,mode,off=false)=>h('button',{type:'button',disabled:disabled||busy||off,onClick:()=>run(mode),className:'w-full mt-2 bg-slate-800 border border-white/15 text-white py-2 rounded-xl font-bold text-xs'},label);
+ return h(React.Fragment,null,support&&btn(PSLanguage.text(seat.sitOut?'Back in':seat.sitOutNext?'Cancel sit-out (queued for end of hand)':'Sit out'),'pause'),
+  phase!=='hidden'&&btn((phase==='done'?'★ ':'☆ ')+PSLanguage.text(phase==='done'?'Saved to favorites':phase==='error'?'Retry':'Save to favorites'),'star',phase==='done'));
+}
+
+function BotBuyInDialog({settings,count,fill,onClose,onConfirm,user,table}){
+  const choices=usePSCharacters(user,settings,count,table,false);
   const [value,setValue]=useState(()=>String(defaultBotEntry(settings)));
   const valid=validBotEntry(value,settings)&&count>0;
   const h=React.createElement,title=fill?'Fill empty seats with bots':'Add bot';
   return h(TournamentDialog,{title,onClose,layer:410},
     h('h2',{className:'pt-tour-title'},title),
-    h('form',{onSubmit:e=>{e.preventDefault();if(valid)onConfirm(Number(value));}},
-      h(BotBuyInField,{settings,value,onChange:setValue}),
+    h('form',{onSubmit:e=>{e.preventDefault();if(valid)onConfirm(Number(value),choices.payload());}},
+      h(BotBuyInField,{settings,value,onChange:setValue}),choices.picker,
       h('p',{className:'text-sm text-slate-300 mt-2'},(PSLanguage.text("Table limits:")+" ")+formatShort(buyInMin(settings))+' – '+formatShort(buyInMax(settings))),
       valid&&h('p',{className:'my-3 text-amber-200'},(PSLanguage.text("Club chips:")+" ")+formatShort(count*Number(value))+' · '+count+(count===1?(" "+PSLanguage.text("bot")):(" "+PSLanguage.text("bots")))),
       h('button',{type:'submit',disabled:!valid,'aria-label':PSLanguage.text("Confirm bot buy-in"),className:'pt-tour-primary disabled:opacity-40'},fill?PSLanguage.text("Seat bots"):PSLanguage.text("Seat bot"))));
@@ -8699,6 +8867,7 @@ function QuickBotTableCreate({user, clubSettings, showToast}) {
   const valid = validBotEntry(botBuy,entrySettings) && games.includes(game) && ['0.5','1','2'].includes(blinds) && seatOptions.includes(Number(seats)) && ['0','1','2'].includes(vacancies) &&
     [minBuy,maxBuy,rake].every(v => v !== '' && Number.isFinite(Number(v))) && Number(minBuy) >= 0.01 && Number(maxBuy) >= Number(minBuy) && Number(maxBuy) <= 10000000 && Number(rake) >= 0 && Number(rake) <= 20;
   const botCount = Number(seats) - Number(vacancies);
+  const choices=usePSCharacters(user,{baseGameType:game,omahaPotLimit:true},botCount,null,busy);
   const clearNotice = () => {setError('');setOpened('');};
   const create = async () => {
     if (!mayUseTableTools(user) || requestLock.current || !valid) return;
@@ -8708,7 +8877,7 @@ function QuickBotTableCreate({user, clubSettings, showToast}) {
       await pokerCommand('pkTableCreate', {manual:true, clubId:CLUB_ID, settings:{
         name:title, ...tableMode(game), blinds:Number(blinds), minBuyIn:Number(minBuy), maxBuyIn:Number(maxBuy),
         rakePercent:Number(rake), maxPlayers:Number(seats), autoStart:2, actionTime:30, omahaPotLimit:true, serverEngine:true
-      }, ...(botDraft!==null?{botBuyIn:Number(botBuy)}:{}), botCount:vacancies === '0' ? 'full' : botCount});
+      }, ...(botDraft!==null?{botBuyIn:Number(botBuy)}:{}), botCount:vacancies === '0' ? 'full' : botCount,...choices.payload()});
       setOpened(title + ' opened with ' + botCount + ' bots.');
       showToast?.(title + (" "+PSLanguage.text("opened with")+" ") + botCount + (" "+PSLanguage.text("bots.")), 'success');
     } catch (e) {setError(e.message || PSLanguage.text("Could not open this table. Try again."));}
@@ -8741,7 +8910,7 @@ function QuickBotTableCreate({user, clubSettings, showToast}) {
         React.createElement('label', {className:labelClass}, PSLanguage.text("Max buy-in"), React.createElement('input', {'aria-label':PSLanguage.text("Quick table max buy-in"), type:'number', min:0.01, max:10000000, step:'0.01', value:maxBuy, disabled:busy, className:inputClass, dir:'ltr', onChange:e => {setMaxBuy(e.target.value);clearNotice();}})),
         React.createElement(BotBuyInField,{settings:entrySettings,value:botBuy,disabled:busy,onChange:v=>{setBotDraft(v);clearNotice();}}),
         React.createElement('label', {className:labelClass}, PSLanguage.text("Rake (%)"), React.createElement('input', {'aria-label':PSLanguage.text("Quick table rake"), type:'number', min:0, max:20, step:'0.01', value:rake, disabled:busy, className:inputClass, dir:'ltr', onChange:e => {setRake(e.target.value);clearNotice();}}))),
-      valid && React.createElement('p', {'aria-label':PSLanguage.text("Initial bot funding"), className:'mt-3 text-sm text-amber-200'},
+      choices.picker,valid && React.createElement('p', {'aria-label':PSLanguage.text("Initial bot funding"), className:'mt-3 text-sm text-amber-200'},
         (PSLanguage.text("Initial club chips:")+" "), formatMoney(botCount * botBuy), ' · ', botCount, (" "+PSLanguage.text("bots ×")+" "), formatMoney(botBuy), (" "+PSLanguage.text("chips.")+" "), Number(vacancies) ? vacancies + (vacancies === '1' ? (" "+PSLanguage.text("seat available for a player.")) : (" "+PSLanguage.text("seats available for players."))) : PSLanguage.text("Players can join the waitlist.")),
       !valid && React.createElement('p', {className:'mt-3 text-xs text-amber-200'}, PSLanguage.text("Check the table limits, buy-in per bot and rake (0%–20%).")),
       error && React.createElement('p', {role:'alert', className:'mt-3 text-sm text-rose-300'}, error),
@@ -8991,11 +9160,11 @@ function LobbyView({
   const fillLocks=useRef(new Set());
   const [fillTableId,setFillTableId]=useState(null);
   const fillTable=pokerTables.find(t=>(t.docId||t.id)===fillTableId);
-  const fillFromLobby=async(t,amount,expectedSeats)=>{
+  const fillFromLobby=async(t,amount,expectedSeats,choice={})=>{
     if(!mayUseTableTools(user))return;
     setFillTableId(null);const id=t.docId||t.id;if(fillLocks.current.has(id))return;
     fillLocks.current.add(id);setFillingTables(x=>({...x,[id]:true}));
-    try{const result=await pokerCommand('pkSeat',{tableId:id,op:'fillbots',amount,expectedSeats});showToast(result.added?result.added+(" "+PSLanguage.text("bots added")):PSLanguage.text("The table is already full"),'success');}
+    try{const result=await pokerCommand('pkSeat',{tableId:id,op:'fillbots',amount,expectedSeats,...choice});showToast(result.added?result.added+(" "+PSLanguage.text("bots added")):PSLanguage.text("The table is already full"),'success');}
     catch(err){showToast(err.message||PSLanguage.text("Could not fill this table"),'error');}
     finally{fillLocks.current.delete(id);setFillingTables(x=>({...x,[id]:false}));}
   };
@@ -9271,9 +9440,9 @@ function LobbyView({
     className: "club-lobby ps-lobby scrollable-content"
   }, tablesError && React.createElement('div',{role:'alert',className:'lobby-connection-error'},tablesError,
     onRetryTables&&React.createElement('button',{type:'button',onClick:onRetryTables},PSLanguage.text("Retry connection"))),
-    fillTable&&mayUseTableTools(user)&&React.createElement(BotBuyInDialog,{key:fillTableId,settings:fillTable.settings||{},fill:true,
+    fillTable&&mayUseTableTools(user)&&React.createElement(BotBuyInDialog,{key:fillTableId,settings:fillTable.settings||{},fill:true,user,table:fillTable,
     count:(fillTable.settings?.maxPlayers||6)-Object.keys(fillTable.players||{}).length,onClose:()=>setFillTableId(null),
-    onConfirm:amount=>fillFromLobby(fillTable,amount,(fillTable.settings?.maxPlayers||6)-Object.keys(fillTable.players||{}).length)}), buyinEdit && React.createElement(TableSettingsEditor,{table:buyinEdit,onClose:()=>setBuyinEdit(null),showToast}), cashierOpen && ReactDOM.createPortal(React.createElement("div", {
+    onConfirm:(amount,choice)=>fillFromLobby(fillTable,amount,(fillTable.settings?.maxPlayers||6)-Object.keys(fillTable.players||{}).length,choice)}), buyinEdit && React.createElement(TableSettingsEditor,{table:buyinEdit,onClose:()=>setBuyinEdit(null),showToast}), cashierOpen && ReactDOM.createPortal(React.createElement("div", {
     className: "fixed inset-0 z-[400] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4",
     onClick: () => setCashierOpen(false)
   }, React.createElement("div", {
@@ -12902,11 +13071,8 @@ throw new Error('Game state is managed by the server');
   }, [tableDocId, connectionRetry, isGod, user.uid, unionGuest, unionShared]);
   useEffect(() => {
     if (!tableState) return;
-    const left = (tableState.leftStacks || {})[user.uid];
-    const lock = left && Date.now() - left.at < 12 * 60 * 60 * 1000 ? left.amount : 0;
-    const minB = Math.max(buyInMin(setts), lock);
-    if (buyAmt < minB) setBuyAmt(round2(minB));
-    else if(buyAmt>buyInMax(setts)&&minB<=buyInMax(setts))setBuyAmt(buyInMax(setts));
+    const {min,max}=psReturnBounds(setts,tableState,user.uid);
+    if(buyAmt<min)setBuyAmt(min);else if(buyAmt>max)setBuyAmt(max);
   }, [tableState]);
   function clearSelectedCheckFold() {
     if (!selectedCheckFold.current) return;
@@ -13580,7 +13746,8 @@ try{await pokerCommand('pkSeat',{tableId:tableDocId,op:'unwait'});}catch(e){show
     }, 60000);
     return () => { stopped = true; clearInterval(timer); };
   }, [queueHeartbeatActive, queuedBuyIn, tableDocId, user.uid]);
-  const queuePriceChanged=!!queuedPlayer && (queuedBuyIn<buyInMin(setts)||queuedBuyIn>buyInMax(setts));
+  const queueBounds=psReturnBounds(setts,tableState,user.uid);
+  const queuePriceChanged=!!queuedPlayer && (queuedBuyIn<queueBounds.min||queuedBuyIn>queueBounds.max);
   useEffect(() => {if(!srvEngine)return;const t=tableState;const next=pokerWaitlistSummary(t,user.uid).firstPlayer;if(!t||queuePriceChanged||t.closeRequested||t.players?.[user.uid]||next?.uid!==user.uid||Object.keys(t.players||{}).length>=(t.settings.maxPlayers||6)||promotingRef.current)return;promotingRef.current=true;pokerCommand('pkSeat',{tableId:tableDocId,op:'join',amount:next.buyAmt??buyAmt,fromWaitlist:true}).then(()=>setSpectate(false)).catch(e=>showToast(e.message,'error')).finally(()=>{promotingRef.current=false;});}, [tableState, user.uid]);
   const handleRebuy = async () => {
 try{await pokerCommand('pkSeat',{tableId:tableDocId,op:'topup',amount:Number(buyAmt)});showToast(PSLanguage.text("Chips purchased."),'success');}catch(e){showToast(e.message||String(e),'error');}
@@ -13708,10 +13875,10 @@ try{await pokerCommand('pkSeat',{tableId:tableDocId,op:'sitout'});}catch(e){show
     if(tableState.tournamentId||setts.spinMode)handleAddBot(fill);
     else setBotEntry({tableId:tableDocId,fill});
   };
-  const handleAddBot = async (fill=false,amount,expectedSeats) => {
+  const handleAddBot = async (fill=false,amount,expectedSeats,choice={}) => {
     setBotEntry(null);
     if(!tableViewerIsGod || !tableViewerCanManage || botAddLock.current)return;botAddLock.current=true;setAddingBots(true);
-    try{if(tableState.tournamentId){await pokerCommand('pkTournament',{tournamentId:tableState.tournamentId,op:'fillbots'});showToast(PSLanguage.text("One bot entered. Tables will balance between hands."),'success');return;}const r=await pokerCommand('pkSeat',{tableId:tableDocId,op:fill?'fillbots':'addbot',...(amount!==undefined?{amount}:{}),...(expectedSeats!==undefined?{expectedSeats}:{})});showToast(fill?(r.added?PSLanguage.text("{0} bots seated.",r.added):PSLanguage.text("Table is already full.")):PSLanguage.text("Bot seated."),'success');}
+    try{if(tableState.tournamentId){await pokerCommand('pkTournament',{tournamentId:tableState.tournamentId,op:'fillbots'});showToast(PSLanguage.text("One bot entered. Tables will balance between hands."),'success');return;}const r=await pokerCommand('pkSeat',{tableId:tableDocId,op:fill?'fillbots':'addbot',...(amount!==undefined?{amount}:{}),...(expectedSeats!==undefined?{expectedSeats}:{}),...choice});showToast(fill?(r.added?PSLanguage.text("{0} bots seated.",r.added):PSLanguage.text("Table is already full.")):PSLanguage.text("Bot seated."),'success');}
     catch(e){showToast(e.message||String(e),'error');}finally{botAddLock.current=false;setAddingBots(false);}
   };
   useEffect(() => {
@@ -14298,9 +14465,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   const baseMinBuy = buyInMin(setts);
   const baseMaxBuy = buyInMax(setts);
   const leftLock = (tableState.leftStacks || {})[user.uid];
-  const lockActive = leftLock && Date.now() - leftLock.at < 12 * 60 * 60 * 1000 && leftLock.amount > baseMinBuy;
-  const minBuy = lockActive ? round2(Math.max(baseMinBuy, leftLock.amount)) : baseMinBuy;
-  const maxBuy = Math.max(baseMaxBuy, minBuy);
+  const {min:minBuy,max:maxBuy,active:lockActive}=psReturnBounds(setts,tableState,user.uid);
   const needRebuy = false;
   const eligibleCount = Object.values(players).filter(p => p.stack > 0).length;
   const tableVariant = variantLabel(gs.currentGameType || setts.baseGameType || 'NLH', setts);
@@ -14824,7 +14989,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       return React.createElement("div", {
         className: "absolute -top-2 right-0 z-30 text-[9px] font-black bg-slate-950/90 border border-amber-500/50 text-amber-300 rounded-full px-2 py-0.5",
         dir: "ltr"
-      }, "☕ ", (tableState.tournamentId || fixedLineup && p.isBot) ? PSLanguage.text("Sit out") : `${mm}:${String(ss).padStart(2, '0')}`, p.sitAuto ? ' 📵' : '');
+      }, "☕ ", (tableState.tournamentId || !Number.isFinite(p.sitOutAt) || p.sitOutAt<=0 || fixedLineup && p.isBot && p.operatorSitOut!==true) ? PSLanguage.text("Sit out") : `${mm}:${String(ss).padStart(2, '0')}`, p.sitAuto ? ' 📵' : '');
     })(), !p.sitOut && p.sitOutNext && React.createElement("div", {
       className: "absolute -top-2 right-0 z-30 text-[9px] font-black bg-slate-950/90 border border-amber-500/50 text-amber-300 rounded-full px-2 py-0.5",
       dir: "ltr"
@@ -15299,9 +15464,9 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
   })), !actionBot && spectate && !isSeated && (requiresWaitlist || onWaitlist) && !tableState.closeRequested && !(setts.spinMode && tableState.spin) && !tableState.tournamentId && React.createElement("button", {
     onClick: () => setSpectate(false),
     className: "poker-spectator-seat mx-auto mt-1 bg-gradient-to-b from-emerald-500 to-emerald-700 text-white px-8 py-2.5 rounded-xl font-black text-sm shadow-lg"
-  }, onWaitlist ? PSLanguage.text("View your waitlist position") : PSLanguage.text("Join waitlist"))), !desktopTournament && tournamentBanner, botEntry&&isGod&&botEntry.tableId===tableDocId&&tableViewerCanManage&&React.createElement(BotBuyInDialog,{settings:setts,fill:botEntry.fill,
+  }, onWaitlist ? PSLanguage.text("View your waitlist position") : PSLanguage.text("Join waitlist"))), !desktopTournament && tournamentBanner, botEntry&&isGod&&botEntry.tableId===tableDocId&&tableViewerCanManage&&React.createElement(BotBuyInDialog,{settings:setts,fill:botEntry.fill,user,table:tableState,
     count:botEntry.fill?(setts.maxPlayers||6)-Object.keys(players).length:1,onClose:()=>setBotEntry(null),
-    onConfirm:amount=>handleAddBot(botEntry.fill,amount,botEntry.fill?(setts.maxPlayers||6)-Object.keys(players).length:undefined)}), tourRegistrationOpen && tourEntryState && React.createElement(TournamentDialog,{title:PSLanguage.text("Late registration"),layer:330,onClose:()=>setTourRegistrationOpen(false)},React.createElement('h2',{className:'pt-tour-title'},PSLanguage.text("Late registration")),React.createElement(TournamentRegistrationEditor,{key:tourEntryState.id,tor:tourEntryState,showToast,onSaved:()=>setTourRegistrationOpen(false)})), tourStandOpen && React.createElement(TournamentStandingsDialog, { data: tourRanks, user, layer: 230, onClose: () => setTourStandOpen(false) }), tour && !tour.finished && !handBeforeExit && !outDismissed && (myPlayer?.status==='out'||tourEntryState?.players?.[user.uid]?.out||tourRanks?.list?.some(p=>p.uid===user.uid&&p.out)) && React.createElement(TournamentEliminationDialog, { ranks: tourRanks, onWatch: () => setOutDismissed(true), onLeave, reentryAvailable:reentryOf(tourEntryState),reentryPrice:tourEntryState?tourEntryOf(tourEntryState,true):0,reentryBusy:tourReentryBusy,onReentry:requestTourReentry }), reentryOf(tourEntryState)&&outDismissed&&React.createElement('button',{className:'pt-table-reentry',disabled:tourReentryBusy,onClick:requestTourReentry},tourReentryBusy?PSLanguage.text("Entering…"):(PSLanguage.text("Re-entry ·")+" ")+(tourEntryOf(tourEntryState,true)>0?formatMoney(tourEntryOf(tourEntryState,true)):PSLanguage.text("Free"))), offline && React.createElement("div", {
+    onConfirm:(amount,choice)=>handleAddBot(botEntry.fill,amount,botEntry.fill?(setts.maxPlayers||6)-Object.keys(players).length:undefined,choice)}), tourRegistrationOpen && tourEntryState && React.createElement(TournamentDialog,{title:PSLanguage.text("Late registration"),layer:330,onClose:()=>setTourRegistrationOpen(false)},React.createElement('h2',{className:'pt-tour-title'},PSLanguage.text("Late registration")),React.createElement(TournamentRegistrationEditor,{key:tourEntryState.id,tor:tourEntryState,showToast,onSaved:()=>setTourRegistrationOpen(false)})), tourStandOpen && React.createElement(TournamentStandingsDialog, { data: tourRanks, user, layer: 230, onClose: () => setTourStandOpen(false) }), tour && !tour.finished && !handBeforeExit && !outDismissed && (myPlayer?.status==='out'||tourEntryState?.players?.[user.uid]?.out||tourRanks?.list?.some(p=>p.uid===user.uid&&p.out)) && React.createElement(TournamentEliminationDialog, { ranks: tourRanks, onWatch: () => setOutDismissed(true), onLeave, reentryAvailable:reentryOf(tourEntryState),reentryPrice:tourEntryState?tourEntryOf(tourEntryState,true):0,reentryBusy:tourReentryBusy,onReentry:requestTourReentry }), reentryOf(tourEntryState)&&outDismissed&&React.createElement('button',{className:'pt-table-reentry',disabled:tourReentryBusy,onClick:requestTourReentry},tourReentryBusy?PSLanguage.text("Entering…"):(PSLanguage.text("Re-entry ·")+" ")+(tourEntryOf(tourEntryState,true)>0?formatMoney(tourEntryOf(tourEntryState,true)):PSLanguage.text("Free"))), offline && React.createElement("div", {
     className: "absolute top-10 left-1/2 -translate-x-1/2 z-[70] bg-slate-950/95 border border-rose-500/50 rounded-xl px-4 py-1.5 flex items-center gap-2 animate-pulse",
     dir: "ltr"
   }, React.createElement("span", {
@@ -15330,6 +15495,7 @@ try{const r=await pokerCommand('pkTournament',{op:'addon',tournamentId:tableRef.
       await pokerCommand('pkBotChat',{tableId:tableDocId,targetUid:peek.uid,text,requestId});
       playSnd('msg');
     }:null,
+    botSitControl:canSetLineup && !unionShared && players[peek.uid]?.isBot===true && React.createElement(PSSeatControls,{key:tableDocId+':'+peek.uid,user,tableId:tableDocId,settings:setts,seat:players[peek.uid],disabled:lineupBusy,showToast}),
     lineupActions:lineupSeat && React.createElement('div',{className:'mt-2 grid gap-1',dir:'ltr'},
       lineupSeat.lineupRequest ? React.createElement('p',{role:'status',className:'text-xs text-amber-200'},lineupSeat.lineupRequest.action==='replace'?PSLanguage.text("Replacement queued"):PSLanguage.text("Seat release queued")) :
       React.createElement(React.Fragment,null,

@@ -2229,5 +2229,18 @@ window.PSStrings = Object.freeze({
   "Your Union Master opens and manages tables and tournaments.":["מנהל האיגוד פותח ומנהל שולחנות וטורנירים.","El administrador de la unión crea y gestiona mesas y torneos.","Столы и турниры создаёт и ведёт управляющий союза.","يتولى مدير الاتحاد فتح الطاولات والبطولات وإدارتها.","Le responsable de l’union crée et gère les tables et les tournois."],
   "Yours":["שלך","Tuyo","Ваш клуб","لك","À vous"],
   "YOURS":["שלך","Tuyo","Ваш клуб","لك","À vous"],
-  "Yours at settlement":["היתרה להתחשבנות","Saldo al liquidar","Остаток к расчёту","رصيدك عند التسوية","Solde au règlement"]
+  "Yours at settlement":["היתרה להתחשבנות","Saldo al liquidar","Остаток к расчёту","رصيدك عند التسوية","Solde au règlement"],
+  "Choose characters":["בחירת דמויות", "Elegir personajes", "Выбрать персонажей", "اختيار الشخصيات", "Choisir les personnages"],
+  "Search by name":["חיפוש לפי שם", "Buscar por nombre", "Поиск по имени", "البحث بالاسم", "Rechercher par nom"],
+  "Use selection":["אישור הבחירה", "Confirmar selección", "Подтвердить выбор", "تأكيد الاختيار", "Confirmer la sélection"],
+  "Saved to favorites":["נשמר במועדפים", "Guardado en favoritos", "Сохранено в избранном", "تم الحفظ في المفضلة", "Enregistré dans les favoris"],
+  "Save to favorites":["שמירה למועדפים", "Guardar en favoritos", "Сохранить в избранное", "حفظ في المفضلة", "Ajouter aux favoris"],
+  "My results by date":["התוצאות שלי לפי תאריך", "Mis resultados por fecha", "Мои результаты по датам", "نتائجي حسب التاريخ", "Mes résultats par date"],
+  "Show results":["הצגת תוצאות", "Mostrar resultados", "Показать результаты", "عرض النتائج", "Afficher les résultats"],
+  "Loading results…":["טוען תוצאות…", "Cargando resultados…", "Загрузка результатов…", "جارٍ تحميل النتائج…", "Chargement des résultats…"],
+  "Recorded net result":["תוצאה נטו מתועדת", "Resultado neto registrado", "Учтённый чистый результат", "صافي النتيجة المسجلة", "Résultat net enregistré"],
+  "Choose a valid date range.":["יש לבחור טווח תאריכים תקין.", "Elige un intervalo de fechas válido.", "Выберите допустимый диапазон дат.", "اختر نطاق تاريخ صالحًا.", "Choisissez une période valide."],
+  "Your results could not be loaded. Please try again.":["לא ניתן לטעון את התוצאות. נסה שוב.", "No se pudieron cargar los resultados. Inténtalo de nuevo.", "Не удалось загрузить результаты. Повторите попытку.", "تعذر تحميل نتائجك. حاول مرة أخرى.", "Impossible de charger les résultats. Réessayez."],
+  "Both dates included (club time). Recorded poker sessions only. Your current chip balance and settlement cycle do not change.":["שני התאריכים כלולים (לפי שעון הקלאב). רק משחקי פוקר מתועדים. יתרת הצ׳יפים ומחזור ההתחשבנות אינם משתנים.", "Ambas fechas incluidas (hora del club). Solo sesiones de póquer registradas. El saldo de fichas y el ciclo de liquidación no cambian.", "Обе даты включены (по времени клуба). Только учтённые сессии покера. Баланс фишек и расчётный период не меняются.", "يشمل التاريخين (بتوقيت النادي). جلسات البوكر المسجلة فقط. لا يتغير رصيد الرقائق أو دورة التسوية.", "Les deux dates sont incluses (heure du club). Sessions de poker enregistrées uniquement. Le solde de jetons et le cycle de règlement restent inchangés."],
+  "Personal results by date":["תוצאות אישיות לפי תאריך", "Resultados personales por fecha", "Личные результаты по датам", "النتائج الشخصية حسب التاريخ", "Résultats personnels par date"]
 });
