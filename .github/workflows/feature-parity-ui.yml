@@ -43,6 +43,7 @@ jobs:
           python3 parity/extend-client.py
           node parity/wallet-test.js candidate/index.html
           node parity/test-card.cjs candidate/index.html
+          python3 parity/finalize-475.py
       - name: Run browser profiles with mocked server safety responses
         run: |
           python3 -m pip install playwright
@@ -50,5 +51,5 @@ jobs:
           python3 parity/test-update.py
       - uses: actions/upload-artifact@v4
         with:
-          name: pocketseven-feature-parity-ui-candidate
+          name: pocketseven-475-final-candidate
           path: candidate/
