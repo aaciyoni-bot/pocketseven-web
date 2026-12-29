@@ -1,0 +1,105 @@
+name: Test PocketSeven settlement 476
+on:
+  push:
+    branches: ['qa/settlement476']
+    paths: ['.github/workflows/settlement476-qa.yml']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test exact report asset
+        run: |
+          mkdir -p qa
+          cp web/assets/js/clubculation.js qa/clubculation-candidate.js
+          cp web/assets/css/clubculation.css qa/
+          cd qa
+          node --check clubculation-candidate.js
+          cat > model-test.cjs <<'END_MODEL'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const s=fs.readFileSync('clubculation-candidate.js','utf8'),i=s.indexOf('function addCents('),j=s.indexOf('const summaryDate',i);
+          const agency=vm.runInNewContext('('+s.match(/function reportAgency\(data\)\{[\s\S]*?\n\}/)[0]+')');
+          const {summaryModel}=vm.runInNewContext(s.slice(i,j)+'\n({summaryModel})',{global:{ClubculationWorkbook:{reportAgency:agency}}});
+          const terms=new Map([['a',{agentType:'rake',agentPct:70}],['z',{agentType:'rake',agentPct:0}]]);
+          const players=[{uid:'d',name:'Direct',result:-20000,rake:12345},{uid:'p',agentUid:'a',name:'Assigned',result:2500,rake:10000},{uid:'z1',agentUid:'z',name:'Zero Share',result:3000,rake:500}];
+          const data={role:'owner',legacy:true,cycle:{id:'current',status:'open'},legacyReport:{players,agents:[{uid:'a',commission:7000},{uid:'z',commission:0}],ownerUid:'owner'}};
+          const baseline=JSON.stringify(data);
+          for(const opts of [{},{dateRange:{fromAt:100,toAt:200}},{cycle:{id:'previous',status:'closed'}},{cycle:{id:'all',status:'all'}}]){
+           const m=summaryModel({...data,...opts},'owner','',terms),get=id=>m.rows.find(r=>r.id===id);
+           assert.equal(get('d').rake,12345);assert.equal(get('d').cashRake,12345);assert.equal(get('p').cashRake,7000);assert.equal(get('p').rake,10000);assert.equal(get('z1').cashRake,0);assert.equal(get('z1').rake,500);
+           assert.equal(m.cashTotal,19345);assert.equal(m.net,-14500);
+           const direct=summaryModel({...data,...opts},'owner','club',terms);assert.equal(direct.cashRate,100);assert.equal(direct.cashTotal,12345);
+           const a=summaryModel({...data,...opts,role:'agent'},'a','',terms);assert.equal(a.rows.length,1);assert.equal(a.cashTotal,7000);
+          }
+          const bad=summaryModel({...data,legacyReport:{...data.legacyReport,players:[{...players[0],rake:null}]}},'owner','',terms);
+          assert.equal(bad.rows[0].rake,null);assert.equal(bad.rows[0].cashRake,null);
+          const omitted=summaryModel(data,'owner','',terms,new Map(),new Set(['["club","d"]','["a","p"]']));
+          assert.equal(omitted.rows.length,1);assert.equal(omitted.net,3000);assert.equal(omitted.excluded.length,2);
+          assert.equal(omitted.cashTotal,0);assert.equal(JSON.stringify(data),baseline);
+          const journal={role:'owner',legacy:false,cycle:{id:'current',status:'open'},agents:[{agentId:'a',gross:7000}],details:[{playerId:'d',agentId:'club',totals:{result:-20000,rake:12345}},{playerId:'d',agentId:'a',totals:{result:2500,rake:10000}}]};
+          assert.equal(summaryModel(journal,'owner','',terms).rows[0].rake,22345);
+          assert.equal(summaryModel(journal,'owner','',terms,new Map(),new Set(['["a","d"]'])).rows[0].cashRake,12345);
+          console.log('PASS report: direct 100%, agent/zero-share, missing rake, 4 periods, scoped role, mixed parts, multi-exclusion, totals, immutable source');
+          END_MODEL
+          node model-test.cjs
+          cat > ui-test.cjs <<'END_UI'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
+          const {chromium,webkit}=require('playwright');
+          const source=fs.readFileSync('clubculation-candidate.js','utf8').replace('global.PokerClubculation = {','global.TestSummary={PlayerSummary,summaryModel};global.PokerClubculation = {');
+          const server=http.createServer((req,res)=>{
+           if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/clubculation.css"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script src="/candidate.js"></script>')}
+           if(req.url==='/candidate.js'){res.setHeader('Content-Type','application/javascript');return res.end(source)}
+           const file=req.url.slice(1);if(!['react.js','react-dom.js','clubculation.css'].includes(file)){res.statusCode=404;return res.end()}
+           res.setHeader('Content-Type',file.endsWith('.css')?'text/css':'application/javascript');res.end(fs.readFileSync(file));
+          });
+          (async()=>{
+           await new Promise(r=>server.listen(0,'127.0.0.1',r));
+           const chrome=await chromium.launch({headless:true,args:['--no-sandbox']}),apple=await webkit.launch({headless:true});
+           try{for(const [name,browser,options] of [['desktop',chrome,{viewport:{width:1440,height:900}}],['Android',chrome,{viewport:{width:412,height:915},isMobile:true,hasTouch:true}],['iPhone layout',apple,{viewport:{width:390,height:844},isMobile:true,hasTouch:true}]]){
+            const page=await browser.newPage(options),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);
+            await page.evaluate(()=>{
+             window.PSLanguage={text:s=>s};
+             const data={role:'owner',legacy:true,cycle:{id:'legacy_current',status:'open',startAt:100},dateRange:{fromAt:100,toAt:10000},legacyReport:{ownerUid:'owner',players:[{uid:'d',name:'Direct',result:-20000,rake:12345},{uid:'p',name:'Assigned',agentUid:'a',result:2500,rake:10000},{uid:'z',name:'Unrecorded',result:-100,rake:null}],agents:[{uid:'a',name:'Agent',commission:7000}]}};
+             let saved=[],rev=0,fail=true;window.writes=[];
+             const call=async(fn,d)=>{if(fn!=='pkSettlementTerms')throw Error('unexpected API');if(d.action==='list')return {role:window.role||'owner',members:[{uid:'a',agentType:'rake',agentPct:70}]};if(d.action==='listSummaryExclusions476')return{ok:true,rows:saved,revision:rev};if(d.action!=='setSummaryExclusions476'||d.period.fromAt!==100)throw Error('unexpected write');writes.push(d);if(fail){fail=false;throw Error('fixture failure')}for(const p of d.rows){saved=saved.filter(s=>s.agentId!==p.agentId||s.playerId!==p.playerId);if(d.excluded)saved.push(p)}return{ok:true,rows:saved,revision:++rev}};
+             const root=ReactDOM.createRoot(document.getElementById('root'));let seq=0;
+             function App({role}){const [agent,setAgent]=React.useState('');return React.createElement(TestSummary.PlayerSummary,{data:{...data,role},userId:role==='owner'?'owner':'a',call,clubId:'test',agent,setAgent})}
+             window.show=(role='owner')=>{window.role=role;root.render(React.createElement(App,{key:++seq,role}))};show();
+            });
+            const row=n=>page.locator('tbody tr').filter({has:page.locator('th').filter({hasText:n})});
+            await page.getByRole('checkbox',{name:'Select Direct for exclusion'}).waitFor();
+            assert.match(await row('Direct').innerText(),/123.45[\s\S]*100% · Club/);
+            assert.match(await row('Assigned').innerText(),/Recorded cash rake 100/);
+            assert.match(await row('Unrecorded').innerText(),/Poker rake source incomplete/);
+            await page.getByRole('checkbox',{name:'Select Direct for exclusion'}).check();
+            await page.getByRole('checkbox',{name:'Select Assigned for exclusion'}).check();
+            await page.getByRole('button',{name:'Exclude selected'}).click();assert.equal(await page.evaluate(()=>writes.length),0);
+            await page.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.evaluate(()=>writes.length),0);
+            await page.getByRole('button',{name:'Exclude selected'}).click();await page.getByRole('button',{name:'Confirm exclusion'}).click();
+            await page.getByText('Report exclusions could not be saved',{exact:true}).waitFor();assert.equal(await row('Direct').count(),1);assert.equal(await row('Assigned').count(),1);
+            await page.getByRole('button',{name:'Confirm exclusion'}).click();await row('Direct').waitFor({state:'detached'});assert.equal(await row('Assigned').count(),0);assert.equal(await page.evaluate(()=>writes[1].rows.length),2);
+            await page.evaluate(()=>show());await page.getByRole('button',{name:'Select all visible'}).waitFor();assert.equal(await row('Direct').count(),0);
+            await page.getByText('Excluded rows (2)',{exact:true}).click();await page.getByRole('button',{name:/Direct.*Restore to report/}).click();await row('Direct').waitFor();
+            assert.equal(await page.evaluate(()=>writes.at(-1).excluded),false);
+            await page.getByRole('button',{name:'Select all visible'}).click();assert.equal(await page.getByRole('checkbox',{checked:true}).count(),2);
+            await page.getByRole('button',{name:'Clear selection'}).click();assert.equal(await page.getByRole('checkbox',{checked:true}).count(),0);
+            await page.evaluate(()=>show('agent'));await page.waitForFunction(()=>!document.querySelector('.cc-bulk-actions'));assert.equal(await page.getByRole('checkbox').count(),0);
+            assert.deepEqual(errors,[]);console.log('PASS',name,'actual React UI, rake display, multi-select, cancel, failure, retry, persistent reload, restore, manager-only');
+            await page.close();
+           }}finally{await apple.close();await chrome.close();server.close()}
+          })().catch(e=>{console.error(e);server.close();process.exit(1)});
+          END_UI
+          npm install --no-save --ignore-scripts --no-audit --no-fund react@18.3.1 react-dom@18.3.1 playwright@1.51.0
+          cp node_modules/react/umd/react.production.min.js react.js
+          cp node_modules/react-dom/umd/react-dom.production.min.js react-dom.js
+          npx playwright install --with-deps chromium webkit
+          node ui-test.cjs
+          sha256sum clubculation-candidate.js
