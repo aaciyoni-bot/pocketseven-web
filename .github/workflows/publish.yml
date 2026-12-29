@@ -48,11 +48,11 @@ jobs:
           for rel,digest in expected.items():
               assert hashlib.sha256((root/rel).read_bytes()).hexdigest()==digest
           PY
-          test "$(git hash-object web/assets/js/ps-strings.js)" = "1e30d3101f5866c4a085f314968d2fa720742f92"
-          test "$(git hash-object web/index.html)" = "19fca9702652b03bf71867c266f20b9834544ecd"
-          test "$(git hash-object web/assets/release.json)" = "16139a02ef1e7963087f81839d762bc68f7aea62"
-          test "$(git hash-object web/sw.js)" = "f95e428715b99092eb0f575521f6de83dfcf27e6"
-          test "$(git hash-object web/assets/js/clubculation.js)" = "8727ea4ccfa39151e9d47825adedea323dbe9dcd"
+          test "$(git hash-object web/assets/js/ps-strings.js)" = "582dc3b0fb7e011778a3b55ee11158face662eee"
+          test "$(git hash-object web/index.html)" = "17b8fd18edeb829fc63b5b7e99a8bb6d3fe657d0"
+          test "$(git hash-object web/assets/release.json)" = "625220ec67bd2d9b52141bb3b269a2b7409bb909"
+          test "$(git hash-object web/sw.js)" = "25d8f363b5ee5b3e43f8ba54317c2cec9359235e"
+          test "$(git hash-object web/assets/js/clubculation.js)" = "6703db2de2a7df5a56ff61858ce3938ad9c0cad7"
           test "$(git hash-object web/assets/js/app-update.js)" = "46a47da762e1f898aa0293c2fd6d1c8fbcaba974"
           test "$(git hash-object web/assets/css/clubculation.css)" = "9d88147a81681bf575869ee2800435ff2378ef3d"
           node --check web/assets/js/clubculation.js
@@ -106,7 +106,7 @@ jobs:
           set -euo pipefail
           verify() {
             for attempt in $(seq 1 18); do
-              if curl -fsSL --max-time 30 "https://pocketseven.com/$1?release=476&run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/ps476-check && [ "$(git hash-object /tmp/ps476-check)" = "$2" ]; then
+              if curl -fsSL --max-time 30 "https://pocketseven.com/$1?release=477&run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/ps477-check && [ "$(git hash-object /tmp/ps477-check)" = "$2" ]; then
                 echo "VERIFIED $1"
                 return 0
               fi
@@ -115,11 +115,11 @@ jobs:
             echo "::error::Public content did not match $1"
             return 1
           }
-          verify 'assets/js/ps-strings.js' '1e30d3101f5866c4a085f314968d2fa720742f92'
-          verify 'index.html' '19fca9702652b03bf71867c266f20b9834544ecd'
-          verify 'assets/release.json' '16139a02ef1e7963087f81839d762bc68f7aea62'
-          verify 'sw.js' 'f95e428715b99092eb0f575521f6de83dfcf27e6'
-          verify 'assets/js/clubculation.js' '8727ea4ccfa39151e9d47825adedea323dbe9dcd'
+          verify 'assets/js/ps-strings.js' '582dc3b0fb7e011778a3b55ee11158face662eee'
+          verify 'index.html' '17b8fd18edeb829fc63b5b7e99a8bb6d3fe657d0'
+          verify 'assets/release.json' '625220ec67bd2d9b52141bb3b269a2b7409bb909'
+          verify 'sw.js' '25d8f363b5ee5b3e43f8ba54317c2cec9359235e'
+          verify 'assets/js/clubculation.js' '6703db2de2a7df5a56ff61858ce3938ad9c0cad7'
           verify 'assets/js/app-update.js' '46a47da762e1f898aa0293c2fd6d1c8fbcaba974'
           verify 'assets/css/clubculation.css' '9d88147a81681bf575869ee2800435ff2378ef3d'
-          echo "POCKETSEVEN 476 PUBLIC ASSETS VERIFIED"
+          echo "POCKETSEVEN 477 PUBLIC ASSETS VERIFIED"
