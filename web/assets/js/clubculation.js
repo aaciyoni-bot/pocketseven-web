@@ -1224,7 +1224,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       dir: "ltr"
     }, summaryMoney(net), " + ", summaryMoney(rake))), /*#__PURE__*/React.createElement("bdi", {
       dir: "ltr"
-    }, summaryMoney(total))), canBulk&&excluded.some(p=>p.reportExcluded)&&h('details',{className:'cc-excluded'},h('summary',null,tr('Excluded rows'),' (',excluded.filter(p=>p.reportExcluded).length,')'),excluded.filter(p=>p.reportExcluded).map(p=>h('button',{type:'button',key:editKey(p.agentId,p.id),disabled:savingBulk,onClick:()=>saveBulk([p],false)},p.name,' · ',agents.get(p.agentId)||p.agentId,' · ',tr('Restore to report')))), info?.canEdit && excluded.length > 0 && /*#__PURE__*/React.createElement("details", {
+    }, summaryMoney(total))), h(CarryoverReport,{data,clubId,call,rows,excluded,selected,net,ready:canBulk&&Number.isSafeInteger(net)}), canBulk&&excluded.some(p=>p.reportExcluded)&&h('details',{className:'cc-excluded'},h('summary',null,tr('Excluded rows'),' (',excluded.filter(p=>p.reportExcluded).length,')'),excluded.filter(p=>p.reportExcluded).map(p=>h('button',{type:'button',key:editKey(p.agentId,p.id),disabled:savingBulk,onClick:()=>saveBulk([p],false)},p.name,' · ',agents.get(p.agentId)||p.agentId,' · ',tr('Restore to report')))), info?.canEdit && excluded.length > 0 && /*#__PURE__*/React.createElement("details", {
       className: "cc-excluded"
     }, /*#__PURE__*/React.createElement("summary", null, PSLanguage.text("Excluded players ("), excluded.length, ")"), excluded.map(p => /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -1466,6 +1466,95 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       onClick: reset
     }, PSLanguage.text("Back to current cycle")));
   }
+  // Opening balances are deliberately separate from all game and wallet operations.
+  function carryoverCents(input) {
+    const s=String(input).trim();
+    if(!/^[+-]?\d+(?:[.,]\d{1,2})?$/.test(s))return null;
+    const neg=s[0]==='-',parts=s.replace(/^[+-]/,'').replace(',','.').split('.');
+    const amount=(Number(parts[0])*100+Number((parts[1]||'').padEnd(2,'0')))*(neg?-1:1);
+    return Number.isSafeInteger(amount)&&Math.abs(amount)<=1e12?amount:null;
+  }
+  function carryoverModel(records,rows,excluded,selected) {
+    const visible=new Map(rows.map(r=>[r.id,r]));
+    const omitted=new Set(excluded.map(p=>p.id||p.playerId));
+    const result=[];
+    for(const r of records){
+      const entry=r.opening;
+      if(!entry||selected&&entry.agentId!==selected||excluded.some(p=>(p.id||p.playerId)===r.playerId&&p.agentId===entry.agentId)||omitted.has(r.playerId)&&!visible.has(r.playerId))continue;
+      const current=visible.has(r.playerId)?visible.get(r.playerId).result:0;
+      result.push({id:r.playerId,name:visible.get(r.playerId)?.name||r.name,prior:entry.cents,current,total:addCents(current,entry.cents)});
+    }
+    return {rows:result,prior:result.reduce((n,r)=>addCents(n,r.prior),0)};
+  }
+  function CarryoverReport({data,clubId,call,rows,excluded,selected,net,ready=true}) {
+    const h=React.createElement,tr=s=>global.PSLanguage?.text?global.PSLanguage.text(s):s;
+    const period=data.dateRange?{kind:'range',fromAt:data.dateRange.fromAt,toAt:data.dateRange.toAt}:{kind:'cycle',cycleId:data.cycle.id,startAt:data.cycle.startAt};
+    const scope=JSON.stringify([clubId,period]);
+    const valid=data.role==='owner'&&period.cycleId!=='all'&&Number.isSafeInteger(period.fromAt??period.startAt)&&(ready);
+    const [state,setState]=useState(null),[retry,setRetry]=useState(0),[player,setPlayer]=useState(''),[mode,setMode]=useState('next'),[amount,setAmount]=useState(''),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+    const activeScope=React.useRef(scope),lock=React.useRef(false);activeScope.current=scope;
+    useEffect(()=>{
+      if(!valid)return;
+      let live=true;setState(null);setConfirm(false);setAmount('');setPlayer('');setMessage('');
+      call('pkSettlementTerms',{clubId,action:'listCarryovers542',period}).then(a=>{
+        if(!a?.ok||!Array.isArray(a.rows)||!Array.isArray(a.roster)||!Number.isSafeInteger(a.start))throw Error('Invalid opening balances');
+        if(live){setState({...a,scope});setMode(a.end===null?'opening':'next');}
+      }).catch(()=>{if(live)setState({scope,error:true})});
+      return()=>{live=false};
+    },[valid,scope,call,retry]);
+    useEffect(()=>{setConfirm(false);setPlayer('');setAmount('');},[selected]);
+    if(data.role!=='owner')return null;
+    if(period.cycleId==='all')return h('p',null,tr('Opening balances are available for a single cycle or date range.'));
+    const current=state?.scope===scope?state:null;
+    const btn={type:'button',className:'cc-row-more',style:{width:'auto',height:'auto',padding:'8px 10px',margin:0,minHeight:40}};
+    const date=at=>new Date(at).toLocaleDateString('en-GB',{timeZone:'Asia/Jerusalem'});
+    if(!valid)return h('p',{role:'status'},tr('Opening balances require a confirmed, complete report.'));
+    if(!current||current.error)return h('div',{role:current?.error?'alert':'status'},tr(current?.error?'Could not load opening balances. Totals exclude opening balances.':'Loading opening balances…'),current?.error&&h('button',{...btn,onClick:()=>setRetry(n=>n+1)},tr('Retry')));
+    const model=carryoverModel(current.rows,rows,excluded,selected);
+    const roster=new Map(current.roster.map(m=>[m.playerId,m]));
+    for(const r of current.rows)if(!roster.has(r.playerId))roster.set(r.playerId,{playerId:r.playerId,name:r.name,agentId:r.opening?.agentId||r.next?.agentId||'club'});
+    const people=[...roster.values()].filter(m=>!selected||m.agentId===selected).sort((a,b)=>a.name.localeCompare(b.name));
+    const saved=current.rows.find(r=>r.playerId===player);
+    const existing=mode==='next'?saved?.next:saved?.opening;
+    const parsed=carryoverCents(amount);
+    const targetDate=mode==='next'?current.end:current.start;
+    function choose(id,nextMode){
+      setPlayer(id);setMode(nextMode);setConfirm(false);setMessage('');
+      const r=current.rows.find(r=>r.playerId===id),v=nextMode==='next'?r?.next:r?.opening;
+      setAmount(v?String(v.cents/100):'');
+    }
+    async function save(){
+      if(!confirm||lock.current||parsed===null||!player||targetDate===null)return;
+      lock.current=true;setBusy(true);setMessage('');
+      try{
+        const reply=await call('pkSettlementTerms',{clubId,action:'saveCarryover542',period,playerId:player,mode,amountCents:parsed,revision:saved?.revision||0});
+        if(!reply?.ok||reply.row?.playerId!==player||!Number.isSafeInteger(reply.row.revision))throw Error('Invalid response');
+        if(activeScope.current===scope){setState(s=>s?.scope===scope?{...s,rows:[...s.rows.filter(r=>r.playerId!==player),reply.row]}:s);setConfirm(false);setMessage(tr('Opening balance saved. Game chips unchanged.'));}
+      }catch(e){if(activeScope.current===scope){setConfirm(false);setMessage(tr('Could not save opening balance. Reload this report and try again.'));}}
+      finally{lock.current=false;setBusy(false)}
+    }
+    const money=n=>h('bdi',{dir:'ltr'},summaryMoney(n));
+    return h('section',{'aria-label':tr('Opening balances'),className:'cc-carryovers',style:{padding:'12px 0',borderTop:'1px solid #c8d8d6'}},
+      h('h3',null,tr('Opening balances')),
+      h('p',null,tr('Accounting only. These amounts never change game chips.')),
+      h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',alignItems:'end'}},
+        h('label',null,tr('Player'),h('select',{value:player,disabled:busy,onChange:e=>choose(e.target.value,mode)},h('option',{value:''},tr('Choose player')),people.map(m=>h('option',{key:m.playerId,value:m.playerId},m.name)))),
+        h('label',null,tr('Effective period'),h('select',{value:mode,disabled:busy,onChange:e=>choose(player,e.target.value)},current.end!==null&&h('option',{value:'next'},tr('Carry to next period')+' · '+date(current.end)),h('option',{value:'opening'},tr('Opening balance for selected period')+' · '+date(current.start)))),
+        h('label',null,tr('Signed amount'),h('input',{value:amount,disabled:busy,inputMode:'decimal',placeholder:'-500 / +200',onChange:e=>{setAmount(e.target.value);setConfirm(false);},style:{width:120}})),
+        h('button',{...btn,disabled:busy||!player||parsed===null||targetDate===null,onClick:()=>setConfirm(true)},tr('Review opening balance'))),
+      current.end===null&&h('small',null,tr('To carry an amount forward without closing the current cycle, select a date range.')),
+      confirm&&h('div',{role:'group'},h('p',null,people.find(m=>m.playerId===player)?.name,' · ',date(targetDate),' · ',existing?money(existing.cents):'—',' → ',money(parsed),' · ',tr('This replaces the opening balance; it does not add chips.')),
+        h('button',{...btn,disabled:busy,onClick:save},tr(busy?'Saving…':'Confirm opening balance')),
+        h('button',{...btn,disabled:busy,onClick:()=>setConfirm(false)},tr('Cancel'))),
+      message&&h('p',{role:'status'},message),
+      model.rows.length>0&&h('div',{className:'cc-summary-scroll',tabIndex:0},h('table',{'aria-label':tr('Opening balance breakdown')},
+        h('thead',null,h('tr',null,...['Player','Opening balance','Current result','Result including opening balance'].map(t=>h('th',{key:t,scope:'col'},tr(t))))),
+        h('tbody',null,model.rows.map(r=>h('tr',{key:r.id},h('th',{scope:'row'},r.name),h('td',null,money(r.prior)),h('td',null,money(r.current)),h('td',null,money(r.total))))))),
+      h('div',{className:'cc-settlement-total'},h('div',null,h('strong',null,tr('Total result including opening balances')),h('span',null,money(net),' + ',money(model.prior))),money(addCents(net,model.prior))),
+      current.rows.some(r=>r.next&&(!selected||r.next.agentId===selected))&&h('details',null,h('summary',null,tr('Saved for next period')),current.rows.filter(r=>r.next&&(!selected||r.next.agentId===selected)).map(r=>h('p',{key:r.playerId},r.name,' · ',money(r.next.cents),' · ',date(r.next.effectiveAt))))
+    );
+  }
+
   global.PokerClubculation = {
     Office
   };
