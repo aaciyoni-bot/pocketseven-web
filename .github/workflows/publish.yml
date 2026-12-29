@@ -52,7 +52,7 @@ jobs:
           test "$(git hash-object web/index.html)" = "17b8fd18edeb829fc63b5b7e99a8bb6d3fe657d0"
           test "$(git hash-object web/assets/release.json)" = "625220ec67bd2d9b52141bb3b269a2b7409bb909"
           test "$(git hash-object web/sw.js)" = "25d8f363b5ee5b3e43f8ba54317c2cec9359235e"
-          test "$(git hash-object web/assets/js/clubculation.js)" = "6703db2de2a7df5a56ff61858ce3938ad9c0cad7"
+          test "$(git hash-object web/assets/js/clubculation.js)" = "1c1ec984470204af3b3d8514a9da27a4421a9f89"
           test "$(git hash-object web/assets/js/app-update.js)" = "46a47da762e1f898aa0293c2fd6d1c8fbcaba974"
           test "$(git hash-object web/assets/css/clubculation.css)" = "9d88147a81681bf575869ee2800435ff2378ef3d"
           node --check web/assets/js/clubculation.js
@@ -119,7 +119,7 @@ jobs:
           verify 'index.html' '17b8fd18edeb829fc63b5b7e99a8bb6d3fe657d0'
           verify 'assets/release.json' '625220ec67bd2d9b52141bb3b269a2b7409bb909'
           verify 'sw.js' '25d8f363b5ee5b3e43f8ba54317c2cec9359235e'
-          verify 'assets/js/clubculation.js' '6703db2de2a7df5a56ff61858ce3938ad9c0cad7'
+          verify 'assets/js/clubculation.js' '1c1ec984470204af3b3d8514a9da27a4421a9f89'
           verify 'assets/js/app-update.js' '46a47da762e1f898aa0293c2fd6d1c8fbcaba974'
           verify 'assets/css/clubculation.css' '9d88147a81681bf575869ee2800435ff2378ef3d'
           echo "POCKETSEVEN 477 PUBLIC ASSETS VERIFIED"
