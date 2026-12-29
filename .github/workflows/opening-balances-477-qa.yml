@@ -97,9 +97,9 @@ jobs:
                 h('h3',null,tr('Opening balances')),
                 h('p',null,tr('Accounting only. These amounts never change game chips.')),
                 h('div',{style:{display:'flex',gap:8,flexWrap:'wrap',alignItems:'end'}},
-                  h('label',null,tr('Player'),h('select',{value:player,disabled:busy,onChange:e=>choose(e.target.value,mode)},h('option',{value:''},tr('Choose player')),people.map(m=>h('option',{key:m.playerId,value:m.playerId},m.name)))),
-                  h('label',null,tr('Effective period'),h('select',{value:mode,disabled:busy,onChange:e=>choose(player,e.target.value)},current.end!==null&&h('option',{value:'next'},tr('Carry to next period')+' · '+date(current.end)),h('option',{value:'opening'},tr('Opening balance for selected period')+' · '+date(current.start)))),
-                  h('label',null,tr('Signed amount'),h('input',{value:amount,disabled:busy,inputMode:'decimal',placeholder:'-500 / +200',onChange:e=>{setAmount(e.target.value);setConfirm(false);},style:{width:120}})),
+                  h('label',null,tr('Player'),h('select',{'aria-label':tr('Player'),value:player,disabled:busy,onChange:e=>choose(e.target.value,mode)},h('option',{value:''},tr('Choose player')),people.map(m=>h('option',{key:m.playerId,value:m.playerId},m.name)))),
+                  h('label',null,tr('Effective period'),h('select',{'aria-label':tr('Effective period'),value:mode,disabled:busy,onChange:e=>choose(player,e.target.value)},current.end!==null&&h('option',{value:'next'},tr('Carry to next period')+' · '+date(current.end)),h('option',{value:'opening'},tr('Opening balance for selected period')+' · '+date(current.start)))),
+                  h('label',null,tr('Signed amount'),h('input',{'aria-label':tr('Signed amount'),value:amount,disabled:busy,inputMode:'decimal',placeholder:'-500 / +200',onChange:e=>{setAmount(e.target.value);setConfirm(false);},style:{width:120}})),
                   h('button',{...btn,disabled:busy||!player||parsed===null||targetDate===null,onClick:()=>setConfirm(true)},tr('Review opening balance'))),
                 current.end===null&&h('small',null,tr('To carry an amount forward without closing the current cycle, select a date range.')),
                 confirm&&h('div',{role:'group'},h('p',null,people.find(m=>m.playerId===player)?.name,' · ',date(targetDate),' · ',existing?money(existing.cents):'—',' → ',money(parsed),' · ',tr('This replaces the opening balance; it does not add chips.')),
@@ -173,7 +173,7 @@ jobs:
             });
             const section=page.locator('.cc-carryovers');
             const choose=async(id,amount,mode='next')=>{await section.getByLabel('Player',{exact:true}).selectOption(id);await section.getByLabel('Effective period').selectOption(mode);await section.getByLabel('Signed amount').fill(amount);await section.getByRole('button',{name:'Review opening balance'}).click()};
-            await section.waitFor();await choose('p','-500');
+            await section.waitFor();console.log('DEBUG initial opening section',await section.innerText());await choose('p','-500');
             assert.equal(await page.evaluate(()=>writes.length),0);
             await section.getByRole('button',{name:'Cancel',exact:true}).click();assert.equal(await page.evaluate(()=>writes.length),0);
             await choose('p','-500');await section.getByRole('button',{name:'Confirm opening balance'}).click();await section.getByText('Opening balance saved. Game chips unchanged.').waitFor();
@@ -201,8 +201,8 @@ jobs:
           const {chromium,webkit}=require('playwright');
           const source=fs.readFileSync('clubculation-candidate.js','utf8').replace('global.PokerClubculation = {','global.TestSummary={PlayerSummary,summaryModel};global.PokerClubculation = {');
           const server=http.createServer((req,res)=>{
-           if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/clubculation.css"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script src="/candidate.js"></script>')}
-           if(req.url==='/candidate.js'){res.setHeader('Content-Type','application/javascript');return res.end(source)}
+           if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/clubculation.css"><div id="root"></div><script src="/react.js"></script><script src="/react-dom.js"></script><script src="/candidate.js"></script>')}
+           if(req.url==='/candidate.js'){res.setHeader('Content-Type','application/javascript; charset=utf-8');return res.end(source)}
            const file=req.url.slice(1);if(!['react.js','react-dom.js','clubculation.css'].includes(file)){res.statusCode=404;return res.end()}
            res.setHeader('Content-Type',file.endsWith('.css')?'text/css':'application/javascript');res.end(fs.readFileSync(file));
           });
