@@ -676,7 +676,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       tournamentRake: edit?.tournamentBps != null ? rateAmount(row.buyIns, edit.tournamentBps) : row.tournamentRake
     };
   }
-  function summaryModel(data, userId, selectedAgent, terms, edits = new Map()) {
+  function summaryModel(data, userId, selectedAgent, terms, edits = new Map(), reportExclusions = new Set()) {
     const legacy = data.legacyReport;
     const accounts = data.legacy ? legacy.agents || [] : data.agents || [data.agent].filter(Boolean);
     const agents = new Map(accounts.map(a => [a.uid || a.agentId, a.name || a.agentName || a.uid || a.agentId]));
@@ -725,6 +725,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const recorded = new Map(accounts.map(a => [a.uid || a.agentId, data.legacy ? a.commission : a.gross]));
     const ids = frozen ? new Set([...groups.keys(), ...recorded.keys()]) : groups.keys();
     let cashTotal = 0;
+    // Direct players contribute 100% of existing recorded cash rake, not a new charge.
+    for (const p of groups.get('club')?.values() || []) p.cashRake = p.rake;
     const adjustments = [];
     for (const id of ids) {
       if (id === 'club' || !inScope(id)) continue;
@@ -746,8 +748,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     for (const group of groups.values()) for (const part of group.values()) {
       if (!part.active && part.result !== null && part.rake !== null) continue;
       const adjusted = applyRowEdit(part, edits.get(editKey(part.agentId, part.id)));
-      if (adjusted.record?.edit?.excluded) {
-        excluded.push(adjusted);
+      if (adjusted.record?.edit?.excluded || reportExclusions.has(editKey(part.agentId,part.id))) {
+        excluded.push({...adjusted, reportExcluded:reportExclusions.has(editKey(part.agentId,part.id))});
         continue;
       }
       if (!players.has(part.id)) players.set(part.id, {
@@ -758,7 +760,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       });
       const row = players.get(part.id);
       row.parts.push(adjusted);
-      for (const key of ['originalResult', 'result', 'cashRake', 'tournamentNet', 'tournamentRake', 'discount']) {
+      for (const key of ['originalResult', 'result', 'rake', 'cashRake', 'tournamentNet', 'tournamentRake', 'discount']) {
         row[key] = addCents(row[key], adjusted[key]);
       }
       if ('closing' in adjusted) row.closing = addCents('closing' in row ? row.closing : 0, adjusted.closing);
@@ -768,7 +770,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const net = rows.reduce((sum, p) => addCents(sum, p.result), 0);
     const tournamentRake = rows.reduce((sum, p) => addCents(sum, p.tournamentRake), 0);
     const rake = addCents(cashTotal, tournamentRake);
-    const cashRate = !frozen && selectedAgent ? agreementRate(terms?.get(selectedAgent)) : null;
+    const cashRate = selectedAgent === 'club' ? 100 : !frozen && selectedAgent ? agreementRate(terms?.get(selectedAgent)) : null;
     return {
       rows,
       excluded,
@@ -1025,6 +1027,41 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }, [data, call, clubId, needsTerms, retry]);
     const current = agreements?.data === data ? agreements : null;
     const info = data.summaryEdits;
+    const period = data.dateRange ? {kind:'range',fromAt:data.dateRange.fromAt,toAt:data.dateRange.toAt} : {kind:'cycle',cycleId:data.cycle.id,startAt:data.cycle.startAt};
+    const periodKey=JSON.stringify(period);
+    const manager=data.role==='owner';
+    const [preferences,setPreferences]=useState(null), [prefRetry,setPrefRetry]=useState(0);
+    const [selection,setSelection]=useState(new Set()), [confirm,setConfirm]=useState(false), [savingBulk,setSavingBulk]=useState(false), [bulkError,setBulkError]=useState(false);
+    const bulkLock=React.useRef(false);
+    const selectionScope=JSON.stringify([clubId,periodKey,selected]);
+    function validatePrefs(answer) {
+      if(!answer?.ok||!Number.isSafeInteger(answer.revision)||!Array.isArray(answer.rows)||answer.rows.some(p=>typeof p.agentId!=='string'||typeof p.playerId!=='string')) throw Error('Invalid report preferences');
+      return {key:periodKey, rows:answer.rows};
+    }
+    useEffect(()=>{
+      if(!manager)return;
+      let active=true;
+      setPreferences(null);
+      call('pkSettlementTerms',{clubId,action:'listSummaryExclusions476',period}).then(a=>{
+        const next=validatePrefs(a);if(active)setPreferences(next);
+      }).catch(()=>{if(active)setPreferences({key:periodKey,error:true});});
+      return()=>{active=false;};
+    },[manager,clubId,periodKey,prefRetry,call]);
+    useEffect(()=>{setSelection(new Set());setConfirm(false);setBulkError(false);},[selectionScope]);
+    const reportExclusions=useMemo(()=>new Set((preferences?.key===periodKey?preferences.rows||[]:[]).map(p=>editKey(p.agentId,p.playerId))),[preferences,periodKey]);
+    const canBulk=manager&&preferences?.key===periodKey&&!preferences.error;
+    function toggleRow(id,checked){setSelection(last=>{const next=new Set(last);if(checked)next.add(id);else next.delete(id);return next;});}
+    async function saveBulk(parts,exclude){
+      if(!canBulk||bulkLock.current||!parts.length)return;
+      const pairs=parts.map(p=>({agentId:p.agentId,playerId:p.id}));
+      bulkLock.current=true;setSavingBulk(true);setBulkError(false);
+      try{
+        const answer=await call('pkSettlementTerms',{clubId,action:'setSummaryExclusions476',period,rows:pairs,excluded:exclude});
+        setPreferences(validatePrefs(answer));setSelection(new Set());setConfirm(false);
+      }catch{setBulkError(true);}
+      finally{bulkLock.current=false;setSavingBulk(false);}
+    }
+
     const [saved, setSaved] = useState(new Map()),
       [editing, setEditing] = useState(null);
     const edits = useMemo(() => {
@@ -1046,7 +1083,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       tournamentRake,
       frozen,
       total
-    } = useMemo(() => summaryModel(data, userId, selected, current?.terms, edits), [data, userId, selected, current, edits]);
+    } = useMemo(() => summaryModel(data, userId, selected, current?.terms, edits, reportExclusions), [data, userId, selected, current, edits, reportExclusions]);
     async function saveRow(part, edit) {
       const key = editKey(part.agentId, part.id);
       try {
@@ -1071,6 +1108,12 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         throw e;
       }
     }
+    const selectable=rows.filter(row=>row.parts?.length);
+    const selectedRows=selectable.filter(row=>selection.has(row.id));
+    const chosenParts=selectedRows.flatMap(row=>row.parts);
+    const h=React.createElement, tr=s=>PSLanguage.text(s);
+    const controls={display:'flex',alignItems:'center',flexWrap:'wrap',gap:8,padding:'8px 12px',borderBottom:'1px solid #c8d8d6'};
+    const btn={border:'1px solid #76918e',borderRadius:6,padding:'7px 10px',background:'#fff',color:'#234947',font:'inherit',cursor:'pointer'};
     const start = data.dateRange?.fromAt ?? data.cycle.startAt;
     const end = data.dateRange ? data.dateRange.toAt - 1 : data.cycle.endAt ?? data.legacyReport?.asOf ?? Date.now();
     const split = data.tournamentSettlement;
@@ -1081,7 +1124,13 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }, summaryMoney(cents)), note && /*#__PURE__*/React.createElement("small", null, note));
     function rateNote(row, field) {
       const overridden = row.parts?.filter(p => p.record?.edit?.[field] != null) || [];
-      return overridden.map(p => (row.parts.length > 1 ? (agents.get(p.agentId) || p.agentId) + ' ' : '') + p.record.edit[field] / 100 + '%').join(', ');
+      const notes=overridden.map(p => (row.parts.length > 1 ? (agents.get(p.agentId) || p.agentId) + ' ' : '') + p.record.edit[field] / 100 + '%');
+      if(manager&&field==='cashBps'&&row.parts?.length){
+        if(row.parts.some(p=>p.agentId==='club'&&p.record?.edit?.cashBps==null))notes.push(tr('100% · Club'));
+        if(row.rake===null)notes.push(tr('Poker rake source incomplete'));
+        else if(row.rake!==row.cashRake)notes.push(tr('Recorded cash rake')+' '+summaryMoney(row.rake));
+      }
+      return notes.join(' · ');
     }
     const hasCustomRate = field => rows.some(row => row.parts?.some(p => p.record?.edit?.[field] != null));
     return /*#__PURE__*/React.createElement("section", {
@@ -1095,8 +1144,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "cc-summary-filter"
     }, PSLanguage.text("Filter by agent"), /*#__PURE__*/React.createElement("select", {
       value: agent,
+      disabled:savingBulk,
       onChange: e => {
-        setEditing(null);
+        if(savingBulk)return;setEditing(null);setSelection(new Set());setConfirm(false);
         setAgent(e.target.value);
       }
     }, /*#__PURE__*/React.createElement("option", {
@@ -1112,7 +1162,19 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       id: "cc-summary-heading"
     }, PSLanguage.text("Player settlement")), /*#__PURE__*/React.createElement("span", {
       dir: "ltr"
-    }, summaryDates(start, end))), /*#__PURE__*/React.createElement("div", {
+    }, summaryDates(start, end))),
+    manager&&!canBulk&&h('div',{style:controls,role:preferences?.error?'alert':'status'},tr(preferences?.error?'Report exclusions could not be loaded':'Loading report exclusions…'),preferences?.error&&h('button',{type:'button',style:btn,onClick:()=>setPrefRetry(n=>n+1)},tr('Retry'))),
+    canBulk&&h('div',{className:'cc-bulk-actions',style:controls},
+      h('button',{type:'button',style:btn,disabled:savingBulk||!selectable.length,onClick:()=>{setSelection(new Set(selectable.map(r=>r.id)));setConfirm(false);}},tr('Select all visible')),
+      h('button',{type:'button',style:btn,disabled:savingBulk||!selectedRows.length,onClick:()=>{setSelection(new Set());setConfirm(false);}},tr('Clear selection')),
+      h('span',null,selectedRows.length,' ',tr('selected')),
+      h('button',{type:'button',style:btn,disabled:savingBulk||!chosenParts.length||chosenParts.length>1000,onClick:()=>setConfirm(true)},tr('Exclude selected')),
+      confirm&&h('div',{role:'group',style:{width:'100%'}},
+        h('p',null,tr('Remove selected players from this period’s report and report totals only. Balances and history stay unchanged.')),
+        h('button',{type:'button',style:btn,disabled:savingBulk,onClick:()=>saveBulk(chosenParts,true)},tr(savingBulk?'Saving…':'Confirm exclusion')),
+        h('button',{type:'button',style:btn,disabled:savingBulk,onClick:()=>{setConfirm(false);setBulkError(false);}},tr('Cancel'))),
+      bulkError&&h('p',{role:'alert',style:{width:'100%'}},tr('Report exclusions could not be saved'))),
+    /*#__PURE__*/React.createElement("div", {
       className: "cc-summary-scroll",
       tabIndex: "0",
       role: "region",
@@ -1137,7 +1199,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         key: row.id
       }, /*#__PURE__*/React.createElement("th", {
         scope: "row"
-      }, /*#__PURE__*/React.createElement("bdi", null, row.name), info?.canEdit && row.parts && /*#__PURE__*/React.createElement("button", {
+      }, canBulk&&row.parts?.length>0&&h('input',{type:'checkbox',style:{width:18,height:18,verticalAlign:'middle',marginInlineEnd:6,accentColor:'#245e59'},checked:selection.has(row.id),disabled:savingBulk||confirm,'aria-label':tr('Select')+' '+row.name+' '+tr('for exclusion'),onChange:e=>toggleRow(row.id,e.target.checked)}), /*#__PURE__*/React.createElement("bdi", null, row.name), info?.canEdit && row.parts && /*#__PURE__*/React.createElement("button", {
         type: "button",
         className: "cc-row-more",
         "aria-label": (PSLanguage.text("Edit settlement for")+" ") + row.name,
@@ -1162,7 +1224,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       dir: "ltr"
     }, summaryMoney(net), " + ", summaryMoney(rake))), /*#__PURE__*/React.createElement("bdi", {
       dir: "ltr"
-    }, summaryMoney(total))), info?.canEdit && excluded.length > 0 && /*#__PURE__*/React.createElement("details", {
+    }, summaryMoney(total))), canBulk&&excluded.some(p=>p.reportExcluded)&&h('details',{className:'cc-excluded'},h('summary',null,tr('Excluded rows'),' (',excluded.filter(p=>p.reportExcluded).length,')'),excluded.filter(p=>p.reportExcluded).map(p=>h('button',{type:'button',key:editKey(p.agentId,p.id),disabled:savingBulk,onClick:()=>saveBulk([p],false)},p.name,' · ',agents.get(p.agentId)||p.agentId,' · ',tr('Restore to report')))), info?.canEdit && excluded.length > 0 && /*#__PURE__*/React.createElement("details", {
       className: "cc-excluded"
     }, /*#__PURE__*/React.createElement("summary", null, PSLanguage.text("Excluded players ("), excluded.length, ")"), excluded.map(p => /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -1386,7 +1448,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     })), d.needsPeriodStart || !d.legacy && !d.active ? /*#__PURE__*/React.createElement("p", {
       role: "status"
     }, PSLanguage.text("A confirmed reporting period is required. Select a previous cycle or date range.")) : summary ? /*#__PURE__*/React.createElement(PlayerSummary, {
-      key: JSON.stringify([clubId, user.uid, d.cycle.id, d.cycle.startAt, d.dateRange?.toAt]),
+      key: JSON.stringify([clubId, user.uid, d.role, d.cycle.id, d.cycle.startAt, d.dateRange?.fromAt, d.dateRange?.toAt]),
       call: call,
       clubId: clubId,
       data: d,
